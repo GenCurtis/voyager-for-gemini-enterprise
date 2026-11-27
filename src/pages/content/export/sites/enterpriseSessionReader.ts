@@ -8,16 +8,17 @@
  * `data-turn-id` identity the DOM reader uses.
  */
 import type { ExtractedContent } from '@/features/export/services/DOMContentExtractor';
+import enterpriseSite from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import type { SiteAdapter } from '@/features/plugins/types';
 import { renderPromptMarkdown } from '@/pages/content/prompt/promptMarkdownLoader';
 
+import { type CatalogSnapshot, snapshotFingerprint } from './catalogReaderMerge';
 import type {
   EnterpriseApiSession,
   EnterpriseApiTurn,
   EnterpriseSessionPayload,
 } from './enterpriseSessionBridgeClient';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
-import { type CatalogSnapshot, snapshotFingerprint } from './catalogReaderMerge';
 
 interface ApiPair {
   readonly turnId: string;
@@ -43,9 +44,8 @@ function finalAnswerText(turn: EnterpriseApiTurn): string {
   const replies = turn.detailedAssistAnswer?.replies ?? turn.detailedAnswer?.replies ?? [];
   const texts = replies
     .map((reply) => reply.groundedContent?.content)
-    .filter(
-      (content): content is NonNullable<typeof content> =>
-        Boolean(content && typeof content.text === 'string' && !content.thought),
+    .filter((content): content is NonNullable<typeof content> =>
+      Boolean(content && typeof content.text === 'string' && !content.thought),
     )
     .map((content) => content.text!.trim())
     .filter(Boolean);
@@ -98,7 +98,7 @@ function normalizeUserMarkdown(text: string): string {
         return line;
       }
       if (inFence) return line;
-      return line.replace(/\\([\\`*_{}\[\]()#+\-.!>|~])/g, '$1');
+      return line.replace(/\\([\\`*_{}[\]()#+\-.!>|~])/g, '$1');
     })
     .join('\n');
 }
@@ -155,7 +155,9 @@ function snapshotFor(
 
 function hostTurnMap(): Map<string, HTMLElement> {
   const hosts = new Map<string, HTMLElement>();
-  for (const element of Array.from(document.querySelectorAll<HTMLElement>('div.turn[data-turn-id]'))) {
+  for (const element of Array.from(
+    document.querySelectorAll<HTMLElement>('div.turn[data-turn-id]'),
+  )) {
     const id = element.getAttribute('data-turn-id');
     if (id) hosts.set(id, element);
   }
@@ -171,7 +173,7 @@ function hostTurnMap(): Map<string, HTMLElement> {
 export async function readEnterpriseSessionSnapshots(
   site: SiteAdapter,
 ): Promise<CatalogSnapshot[] | null> {
-  if (site.id !== 'gemini-enterprise') return null;
+  if (site.id !== enterpriseSite.id) return null;
 
   const payload: EnterpriseSessionPayload | null = await requestEnterpriseSession();
   const session: EnterpriseApiSession | undefined = payload?.ok ? payload.session : undefined;
@@ -192,9 +194,14 @@ export async function readEnterpriseSessionSnapshots(
 
   for (const pair of pairs) {
     const turnHost = hostMap.get(pair.turnId);
-    const userHost = turnHost?.querySelector<HTMLElement>('.question-wrapper') ?? turnHost ?? document.createElement('div');
+    const userHost =
+      turnHost?.querySelector<HTMLElement>('.question-wrapper') ??
+      turnHost ??
+      document.createElement('div');
     const assistantHost =
-      turnHost?.querySelector<HTMLElement>('ucs-summary') ?? turnHost ?? document.createElement('div');
+      turnHost?.querySelector<HTMLElement>('ucs-summary') ??
+      turnHost ??
+      document.createElement('div');
     const [userContent, assistantContent] = await Promise.all([
       contentFor(normalizeUserMarkdown(pair.userText)),
       contentFor(pair.assistantText),

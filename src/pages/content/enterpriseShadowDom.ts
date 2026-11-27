@@ -38,15 +38,14 @@ function nativeQueryOne(root: QueryRoot, selector: string): Element | null {
 }
 
 function asNodeList<T extends Element>(items: T[]): NodeListOf<T> {
-  const list = items as unknown as NodeListOf<T> & { item: (index: number) => T | null };
-  if (typeof list.item !== 'function') {
-    Object.defineProperty(list, 'item', {
+  if (!('item' in items) || typeof items.item !== 'function') {
+    Object.defineProperty(items, 'item', {
       configurable: true,
       enumerable: false,
       value: (index: number) => items[index] ?? null,
     });
   }
-  return list;
+  return items as T[] & NodeListOf<T>;
 }
 
 /**
@@ -144,10 +143,7 @@ function installQueryPatches(): void {
     return asNodeList(deepQueryAll(this, selector));
   } as typeof fragmentQueryAll;
 
-  DocumentFragment.prototype.querySelector = function (
-    this: DocumentFragment,
-    selector: string,
-  ) {
+  DocumentFragment.prototype.querySelector = function (this: DocumentFragment, selector: string) {
     return deepQuery(this, selector);
   } as typeof fragmentQueryOne;
 
@@ -175,10 +171,7 @@ function installQueryPatches(): void {
  * native records, whose targets are simply inside a shadow tree.
  */
 function installMutationObserverPatch(): void {
-  const NativeMutationObserver = window.MutationObserver as unknown as {
-    new (callback: MutationCallback): MutationObserver;
-    prototype: MutationObserver;
-  };
+  const NativeMutationObserver = window.MutationObserver;
   const nativeObserve = NativeMutationObserver.prototype.observe;
   const nativeDisconnect = NativeMutationObserver.prototype.disconnect;
   const optionsByObserver = new WeakMap<MutationObserver, MutationObserverInit>();
@@ -197,7 +190,11 @@ function installMutationObserverPatch(): void {
     return roots;
   }
 
-  function observeRoot(observer: MutationObserver, root: Node, options: MutationObserverInit): void {
+  function observeRoot(
+    observer: MutationObserver,
+    root: Node,
+    options: MutationObserverInit,
+  ): void {
     const roots = rootsOf(observer);
     if (roots.has(root)) return;
     roots.add(root);
@@ -209,7 +206,11 @@ function installMutationObserverPatch(): void {
     }
   }
 
-  function observeTree(observer: MutationObserver, target: Node, options: MutationObserverInit): void {
+  function observeTree(
+    observer: MutationObserver,
+    target: Node,
+    options: MutationObserverInit,
+  ): void {
     if (target instanceof Element && target.shadowRoot) {
       observeRoot(observer, target.shadowRoot, options);
     }
@@ -236,7 +237,7 @@ function installMutationObserverPatch(): void {
     }
 
     observe(target: Node, options?: MutationObserverInit): void {
-      const resolved = { ...(options ?? {}) };
+      const resolved = { ...options };
       optionsByObserver.set(this, resolved);
       nativeObserve.call(this, target, resolved);
       observeTree(this, target, resolved);
