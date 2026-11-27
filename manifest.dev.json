@@ -41,6 +41,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://vertexaisearch.cloud.google.com/*",
         "https://gemini.google.com/*",
         "https://business.gemini.google/*",
         "https://aistudio.google.com/*",
@@ -66,6 +67,7 @@
     }
   ],
   "host_permissions": [
+    "https://vertexaisearch.cloud.google.com/*",
     "https://gemini.google.com/*",
     "https://business.gemini.google/*",
     "https://aistudio.google.com/*",

@@ -23,21 +23,11 @@
   "icons": {
     "128": "icon-128.png"
   },
-  "permissions": [
-    "storage",
-    "identity",
-    "scripting",
-    "alarms",
-    "activeTab"
-  ],
-  "optional_permissions": [
-    "notifications"
-  ],
+  "permissions": ["storage", "identity", "scripting", "alarms", "activeTab"],
+  "optional_permissions": ["notifications"],
   "oauth2": {
     "client_id": "462948120910-vvunu0k3b4vi37u23mqnh77mbgdjcg78.apps.googleusercontent.com",
-    "scopes": [
-      "https://www.googleapis.com/auth/drive.file"
-    ]
+    "scopes": ["https://www.googleapis.com/auth/drive.file"]
   },
   "host_permissions": [
     "https://vertexaisearch.cloud.google.com/*",
@@ -47,11 +37,7 @@
     "https://lh3.google.com/*",
     "https://*.ggpht.com/*"
   ],
-  "optional_host_permissions": [
-    "https://chatgpt.com/*",
-    "http://127.0.0.1/*",
-    "<all_urls>"
-  ],
+  "optional_host_permissions": ["https://chatgpt.com/*", "http://127.0.0.1/*", "<all_urls>"],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; worker-src 'self'"
   },
@@ -61,24 +47,9 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://vertexaisearch.cloud.google.com/*"
-      ],
-      "js": [
-        "src/pages/content/index.tsx"
-      ],
-      "css": [
-        "contentStyle.css"
-      ]
-    },
-    {
-      "matches": [
-        "https://vertexaisearch.cloud.google.com/*"
-      ],
-      "js": [
-        "src/pages/content/enterpriseProbe.ts"
-      ],
-      "run_at": "document_start"
+      "matches": ["https://vertexaisearch.cloud.google.com/*"],
+      "js": ["src/pages/content/index.tsx"],
+      "css": ["contentStyle.css"]
     },
     {
       "matches": [
@@ -87,19 +58,12 @@
         "https://aistudio.google.com/*",
         "https://aistudio.google.cn/*"
       ],
-      "js": [
-        "src/pages/content/shadowKeyGuardEntry.ts"
-      ],
+      "js": ["src/pages/content/shadowKeyGuardEntry.ts"],
       "run_at": "document_start"
     },
     {
-      "matches": [
-        "https://gemini.google.com/*",
-        "https://business.gemini.google/*"
-      ],
-      "js": [
-        "src/pages/content/usageObserverLoader.ts"
-      ],
+      "matches": ["https://gemini.google.com/*", "https://business.gemini.google/*"],
+      "js": ["src/pages/content/usageObserverLoader.ts"],
       "run_at": "document_start"
     }
   ],
@@ -125,17 +89,11 @@
         "assets/KaTeX_*",
         "assets/*.png"
       ],
-      "matches": [
-        "<all_urls>"
-      ]
+      "matches": ["<all_urls>"]
     },
     {
-      "resources": [
-        "src/pages/mermaidRenderer/index.html"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
+      "resources": ["src/pages/mermaidRenderer/index.html"],
+      "matches": ["<all_urls>"]
     }
   ]
 }

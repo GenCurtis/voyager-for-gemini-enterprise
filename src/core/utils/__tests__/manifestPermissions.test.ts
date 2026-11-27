@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import manifestDev from '../../../../manifest.dev.json';
 import manifestChrome from '../../../../manifest.json';
+import enterpriseSite from '../../../features/plugins/catalog/sites/gemini-enterprise/site.json';
 
 type ManifestPermissions = {
   action?: {
@@ -15,6 +16,7 @@ type ManifestPermissions = {
   optional_permissions?: string[];
   optional_host_permissions?: string[];
   content_scripts?: Array<{
+    matches?: string[];
     js?: string[];
     run_at?: string;
     world?: string;
@@ -112,6 +114,18 @@ describe('manifest permissions', () => {
     expect(manifestChrome.optional_permissions).not.toContain('unlimitedStorage');
   });
 
+  it('loads Enterprise in the isolated world in both production and dev', () => {
+    for (const manifest of [manifestChrome, manifestDev]) {
+      for (const pattern of enterpriseSite.matches) {
+        expect(manifest.host_permissions).toContain(pattern);
+        const scripts = manifest.content_scripts.filter((entry) => entry.matches.includes(pattern));
+        expect(scripts).toHaveLength(1);
+        expect(scripts[0].js).toContain('src/pages/content/index.tsx');
+        expect(scripts[0].css).toContain('contentStyle.css');
+      }
+    }
+  });
+
   it('adds warning-free required unlimitedStorage to Chrome and Edge builds', () => {
     // Edge packages are generated from the Chrome build manifest.
     expect(chromeManifest.permissions).toContain('unlimitedStorage');
@@ -138,6 +152,9 @@ describe('manifest permissions', () => {
     ]);
     expect(scripts.every((entry) => entry.js?.length === 1)).toBe(true);
     expect(scripts.every((entry) => entry.run_at === 'document_start')).toBe(true);
+    expect(
+      scripts.find((entry) => entry.js?.includes('public/enterprise-session-bridge.js'))?.matches,
+    ).toEqual(enterpriseSite.matches);
   });
 
   it('adds Safari native messaging without restoring WebExtension notifications', () => {
