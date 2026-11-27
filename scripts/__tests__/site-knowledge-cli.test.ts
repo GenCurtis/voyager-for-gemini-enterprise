@@ -29,6 +29,7 @@ it('reads fixture site ids through the CLI, fails on violations, and refuses arg
     );
   try {
     write('src/features/plugins/catalog/sites/unrelated-name/site.json', '{"id":"fixture-site"}');
+    write('src/__tests__/fixture.ts', 'const site = "fixture-site";');
     write('src/shared.ts', 'const oldName = "gemini";');
     const accepted = run();
     expect(accepted.status).toBe(0);
