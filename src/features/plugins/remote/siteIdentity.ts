@@ -48,6 +48,7 @@ function protectProjects(
 
 /** Use at both cache exit and override resolution so alternate sources cannot bypass the boundary. */
 export function protectSiteAdapterIdentity(bundled: SiteAdapter, remote: SiteAdapter): SiteAdapter {
+  const exportLocators = remote.export;
   return {
     ...remote,
     id: bundled.id,
@@ -78,14 +79,10 @@ export function protectSiteAdapterIdentity(bundled: SiteAdapter, remote: SiteAda
     export: bundled.export
       ? {
           ...bundled.export,
-          ...remote.export,
-          version: bundled.export.version,
-          read: bundled.export.read,
-          messageKey: bundled.export.messageKey,
-          ...(bundled.export.messageKeyIncludesRole
-            ? { messageKeyIncludesRole: true }
-            : {}),
-          ...(bundled.export.userBlockBreaks ? { userBlockBreaks: true } : {}),
+          ...(exportLocators?.title === undefined ? {} : { title: exportLocators.title }),
+          ...(exportLocators?.generating === undefined
+            ? {}
+            : { generating: exportLocators.generating }),
         }
       : undefined,
   };

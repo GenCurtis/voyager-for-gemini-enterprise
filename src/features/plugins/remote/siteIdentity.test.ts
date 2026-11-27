@@ -85,11 +85,19 @@ describe('packaged identity under a catalog repair', () => {
     const remote: SiteAdapter = {
       ...bundle,
       catalogRevision: (bundle.catalogRevision ?? 0) + 1,
-      export: { ...bundle.export!, messageKey: 'data-forged', read: 'mounted' },
+      export: {
+        ...bundle.export!,
+        messageKey: 'data-forged',
+        messageKeyIncludesRole: true,
+        userBlockBreaks: true,
+        read: 'mounted',
+        title: '.new-title',
+      },
     };
     document.body.innerHTML =
       '<div data-turn-key="answer-a" data-forged="shared"><div data-testid="assistant-message"><p>First answer</p></div></div><div data-turn-key="answer-b" data-forged="shared"><div data-testid="assistant-message"><p>Second answer</p></div></div>';
     const accepted = cached('claude.ai', remote);
+    expect(accepted.export).toEqual({ ...bundle.export, title: '.new-title' });
     const snapshots = captureCatalogWindow(accepted, buildCatalogExportAdapter(accepted));
     expect(snapshots.map((item) => ({ id: item.id, text: item.content.text.trim() }))).toEqual([
       { id: 'data-turn-key:answer-a', text: 'First answer' },
