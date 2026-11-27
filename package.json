@@ -29,7 +29,7 @@
     "test:changed": "node scripts/test-changed.mjs",
     "test:watch": "vitest watch",
     "lint": "oxlint --fix",
-    "lint:check": "oxlint",
+    "lint:check": "oxlint && oxlint --import-plugin -D import/no-cycle src/core/selectors src/core/services/composer",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "clean:build": "find .build -mindepth 1 -maxdepth 1 ! -name sparkle-source-packages -exec rm -rf {} + && echo 'Cleared Xcode derived data (kept .build/sparkle-source-packages).'",
