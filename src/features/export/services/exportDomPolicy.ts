@@ -11,6 +11,7 @@ export function shouldSkipElement(element: Element): boolean {
     (element.tagName === 'BUTTON' &&
       !(element.classList.contains('image-button') && element.querySelector('img'))) ||
     element.tagName === 'MAT-ICON' ||
+    element.tagName === 'MD-ICON' ||
     // Gemini inline sources/citation chips (appear as link icons in export/print)
     element.tagName === 'SOURCES-CAROUSEL-INLINE' ||
     element.tagName === 'SOURCE-INLINE-CHIPS' ||
@@ -66,6 +67,7 @@ export function stripExportArtifacts(root: HTMLElement): void {
     'template',
     'button',
     'mat-icon',
+    'md-icon',
     'model-thoughts',
     'sources-carousel-inline',
     'source-inline-chips',
@@ -85,6 +87,14 @@ export function stripExportArtifacts(root: HTMLElement): void {
     '.generated-image-controls',
     '.hide-from-message-actions',
     '.gv-diagram-panel',
+    // Gemini Enterprise citation/popover chrome: the chip itself is rewritten
+    // to an <a> before this runs; the hidden menu and favicon icons are noise.
+    'md-menu.citation-popover',
+    'md-assist-chip:not([href])',
+    '#ucs-markdown-new-tab-hint',
+    'img[src*="faviconV2"]',
+    'img[src*="vertexaisearch/icons"]',
+    '.extra-count-label',
   ].join(',');
 
   root.querySelectorAll(selector).forEach((el) => {

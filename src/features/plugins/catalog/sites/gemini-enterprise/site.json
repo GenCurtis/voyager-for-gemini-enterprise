@@ -1,0 +1,39 @@
+{
+  "$schema": "https://voyager.nagi.fun/site.schema.json",
+  "id": "gemini-enterprise",
+  "label": "Gemini Enterprise",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "selectors": {
+    "userTurn": ".question-wrapper",
+    "assistantTurn": "ucs-summary",
+    "composer": ".ProseMirror[contenteditable=\"true\"]",
+    "sidebar": "ucs-nav-panel",
+    "scrollContainer": ".chat-mode-scroller",
+    "composerRoot": "ucs-search-bar",
+    "sendButton": "md-filled-tonal-icon-button.send-button.submit, .send-button.submit",
+    "thinkingBlock": ".thinking-group, .summary-avatar, .answer-footer, .suggestions-wrapper, .show-search-results-container, .sr-only"
+  },
+  "theme": {
+    "hostSelector": "body",
+    "lightSelector": "body:not(.dark-theme)",
+    "darkSelector": "body.dark-theme"
+  },
+  "brandColor": "#4285f4",
+  "capabilities": ["chat", "sidebar", "composer", "darkMode"],
+  "conversationIdPattern": "^/u/[0-9]+/[^/]+/home/cid/[^/]+/r/session/([^/?#]+)",
+  "routeWords": ["home", "cid", "r", "session"],
+  "prompt": {
+    "slash": false,
+    "triggerSpot": "fab",
+    "scheme": "page"
+  },
+  "turnKeyAttributes": ["data-turn-id"],
+  "export": {
+    "version": 1,
+    "read": "virtual",
+    "messageKey": "data-turn-id",
+    "messageKeyIncludesRole": true,
+    "userBlockBreaks": true,
+    "generating": "md-filled-tonal-icon-button.send-button.stop, .send-button.stop"
+  }
+}

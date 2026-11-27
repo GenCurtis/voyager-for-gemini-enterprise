@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "Voyager",
+    "message": "Voyager for Gemini Enterprise",
     "description": "擴充功能名稱"
   },
   "extDescription": {
-    "message": "為 Gemini™、Claude™、ChatGPT™ 和 DeepSeek™ 打造更好用的工作空間：提示詞、閱讀工具、內容整理、匯出等功能。",
+    "message": "Voyager enhancement suite for the Gemini Enterprise app at vertexaisearch.cloud.google.com.",
     "description": "擴充功能描述"
   },
   "timelineStyle": {
@@ -2148,6 +2148,42 @@
   "export_select_mode_empty": {
     "message": "請至少選擇一條訊息進行匯出",
     "description": "Selection mode validation when nothing is selected"
+  },
+  "export_turn_panel_toggle": {
+    "message": "按輪次",
+    "description": "Selection bar button that opens the turn selection panel"
+  },
+  "export_turn_panel_title": {
+    "message": "按輪次選取",
+    "description": "Title of the turn selection panel"
+  },
+  "export_turn_panel_count": {
+    "message": "已選 {selected}/{total} 輪",
+    "description": "Fully selected turns over all turns"
+  },
+  "export_turn_panel_none": {
+    "message": "全不選",
+    "description": "Turn panel button that clears every turn"
+  },
+  "export_turn_panel_invert": {
+    "message": "反選",
+    "description": "Turn panel button that inverts every turn"
+  },
+  "export_turn_panel_turn": {
+    "message": "第 {n} 輪",
+    "description": "Turn panel row label"
+  },
+  "export_turn_panel_user": {
+    "message": "你",
+    "description": "Turn panel user message label"
+  },
+  "export_turn_panel_assistant": {
+    "message": "AI",
+    "description": "Turn panel assistant message label"
+  },
+  "export_turn_panel_select_turn": {
+    "message": "選取第 {n} 輪",
+    "description": "Turn panel checkbox accessible label"
   },
   "export_format_image_description": {
     "message": "單張 PNG 圖片，便於行動端分享。",

@@ -124,6 +124,13 @@ const chromeMainWorldObservers = [
     run_at: 'document_start' as const,
     world: 'MAIN' as const,
   },
+  {
+    // Captures the SPA's own widgetGetSession response for API-backed export.
+    matches: ['https://vertexaisearch.cloud.google.com/*'],
+    js: ['public/enterprise-session-bridge.js'],
+    run_at: 'document_start' as const,
+    world: 'MAIN' as const,
+  },
 ];
 
 export const chromeManifest = {

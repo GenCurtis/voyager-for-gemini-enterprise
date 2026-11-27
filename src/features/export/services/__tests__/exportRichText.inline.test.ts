@@ -100,4 +100,20 @@ describe('exportRichText.inline', () => {
     expect(extracted.text).toBe('First Second');
     expect(extracted.html).toContain('<span> </span>');
   });
+
+  it('serializes links instead of flattening them to plain text', () => {
+    const assistant = document.createElement('div');
+    assistant.innerHTML = `
+      <message-content>
+        <div class="markdown">
+          <p>Source: <a href="https://example.com/article?x=1">Example</a></p>
+        </div>
+      </message-content>
+    `;
+
+    const extracted = extractor.extractAssistantContent(assistant);
+
+    expect(extracted.text).toContain('[Example](https://example.com/article?x=1)');
+    expect(extracted.html).toContain('<a href="https://example.com/article?x=1">Example</a>');
+  });
 });

@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "Voyager",
+    "message": "Voyager for Gemini Enterprise",
     "description": "Extension name"
   },
   "extDescription": {
-    "message": "Un mejor espacio de trabajo para Gemini™, Claude™, ChatGPT™ y DeepSeek™: prompts, lectura, organización, exportación y más.",
+    "message": "Voyager enhancement suite for the Gemini Enterprise app at vertexaisearch.cloud.google.com.",
     "description": "Extension description"
   },
   "timelineStyle": {
@@ -2148,6 +2148,42 @@
   "export_select_mode_empty": {
     "message": "Please select at least one message to export.",
     "description": "Selection mode validation when nothing is selected"
+  },
+  "export_turn_panel_toggle": {
+    "message": "Turnos",
+    "description": "Selection bar button that opens the turn selection panel"
+  },
+  "export_turn_panel_title": {
+    "message": "Seleccionar turnos",
+    "description": "Title of the turn selection panel"
+  },
+  "export_turn_panel_count": {
+    "message": "{selected}/{total} turnos",
+    "description": "Fully selected turns over all turns"
+  },
+  "export_turn_panel_none": {
+    "message": "Ninguno",
+    "description": "Turn panel button that clears every turn"
+  },
+  "export_turn_panel_invert": {
+    "message": "Invertir",
+    "description": "Turn panel button that inverts every turn"
+  },
+  "export_turn_panel_turn": {
+    "message": "Turno {n}",
+    "description": "Turn panel row label"
+  },
+  "export_turn_panel_user": {
+    "message": "Tú",
+    "description": "Turn panel user message label"
+  },
+  "export_turn_panel_assistant": {
+    "message": "IA",
+    "description": "Turn panel assistant message label"
+  },
+  "export_turn_panel_select_turn": {
+    "message": "Seleccionar turno {n}",
+    "description": "Turn panel checkbox accessible label"
   },
   "export_format_image_description": {
     "message": "Imagen PNG única, ideal para compartir en móvil.",

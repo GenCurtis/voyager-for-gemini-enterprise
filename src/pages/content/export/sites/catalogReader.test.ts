@@ -21,6 +21,7 @@ function fixture(
     windowSize?: number;
     reuse?: boolean;
     pinnedTail?: boolean;
+    sharedPairKey?: boolean;
   } = {},
 ) {
   document.body.innerHTML = '<div id="scroll"></div>';
@@ -43,7 +44,10 @@ function fixture(
         ? (reused[offset] ??= document.createElement('article'))
         : document.createElement('article');
       node.className = message.role;
-      node.setAttribute('data-message-id', `${index}`);
+      node.setAttribute(
+        'data-message-id',
+        options.sharedPairKey ? `${Math.floor(index / 2)}` : `${index}`,
+      );
       const content = document.createElement('div');
       content.className = 'markdown';
       const paragraph = document.createElement('p');
@@ -89,6 +93,7 @@ function fixture(
       version: 1,
       read: 'virtual',
       messageKey: 'data-message-id',
+      ...(options.sharedPairKey ? { messageKeyIncludesRole: true } : {}),
       generating: '#generating',
     },
   };
@@ -149,6 +154,46 @@ describe('catalog conversation snapshots on a virtual list', () => {
     expect(result.snapshots[0].content.html).toContain('Opening');
     expect(result.snapshots[0].host.deref()?.isConnected).not.toBe(true);
     expect(input.scroller.scrollTop).toBe(200);
+  });
+
+  it('preserves paragraph boundaries in user text when userBlockBreaks is on', () => {
+    const input = fixture([
+      { role: 'user', text: 'First paragraph' },
+      { role: 'assistant', text: 'Answer' },
+    ]);
+    const site: SiteAdapter = {
+      ...input.site,
+      export: { ...input.site.export!, userBlockBreaks: true },
+    };
+    const user = input.scroller.querySelector<HTMLElement>('.user')!;
+    user.querySelector('.markdown')!.innerHTML =
+      '<p>First paragraph</p><p>Second paragraph</p>';
+    const snapshots = captureCatalogWindow(site, input.adapter, input.scroller);
+    expect(snapshots.find(({ role }) => role === 'user')?.text).toContain(
+      'First paragraph\nSecond paragraph',
+    );
+  });
+
+  it('keeps a shared turn key distinct by role across virtual windows', async () => {
+    const messages: FixtureMessage[] = [
+      { role: 'user', text: 'First question' },
+      { role: 'assistant', text: 'First answer' },
+      { role: 'user', text: 'Second question' },
+      { role: 'assistant', text: 'Second answer' },
+      { role: 'user', text: 'Third question' },
+      { role: 'assistant', text: 'Third answer' },
+    ];
+    const result = await collect(fixture(messages, { sharedPairKey: true }));
+    expect(result.completeness).toBe('complete');
+    expect(result.snapshots.map(({ role, text }) => ({ role, text }))).toEqual(messages);
+    expect(result.snapshots.map(({ nativeId }) => nativeId)).toEqual([
+      'data-message-id:0:user',
+      'data-message-id:0:assistant',
+      'data-message-id:1:user',
+      'data-message-id:1:assistant',
+      'data-message-id:2:user',
+      'data-message-id:2:assistant',
+    ]);
   });
 
   it('deduplicates remounted messages by native id while preserving identical bodies', async () => {

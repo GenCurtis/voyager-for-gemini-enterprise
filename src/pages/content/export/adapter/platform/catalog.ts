@@ -40,7 +40,9 @@ export function buildCatalogExportAdapter(provided: SiteAdapter): ExportPlatform
     },
     extractUserImage: (element) => element.querySelectorAll('img'),
     extractUserText: (_lines, parts, element) => {
-      const text = (element.innerText || element.textContent || '').trim();
+      // Export clones are detached, where `innerText` can collapse to nothing;
+      // `textContent` keeps the flattened shadow-root text.
+      const text = (element.textContent || element.innerText || '').trim();
       if (text) parts.push(text);
     },
     getUserAttachmentCandidates: () => undefined,

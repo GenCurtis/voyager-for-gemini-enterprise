@@ -65,7 +65,7 @@ describe('selection mode interaction', () => {
     // Check for nowrapping and no shrinking on buttons
     const btnBlock = ruleBody(
       css,
-      '.gv-export-select-all-toggle, .gv-export-select-role-btn, .gv-export-select-export-btn, .gv-export-select-cancel-btn',
+      '.gv-export-select-all-toggle, .gv-export-select-role-btn, .gv-export-turns-toggle, .gv-export-select-export-btn, .gv-export-select-cancel-btn',
     );
     expect(btnBlock).toContain('white-space: nowrap;');
     expect(btnBlock).toContain('flex-shrink: 0;');

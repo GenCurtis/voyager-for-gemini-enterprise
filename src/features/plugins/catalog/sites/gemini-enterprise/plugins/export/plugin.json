@@ -1,0 +1,63 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-export",
+  "name": "Gemini Enterprise · Conversation export",
+  "version": "1.0.0",
+  "description": "Export the visible Gemini Enterprise conversation as JSON, Markdown, PDF or images.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 会话导出",
+      "description": "将当前可见的 Gemini Enterprise 对话导出为 JSON、Markdown、PDF 或图片。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 對話匯出",
+      "description": "將目前可見的 Gemini Enterprise 對話匯出為 JSON、Markdown、PDF 或圖片。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · 会話エクスポート",
+      "description": "表示中の Gemini Enterprise 会話を JSON、Markdown、PDF、画像としてエクスポートします。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 대화 내보내기",
+      "description": "현재 표시된 Gemini Enterprise 대화를 JSON, Markdown, PDF 또는 이미지로 내보냅니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Export de conversations",
+      "description": "Exportez la conversation Gemini Enterprise visible en JSON, Markdown, PDF ou images."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Exportar conversaciones",
+      "description": "Exporta la conversación visible de Gemini Enterprise como JSON, Markdown, PDF o imágenes."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Exportar conversas",
+      "description": "Exporte a conversa visível do Gemini Enterprise como JSON, Markdown, PDF ou imagens."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Экспорт диалогов",
+      "description": "Экспортируйте видимый диалог Gemini Enterprise в JSON, Markdown, PDF или изображения."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · تصدير المحادثات",
+      "description": "صدّر محادثة Gemini Enterprise الظاهرة بصيغة JSON أو Markdown أو PDF أو صور."
+    }
+  },
+  "author": "voyager-official",
+  "category": "productivity",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/voyager-crew/voyager",
+  "engine": ">=1.10.0",
+  "tier": "declarative",
+  "matches": [
+    "https://vertexaisearch.cloud.google.com/*"
+  ],
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "conversationExport",
+        "params": {}
+      }
+    ]
+  }
+}

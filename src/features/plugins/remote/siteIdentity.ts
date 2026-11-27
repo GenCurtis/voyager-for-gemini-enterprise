@@ -82,6 +82,10 @@ export function protectSiteAdapterIdentity(bundled: SiteAdapter, remote: SiteAda
           version: bundled.export.version,
           read: bundled.export.read,
           messageKey: bundled.export.messageKey,
+          ...(bundled.export.messageKeyIncludesRole
+            ? { messageKeyIncludesRole: true }
+            : {}),
+          ...(bundled.export.userBlockBreaks ? { userBlockBreaks: true } : {}),
         }
       : undefined,
   };

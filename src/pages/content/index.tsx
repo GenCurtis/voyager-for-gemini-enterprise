@@ -23,6 +23,7 @@ import { claimContentScript } from './contentScriptHandoff';
 import { startDevSettingsBridge } from './devSettingsBridge';
 import { flushDraftsBeforeUnload } from './draftSave/draftUnloadFlush';
 import { type NativeFeature, type StopNativeFeature, mountNativeFeature } from './featureLifecycle';
+import { installEnterpriseShadowDomSupport } from './enterpriseShadowDom';
 import { startFolderSpacingAdjuster } from './folderSpacing/index';
 import { createGeminiBuiltinStartup } from './geminiBuiltinStartup';
 import { startGeminiPage } from './geminiPageStartup';
@@ -61,6 +62,10 @@ window.addEventListener('vite:preloadError', (event) => {
 });
 
 if (import.meta.env.VOYAGER_DEV_SETTINGS_BRIDGE) startDevSettingsBridge();
+
+// Gemini Enterprise nests its entire chat surface in open shadow roots. Install
+// the isolated-world widening before any feature or plugin reads the page.
+installEnterpriseShadowDomSupport();
 
 const cleanupManager = new CleanupManager();
 // Aborted only when a newer copy retires this one, never on `beforeunload`

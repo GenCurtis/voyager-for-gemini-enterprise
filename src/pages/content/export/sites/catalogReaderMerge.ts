@@ -1,4 +1,12 @@
+import { hashString53 } from '@/core/utils/hash';
 import type { ExtractedContent } from '@/features/export/services/DOMContentExtractor';
+
+/** Content identity used to match a snapshot across reads. */
+export function snapshotFingerprint(role: string, content: ExtractedContent): string {
+  return hashString53(
+    `${role}\u0000${content.text}\u0000${content.html}\u0000${JSON.stringify(content.attachments)}`,
+  );
+}
 
 export interface CatalogSnapshot {
   readonly id: string;

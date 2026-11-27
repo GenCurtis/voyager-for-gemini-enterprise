@@ -13,7 +13,7 @@ import { showExportAlert } from '../../../features/export/ui/exportToasts';
  */
 import { startMachine } from '../../../features/plugins/runtime/stateMachine';
 import type { ChatGptTurnRole } from './adapter/type';
-import type { ExportMessage } from './conversationCollector';
+import type { ExportMessage, ExportMessageRole } from './conversationCollector';
 import type { ExportTranslate } from './exportLocale';
 import { type ConversationAnchors, alignToConversationCenter } from './exportOverlayUi';
 import {
@@ -28,7 +28,8 @@ import {
   toSelectionMessages,
 } from './exportSelectionMachine';
 import { dockGrokSelectionBar, placeGrokCheckboxes } from './grokSelectionBar';
-import { reconcileExistingSelectionHost } from './selectionUtils';
+import { parseMessageId, reconcileExistingSelectionHost } from './selectionUtils';
+import { ensureShadowSelectionStyles } from './shadowSelectionStyles';
 
 export interface ExportSelectionConfirmation {
   /**
@@ -163,6 +164,64 @@ function createBarButton(className: string, action: string | null, text: string)
   return button;
 }
 
+interface TurnGroup {
+  readonly turnId: string;
+  readonly index: number;
+  readonly messages: readonly ExportMessage[];
+  readonly user?: ExportMessage;
+  readonly assistant?: ExportMessage;
+}
+
+function messageTurnIdentity(message: ExportMessage): {
+  turnId: string;
+  role: ExportMessageRole;
+} {
+  const { turnId, roleHint } = parseMessageId(message.messageId);
+  return { turnId, role: roleHint ?? message.role };
+}
+
+/** Group selectable messages into the turns the exporter pairs them into. */
+function groupMessagesByTurn(messages: readonly ExportMessage[]): TurnGroup[] {
+  const groups = new Map<
+    string,
+    {
+      turnId: string;
+      index: number;
+      messages: ExportMessage[];
+      user?: ExportMessage;
+      assistant?: ExportMessage;
+    }
+  >();
+  const order: string[] = [];
+  for (const message of messages) {
+    const { turnId, role } = messageTurnIdentity(message);
+    let group = groups.get(turnId);
+    if (!group) {
+      group = { turnId, index: order.length + 1, messages: [] };
+      groups.set(turnId, group);
+      order.push(turnId);
+    }
+    group.messages.push(message);
+    if (role === 'user' && !group.user) group.user = message;
+    if (role === 'assistant' && !group.assistant) group.assistant = message;
+  }
+  return order.map((turnId) => groups.get(turnId) as TurnGroup);
+}
+
+function previewText(text: string, maxLength = 92): string {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  return normalized.length > maxLength ? `${normalized.slice(0, maxLength)}…` : normalized;
+}
+
+/** Rebuild panel rows only when their turn/message content changes, not on selection classes. */
+function turnSignature(groups: readonly TurnGroup[]): string {
+  return groups
+    .map((group) =>
+      group.messages.map((message) => `${message.messageId}\u0000${message.text}`).join('\u0001'),
+    )
+    .join('\u0002');
+}
+
 function createSelectionView(
   t: ExportTranslate,
   anchors: ConversationAnchors,
@@ -171,6 +230,14 @@ function createSelectionView(
 ): SelectionView {
   const cleanupTasks: Array<() => void> = [];
   const bindings = new Map<string, MessageBinding>();
+  const styledRoots = new Set<ShadowRoot>();
+  let latestMessages: readonly ExportMessage[] = [];
+  let turnGroups: TurnGroup[] = [];
+  const turnRows: Array<{
+    group: TurnGroup;
+    row: HTMLDivElement;
+    checkbox: HTMLButtonElement;
+  }> = [];
 
   const isSelected = (id: string) => {
     const state = current();
@@ -199,6 +266,9 @@ function createSelectionView(
     'selectAI',
     t('export_select_mode_only_ai'),
   );
+  const turnsBtn = createBarButton('gv-export-turns-toggle', null, t('export_turn_panel_toggle'));
+  turnsBtn.setAttribute('aria-expanded', 'false');
+  turnsBtn.setAttribute('aria-controls', 'gv-export-turn-panel');
 
   const count = document.createElement('div');
   count.className = 'gv-export-select-count';
@@ -213,7 +283,7 @@ function createSelectionView(
   cancelBtn.setAttribute('aria-label', t('pm_cancel'));
   cancelBtn.appendChild(createCloseIcon());
 
-  bar.append(selectAllBtn, selectUserBtn, selectAIBtn, count, exportBtn, cancelBtn);
+  bar.append(selectAllBtn, selectUserBtn, selectAIBtn, turnsBtn, count, exportBtn, cancelBtn);
   document.body.appendChild(bar);
   cleanupTasks.push(() => bar.remove());
   // Grok's title and the first message share the top of the column, so a
@@ -249,6 +319,16 @@ function createSelectionView(
 
   const attach = (msg: ExportMessage): MessageBinding => {
     const host = msg.hostElement;
+    // Custom elements such as Enterprise's `ucs-summary` render their own
+    // shadow root and do not render an unslotted light-DOM child. Put the
+    // checkbox where it actually paints, then style that root.
+    const renderRoot: HTMLElement | ShadowRoot = host.shadowRoot ?? host;
+    const styleRoot = renderRoot instanceof ShadowRoot ? renderRoot : host.getRootNode();
+    if (styleRoot instanceof ShadowRoot && !styledRoots.has(styleRoot)) {
+      styledRoots.add(styleRoot);
+      const releaseStyle = ensureShadowSelectionStyles(styleRoot);
+      cleanupTasks.push(releaseStyle);
+    }
     host.classList.add('gv-export-msg-host');
 
     const selector = document.createElement('div');
@@ -273,7 +353,7 @@ function createSelectionView(
     host.addEventListener('click', toggle);
 
     selector.appendChild(checkbox);
-    host.appendChild(selector);
+    renderRoot.appendChild(selector);
 
     return {
       host,
@@ -316,7 +396,15 @@ function createSelectionView(
     const root = anchors.conversationRoot();
     const gutter = edge - root.getBoundingClientRect().left;
     const gutterOffset = -(CHECKBOX_SIZE_PX + SELECTOR_INSET_PX);
+    // Custom-element hosts (Enterprise's ucs-summary) live in a shadow root and
+    // their paint/hit area does not extend into the page gutter. Keep their
+    // checkboxes inside the host box instead of moving them to a shared column.
+    const preferInside = placed.some(
+      ({ binding }) =>
+        binding.host.shadowRoot !== null || binding.selector.getRootNode() instanceof ShadowRoot,
+    );
     const inGutter =
+      !preferInside &&
       gutter >= COLUMN_ROOM_PX &&
       !clipsGutterColumn(
         placed.map(({ binding }) => binding.host),
@@ -325,10 +413,12 @@ function createSelectionView(
       );
     const offset = inGutter ? gutterOffset : SELECTOR_INSET_PX;
     placed.forEach(({ binding, left }) => {
-      binding.selector.style.left = `${Math.round(edge - left) + offset}px`;
+      binding.selector.style.left = preferInside
+        ? `${SELECTOR_INSET_PX}px`
+        : `${Math.round(edge - left) + offset}px`;
       // A Gemini reply's text starts at the turn's left edge, which clips paint, so the checkbox
       // inside covered the reply's first characters. Padding only during selection keeps both.
-      const needsRoom = !inGutter && Math.round(left - edge) < COLUMN_ROOM_PX;
+      const needsRoom = preferInside || (!inGutter && Math.round(left - edge) < COLUMN_ROOM_PX);
       if (binding.host.classList.contains(ROOM_CLASS) !== needsRoom) {
         binding.host.classList.toggle(ROOM_CLASS, needsRoom);
       }
@@ -342,8 +432,226 @@ function createSelectionView(
     cleanupTasks.push(() => rootResize.disconnect());
   }
 
+  const panel = document.createElement('div');
+  panel.className = 'gv-export-turn-panel';
+  panel.id = 'gv-export-turn-panel';
+  panel.dataset.gvExportTurnPanel = 'true';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', t('export_turn_panel_title'));
+
+  const panelHeader = document.createElement('div');
+  panelHeader.className = 'gv-export-turn-panel-header';
+  const panelTitle = document.createElement('div');
+  panelTitle.className = 'gv-export-turn-panel-title';
+  panelTitle.textContent = t('export_turn_panel_title');
+  const panelCount = document.createElement('div');
+  panelCount.className = 'gv-export-turn-panel-count';
+  const panelClose = document.createElement('button');
+  panelClose.type = 'button';
+  panelClose.className = 'gv-export-turn-panel-close';
+  panelClose.title = t('commonClose');
+  panelClose.setAttribute('aria-label', t('commonClose'));
+  panelClose.appendChild(createCloseIcon());
+  panelHeader.append(panelTitle, panelCount, panelClose);
+
+  const panelControls = document.createElement('div');
+  panelControls.className = 'gv-export-turn-panel-controls';
+  const panelAll = createBarButton(
+    'gv-export-turn-panel-btn',
+    null,
+    t('export_select_mode_select_all'),
+  );
+  const panelNone = createBarButton('gv-export-turn-panel-btn', null, t('export_turn_panel_none'));
+  const panelInvert = createBarButton(
+    'gv-export-turn-panel-btn',
+    null,
+    t('export_turn_panel_invert'),
+  );
+  panelControls.append(panelAll, panelNone, panelInvert);
+
+  const panelList = document.createElement('div');
+  panelList.className = 'gv-export-turn-panel-list';
+  panel.append(panelHeader, panelControls, panelList);
+  document.body.appendChild(panel);
+  cleanupTasks.push(() => panel.remove());
+
+  function toggleTurn(group: TurnGroup): void {
+    const state = current();
+    if (!hasSelectionUi(state) || state.status !== 'selecting') return;
+    const ids = group.messages.map((message) => message.messageId);
+    const allSelected = ids.length > 0 && ids.every((id) => state.selected.has(id));
+    const target = !allSelected;
+    for (const id of ids) {
+      if (state.selected.has(id) !== target) send({ type: 'toggle', id });
+    }
+  }
+
+  function updateTurnPanel(state: ExportSelectionState): void {
+    if (panel.hidden) return;
+    const data = hasSelectionUi(state) ? state : null;
+    const canEdit = data?.status === 'selecting';
+    let selectedTurns = 0;
+    let partialTurns = 0;
+    for (const entry of turnRows) {
+      const ids = entry.group.messages.map((message) => message.messageId);
+      let selectedCount = 0;
+      if (data) {
+        for (const id of ids) if (data.selected.has(id)) selectedCount += 1;
+      }
+      const all = ids.length > 0 && selectedCount === ids.length;
+      const mixed = selectedCount > 0 && !all;
+      entry.checkbox.disabled = !canEdit;
+      const checkState = all ? 'true' : mixed ? 'mixed' : 'false';
+      entry.checkbox.setAttribute('aria-checked', checkState);
+      entry.checkbox.dataset.selected = checkState;
+      entry.row.dataset.selected = checkState;
+      if (all) selectedTurns += 1;
+      else if (mixed) partialTurns += 1;
+    }
+    panelCount.textContent = t('export_turn_panel_count')
+      .replace('{selected}', String(selectedTurns))
+      .replace('{total}', String(turnGroups.length));
+    panelAll.disabled = !canEdit || turnGroups.length === 0 || selectedTurns === turnGroups.length;
+    panelNone.disabled = !canEdit || (selectedTurns === 0 && partialTurns === 0);
+    panelInvert.disabled = !canEdit || turnGroups.length === 0;
+  }
+
+  function refreshTurnRows(): void {
+    if (panel.hidden) return;
+    const scrollTop = panelList.scrollTop;
+    turnRows.length = 0;
+    panelList.replaceChildren();
+    for (const group of turnGroups) {
+      const row = document.createElement('div');
+      row.className = 'gv-export-turn-row';
+      row.dataset.gvExportTurnId = group.turnId;
+
+      const checkbox = document.createElement('button');
+      checkbox.type = 'button';
+      checkbox.className = 'gv-export-msg-checkbox gv-export-turn-check';
+      checkbox.setAttribute('role', 'checkbox');
+      checkbox.title = t('export_turn_panel_select_turn').replace('{n}', String(group.index));
+      checkbox.setAttribute('aria-label', checkbox.title);
+      const mark = document.createElement('span');
+      mark.className = 'gv-export-msg-checkbox-mark';
+      checkbox.appendChild(mark);
+
+      const copy = document.createElement('div');
+      copy.className = 'gv-export-turn-copy';
+      const label = document.createElement('div');
+      label.className = 'gv-export-turn-label';
+      label.textContent = t('export_turn_panel_turn').replace('{n}', String(group.index));
+      copy.appendChild(label);
+
+      const lines: Array<{ label: string; message: ExportMessage }> = [];
+      if (group.user) {
+        lines.push({ label: t('export_turn_panel_user'), message: group.user });
+      }
+      if (group.assistant) {
+        lines.push({ label: t('export_turn_panel_assistant'), message: group.assistant });
+      }
+      if (lines.length === 0) {
+        for (const message of group.messages) {
+          lines.push({
+            label:
+              message.role === 'user'
+                ? t('export_turn_panel_user')
+                : t('export_turn_panel_assistant'),
+            message,
+          });
+        }
+      }
+      for (const line of lines) {
+        const preview = document.createElement('div');
+        preview.className = 'gv-export-turn-preview';
+        preview.textContent = `${line.label}: ${previewText(line.message.text)}`;
+        copy.appendChild(preview);
+      }
+
+      checkbox.addEventListener('click', (ev) => {
+        swallow(ev);
+        toggleTurn(group);
+      });
+      row.addEventListener('click', (ev) => {
+        if ((ev.target as Element).closest('.gv-export-turn-check')) return;
+        swallow(ev);
+        toggleTurn(group);
+      });
+      row.append(checkbox, copy);
+      panelList.appendChild(row);
+      turnRows.push({ group, row, checkbox });
+    }
+    panelList.scrollTop = scrollTop;
+    updateTurnPanel(current());
+  }
+
+  const setPanelOpen = (open: boolean): void => {
+    panel.hidden = !open;
+    turnsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) refreshTurnRows();
+  };
+
+  turnsBtn.addEventListener('click', (ev) => {
+    swallow(ev);
+    setPanelOpen(panel.hidden);
+  });
+  panelClose.addEventListener('click', (ev) => {
+    swallow(ev);
+    setPanelOpen(false);
+  });
+  panelAll.addEventListener('click', (ev) => {
+    swallow(ev);
+    const state = current();
+    if (!hasSelectionUi(state) || state.status !== 'selecting') return;
+    for (const message of latestMessages) {
+      if (!state.selected.has(message.messageId)) {
+        send({ type: 'toggle', id: message.messageId });
+      }
+    }
+  });
+  panelNone.addEventListener('click', (ev) => {
+    swallow(ev);
+    const state = current();
+    if (!hasSelectionUi(state) || state.status !== 'selecting') return;
+    for (const message of latestMessages) {
+      if (state.selected.has(message.messageId)) {
+        send({ type: 'toggle', id: message.messageId });
+      }
+    }
+  });
+  panelInvert.addEventListener('click', (ev) => {
+    swallow(ev);
+    const state = current();
+    if (!hasSelectionUi(state) || state.status !== 'selecting') return;
+    for (const message of latestMessages) send({ type: 'toggle', id: message.messageId });
+  });
+
+  const onPanelKeyDown = (ev: KeyboardEvent): void => {
+    if (ev.key !== 'Escape' || panel.hidden) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    setPanelOpen(false);
+  };
+  document.addEventListener('keydown', onPanelKeyDown, true);
+  cleanupTasks.push(() => document.removeEventListener('keydown', onPanelKeyDown, true));
+
   return {
     bind(messages) {
+      const nextGroups = groupMessagesByTurn(messages);
+      const contentChanged = turnSignature(turnGroups) !== turnSignature(nextGroups);
+      latestMessages = messages;
+      turnGroups = nextGroups;
+      if (!panel.hidden) {
+        if (contentChanged) {
+          refreshTurnRows();
+        } else {
+          for (let index = 0; index < turnRows.length; index += 1) {
+            turnRows[index].group = turnGroups[index];
+          }
+          updateTurnPanel(current());
+        }
+      }
       const liveIds = new Set(messages.map((m) => m.messageId));
       for (const id of bindings.keys()) {
         if (!liveIds.has(id)) removeBinding(id);
@@ -363,6 +671,7 @@ function createSelectionView(
       alignSelectors();
     },
     render(state) {
+      updateTurnPanel(state);
       const frozen = state.status !== 'selecting';
       count.textContent = t('export_select_mode_count').replace(
         '{count}',

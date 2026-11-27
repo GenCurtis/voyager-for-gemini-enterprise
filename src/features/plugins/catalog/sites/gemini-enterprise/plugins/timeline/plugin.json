@@ -1,0 +1,71 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-timeline",
+  "name": "Gemini Enterprise · Timeline",
+  "version": "1.0.0",
+  "description": "Adds a compact conversation timeline with starred messages and search.",
+  "author": "voyager-official",
+  "category": "productivity",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/voyager-crew/voyager",
+  "engine": ">=1.6.0",
+  "tier": "declarative",
+  "matches": [
+    "https://vertexaisearch.cloud.google.com/*"
+  ],
+  "requires": {
+    "handlers": [
+      "turnNavigator"
+    ],
+    "semantic": [
+      "userTurn"
+    ]
+  },
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "turnNavigator",
+        "params": {}
+      }
+    ]
+  },
+  "i18n": {
+    "ar": {
+      "name": "المخطط الزمني",
+      "description": "أضف مخططًا زمنيًا موجزًا للمحادثة مع الرسائل المميزة والبحث."
+    },
+    "es": {
+      "name": "Línea de tiempo",
+      "description": "Añade una línea de tiempo compacta con mensajes destacados y búsqueda."
+    },
+    "fr": {
+      "name": "Chronologie",
+      "description": "Ajoute une chronologie compacte avec messages favoris et recherche."
+    },
+    "ja": {
+      "name": "タイムライン",
+      "description": "スター付きメッセージと検索を備えたコンパクトな会話タイムラインを追加します。"
+    },
+    "ko": {
+      "name": "타임라인",
+      "description": "별표 메시지와 검색을 지원하는 간단한 대화 타임라인을 추가합니다."
+    },
+    "pt": {
+      "name": "Linha do tempo",
+      "description": "Adiciona uma linha do tempo compacta com mensagens favoritas e busca."
+    },
+    "ru": {
+      "name": "Таймлайн",
+      "description": "Добавляет компактную шкалу диалога со звёздами и поиском."
+    },
+    "zh": {
+      "name": "时间线",
+      "description": "为对话添加紧凑的时间线，支持星标消息和搜索。"
+    },
+    "zh_TW": {
+      "name": "時間線",
+      "description": "為對話加入緊湊的時間線，支援星標訊息與搜尋。"
+    }
+  }
+}

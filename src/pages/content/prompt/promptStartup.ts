@@ -26,7 +26,10 @@ export interface PromptStartupSettings {
 export async function readPromptStartupSettings(): Promise<PromptStartupSettings> {
   const settings: PromptStartupSettings = {
     hiddenByUser: false,
-    insertOnClick: false,
+    // This fork targets Gemini Enterprise, where the prompt library is the
+    // primary surface: a click should put the prompt into the composer by
+    // default. The popup can still switch back to copy-on-click.
+    insertOnClick: true,
     rowDrag: false,
     mascotLogo: false,
     changelogBadgeActive: false,
@@ -43,7 +46,7 @@ export async function readPromptStartupSettings(): Promise<PromptStartupSettings
 
   try {
     const result = await browser.storage.sync.get({
-      [StorageKeys.PROMPT_INSERT_ON_CLICK]: false,
+      [StorageKeys.PROMPT_INSERT_ON_CLICK]: true,
       [StorageKeys.PROMPT_ROW_DRAG]: false,
       [StorageKeys.PROMPT_TRIGGER_MASCOT_LOGO]: false,
     });

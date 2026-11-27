@@ -135,9 +135,12 @@ export class MarkdownFormatter {
     const speakerLabels = options.speakerLabels ?? DEFAULT_EXPORT_SPEAKER_LABELS;
     const promptHeadingContent = options.usePromptAsTurnHeading
       ? this.formatPromptHeading(turn)
-      : { hasMedia: false, text: '' };
+      : { hasMedia: false, truncated: false, text: '' };
     const promptHeading = promptHeadingContent.text;
-    const omitUserSection = !!promptHeading && !promptHeadingContent.hasMedia;
+    // A truncated heading no longer carries the whole prompt, so keep the User
+    // section to avoid dropping the rest of a long prompt.
+    const omitUserSection =
+      !!promptHeading && !promptHeadingContent.hasMedia && !promptHeadingContent.truncated;
     const starredSuffix = turn.starred ? ' ⭐' : '';
 
     lines.push(
@@ -222,21 +225,31 @@ export class MarkdownFormatter {
     return lines.join('\n');
   }
 
-  private static formatPromptHeading(turn: ChatTurn): { hasMedia: boolean; text: string } {
+  private static formatPromptHeading(turn: ChatTurn): {
+    hasMedia: boolean;
+    truncated: boolean;
+    text: string;
+  } {
     const fallback = this.formatContent(turn.user);
     const extractedContent = turn.userContent;
     const extracted = extractedContent?.text || fallback;
 
-    if (!extracted) return { hasMedia: false, text: '' };
+    if (!extracted) return { hasMedia: false, truncated: false, text: '' };
 
     const singleLine = extracted
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/\s+/g, ' ')
       .trim();
+    const maxLength = 120;
+    const truncated = singleLine.length > maxLength;
+    const heading = truncated
+      ? `${singleLine.slice(0, maxLength).trimEnd()}…`
+      : singleLine;
 
     return {
       hasMedia: extractedContent?.hasImages === true || /!\[[^\]]*\]\([^)]*\)/.test(extracted),
-      text: singleLine ? this.escapeMarkdown(singleLine) : '',
+      truncated,
+      text: heading ? this.escapeMarkdown(heading) : '',
     };
   }
 

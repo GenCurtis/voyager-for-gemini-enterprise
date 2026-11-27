@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "Voyager",
+    "message": "Voyager for Gemini Enterprise",
     "description": "Extension name"
   },
   "extDescription": {
-    "message": "Gemini™, Claude™, ChatGPT™, DeepSeek™을 위한 더 나은 작업 공간. 프롬프트, 읽기 도구, 정리, 내보내기 등을 제공합니다.",
+    "message": "Voyager enhancement suite for the Gemini Enterprise app at vertexaisearch.cloud.google.com.",
     "description": "Extension description"
   },
   "timelineStyle": {
@@ -2148,6 +2148,42 @@
   "export_select_mode_empty": {
     "message": "내보낼 메시지를 하나 이상 선택하세요",
     "description": "Selection mode validation when nothing is selected"
+  },
+  "export_turn_panel_toggle": {
+    "message": "턴",
+    "description": "Selection bar button that opens the turn selection panel"
+  },
+  "export_turn_panel_title": {
+    "message": "턴 선택",
+    "description": "Title of the turn selection panel"
+  },
+  "export_turn_panel_count": {
+    "message": "{selected}/{total}턴",
+    "description": "Fully selected turns over all turns"
+  },
+  "export_turn_panel_none": {
+    "message": "없음",
+    "description": "Turn panel button that clears every turn"
+  },
+  "export_turn_panel_invert": {
+    "message": "반전",
+    "description": "Turn panel button that inverts every turn"
+  },
+  "export_turn_panel_turn": {
+    "message": "턴 {n}",
+    "description": "Turn panel row label"
+  },
+  "export_turn_panel_user": {
+    "message": "나",
+    "description": "Turn panel user message label"
+  },
+  "export_turn_panel_assistant": {
+    "message": "AI",
+    "description": "Turn panel assistant message label"
+  },
+  "export_turn_panel_select_turn": {
+    "message": "턴 {n} 선택",
+    "description": "Turn panel checkbox accessible label"
   },
   "export_format_image_description": {
     "message": "모바일 공유에 적합한 단일 PNG 이미지.",

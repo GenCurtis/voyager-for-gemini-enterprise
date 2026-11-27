@@ -16,8 +16,8 @@ import {
   type CatalogReadResult,
   type CatalogSnapshot,
   readCatalogConversation,
-  snapshotFingerprint,
 } from './catalogReader';
+import { snapshotFingerprint } from './catalogReaderMerge';
 import { type GrokBranch, grokConversationId, grokDisplayedLeafId } from './grokBranch';
 import { GrokApiMiss, fetchGrokBranch } from './grokConversationEndpoint';
 import { embedYouTubeLinks } from './grokMessageMarkdown';

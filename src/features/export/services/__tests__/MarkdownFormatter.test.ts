@@ -71,6 +71,19 @@ describe('MarkdownFormatter', () => {
       expect(markdown).toContain('### 🤖 Assistant');
     });
 
+    it('truncates a long prompt heading and keeps the full User section', () => {
+      const longPrompt = `${'A'.repeat(160)} tail`;
+      const markdown = MarkdownFormatter.format(
+        [{ user: longPrompt, assistant: 'Done.', starred: false }],
+        mockMetadata,
+        { usePromptAsTurnHeading: true },
+      );
+
+      expect(markdown).toContain(`## Turn 1: ${'A'.repeat(120)}…`);
+      expect(markdown).toContain('### 👤 User');
+      expect(markdown).toContain(longPrompt);
+    });
+
     it('uses a safe single-line heading without dropping uploaded media', () => {
       const markdown = MarkdownFormatter.format(
         [

@@ -15,17 +15,19 @@ export interface GroupedSelectedTurn<TElement = HTMLElement> {
   assistant?: SelectedMessageForTurnGrouping<TElement>;
 }
 
-function parseMessageId(messageId: string): {
+export function parseMessageId(messageId: string): {
   turnId: string;
   roleHint: SelectableMessageRole | null;
 } {
-  const match = /^(.*):(u|a)$/.exec(messageId);
+  // DOM readers use `:u` / `:a`; the Enterprise API reader keeps the full
+  // `:user` / `:assistant` role in its native id.
+  const match = /^(.*):(u|a|user|assistant)$/.exec(messageId);
   if (!match) {
     return { turnId: messageId, roleHint: null };
   }
   return {
     turnId: match[1],
-    roleHint: match[2] === 'u' ? 'user' : 'assistant',
+    roleHint: match[2] === 'u' || match[2] === 'user' ? 'user' : 'assistant',
   };
 }
 
@@ -86,7 +88,9 @@ export function reconcileExistingSelectionHost(
   selected: boolean,
 ): boolean {
   if (boundHost !== currentHost) return false;
-  const selector = currentHost.querySelector<HTMLElement>(':scope > .gv-export-msg-selector');
+  const selector =
+    currentHost.querySelector<HTMLElement>(':scope > .gv-export-msg-selector') ??
+    currentHost.shadowRoot?.querySelector<HTMLElement>(':scope > .gv-export-msg-selector');
   if (!selector?.isConnected) return false;
 
   currentHost.classList.add('gv-export-msg-host');
@@ -100,6 +104,9 @@ export function shouldRefreshSelectionUi(mutations: readonly MutationRecord[]): 
     if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') return false;
     if (!(mutation.target instanceof HTMLElement)) return false;
 
-    return mutation.target.querySelector(':scope > .gv-export-msg-selector') !== null;
+    return (
+      mutation.target.querySelector(':scope > .gv-export-msg-selector') !== null ||
+      mutation.target.shadowRoot?.querySelector(':scope > .gv-export-msg-selector') !== null
+    );
   });
 }

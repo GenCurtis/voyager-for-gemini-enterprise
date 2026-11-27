@@ -1,0 +1,63 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-prompt-manager",
+  "name": "Gemini Enterprise · Prompt Manager",
+  "version": "1.0.0",
+  "description": "Save, copy and insert prompts from the floating panel.",
+  "author": "voyager-official",
+  "category": "input",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/voyager-crew/voyager",
+  "engine": ">=1.11.0",
+  "tier": "declarative",
+  "matches": [
+    "https://vertexaisearch.cloud.google.com/*"
+  ],
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "promptManager",
+        "params": {}
+      }
+    ]
+  },
+  "i18n": {
+    "ar": {
+      "name": "مدير المطالبات",
+      "description": "احفظ المطالبات وانسخها وأدرجها من اللوحة العائمة."
+    },
+    "es": {
+      "name": "Gestor de prompts",
+      "description": "Guarda, copia e inserta prompts desde el panel flotante."
+    },
+    "fr": {
+      "name": "Gestionnaire de prompts",
+      "description": "Enregistrez, copiez et insérez des prompts depuis le panneau flottant."
+    },
+    "ja": {
+      "name": "プロンプトマネージャー",
+      "description": "フローティングパネルからプロンプトを保存、コピー、挿入できます。"
+    },
+    "ko": {
+      "name": "프롬프트 관리자",
+      "description": "플로팅 패널에서 프롬프트를 저장하고 복사하고 삽입하세요."
+    },
+    "pt": {
+      "name": "Gerenciador de prompts",
+      "description": "Salve, copie e insira prompts pelo painel flutuante."
+    },
+    "ru": {
+      "name": "Менеджер промптов",
+      "description": "Сохраняйте, копируйте и вставляйте промпты из плавающей панели."
+    },
+    "zh": {
+      "name": "提示词管理器",
+      "description": "在悬浮面板中保存、复制和插入提示词。"
+    },
+    "zh_TW": {
+      "name": "提示詞管理器",
+      "description": "在浮動面板中儲存、複製和插入提示詞。"
+    }
+  }
+}

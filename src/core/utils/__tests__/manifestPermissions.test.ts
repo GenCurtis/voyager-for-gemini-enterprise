@@ -134,6 +134,7 @@ describe('manifest permissions', () => {
     expect(scripts.map((entry) => entry.js?.[0])).toEqual([
       'public/usage-observer.js',
       'public/conversation-history-observer.js',
+      'public/enterprise-session-bridge.js',
     ]);
     expect(scripts.every((entry) => entry.js?.length === 1)).toBe(true);
     expect(scripts.every((entry) => entry.run_at === 'document_start')).toBe(true);

@@ -14,6 +14,8 @@ describe('site conversation export data', () => {
         title: 'h1',
         generating: '[data-generating]',
         messageKey: 'data-message-id',
+        messageKeyIncludesRole: true,
+        userBlockBreaks: true,
       };
       const result = validateSiteAdapterData({ ...deepseek, export: config });
       if (!result.success) throw new Error(JSON.stringify(result.error));
@@ -53,6 +55,14 @@ describe('site conversation export data', () => {
     [{ version: 1, read: 'network' }, 'export.read'],
     [{ version: 1, read: 'mounted', title: '[' }, 'export.title'],
     [{ version: 1, read: 'mounted', generating: '' }, 'export.generating'],
+    [
+      { version: 1, read: 'virtual', messageKey: 'data-id', messageKeyIncludesRole: 'yes' },
+      'export.messageKeyIncludesRole',
+    ],
+    [
+      { version: 1, read: 'virtual', messageKey: 'data-id', userBlockBreaks: 'yes' },
+      'export.userBlockBreaks',
+    ],
   ])('refuses malformed page facts %j', (config, path) => {
     const result = validateSiteAdapterData({ ...deepseek, export: config });
     expect(result.success).toBe(false);

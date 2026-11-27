@@ -1,0 +1,152 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-reading-width",
+  "name": "Gemini Enterprise · Comfortable Reading Width",
+  "version": "1.0.0",
+  "description": "Widen the conversation to one centered, adjustable column.",
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "MIT",
+  "homepage": "https://github.com/voyager-crew/voyager",
+  "engine": ">=1.2.0",
+  "tier": "declarative",
+  "matches": [
+    "https://vertexaisearch.cloud.google.com/*"
+  ],
+  "contributes": {
+    "settings": {
+      "width": {
+        "type": "number",
+        "label": "Reading width (px)",
+        "minLabel": "Narrower",
+        "maxLabel": "Wider",
+        "default": 980,
+        "min": 600,
+        "max": 1600
+      }
+    },
+    "styles": [
+      {
+        "file": "style.css"
+      }
+    ],
+    "domOps": [
+      {
+        "op": "addClass",
+        "target": "body",
+        "className": "gv-plugin-enterprise-readable"
+      },
+      {
+        "op": "setStyle",
+        "target": "body",
+        "styles": {
+          "--gv-plugin-reading-width": "{{width}}px"
+        }
+      },
+      {
+        "op": "setStyle",
+        "target": "ucs-conversation",
+        "styles": {
+          "max-width": "{{width}}px"
+        }
+      },
+      {
+        "op": "setStyle",
+        "target": "ucs-search-bar",
+        "styles": {
+          "max-width": "{{width}}px"
+        }
+      },
+      {
+        "op": "setStyle",
+        "target": ".chat-mode form, .omnibar form",
+        "styles": {
+          "max-width": "{{width}}px"
+        }
+      }
+    ]
+  },
+  "i18n": {
+    "ar": {
+      "name": "عرض قراءة مريح",
+      "description": "وسّع المحادثة إلى عمود واحد موسّط قابل للتعديل.",
+      "settings": {
+        "width": {
+          "label": "عرض القراءة (px)"
+        }
+      }
+    },
+    "es": {
+      "name": "Ancho de lectura cómodo",
+      "description": "Amplía la conversación a una sola columna centrada y ajustable.",
+      "settings": {
+        "width": {
+          "label": "Ancho de lectura (px)"
+        }
+      }
+    },
+    "fr": {
+      "name": "Largeur de lecture confortable",
+      "description": "Élargit la conversation en une seule colonne centrée et ajustable.",
+      "settings": {
+        "width": {
+          "label": "Largeur de lecture (px)"
+        }
+      }
+    },
+    "ja": {
+      "name": "快適な読書幅",
+      "description": "会話を中央寄せの調整可能な 1 カラムに広げます。",
+      "settings": {
+        "width": {
+          "label": "読書幅（px）"
+        }
+      }
+    },
+    "ko": {
+      "name": "편안한 읽기 너비",
+      "description": "대화를 가운데 정렬된 조절 가능한 단일 열로 넓힙니다.",
+      "settings": {
+        "width": {
+          "label": "읽기 너비(px)"
+        }
+      }
+    },
+    "pt": {
+      "name": "Largura de leitura confortável",
+      "description": "Amplia a conversa para uma única coluna centralizada e ajustável.",
+      "settings": {
+        "width": {
+          "label": "Largura de leitura (px)"
+        }
+      }
+    },
+    "ru": {
+      "name": "Удобная ширина чтения",
+      "description": "Расширяет диалог до одной центрированной колонки с настраиваемой шириной.",
+      "settings": {
+        "width": {
+          "label": "Ширина чтения (px)"
+        }
+      }
+    },
+    "zh": {
+      "name": "舒适阅读宽度",
+      "description": "将对话拓宽为居中、可调节的单栏。",
+      "settings": {
+        "width": {
+          "label": "阅读宽度（px）"
+        }
+      }
+    },
+    "zh_TW": {
+      "name": "舒適閱讀寬度",
+      "description": "將對話拓寬為置中、可調整的單欄。",
+      "settings": {
+        "width": {
+          "label": "閱讀寬度（px）"
+        }
+      }
+    }
+  }
+}

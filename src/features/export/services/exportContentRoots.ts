@@ -43,8 +43,11 @@ function bundledMessageContent(element: HTMLElement, siteId: string): HTMLElemen
   }
 
   if (!messageContent) {
-    // Last resort: use element directly
-    logger.warn('[DOMContentExtractor] Response container not found, using element directly');
+    // Last resort: use element directly. Catalog sites such as Gemini
+    // Enterprise already point assistantTurn at the complete answer root, so
+    // this fallback is normal and must not add a warning to the extension's
+    // error badge for every message.
+    logger.debug('[DOMContentExtractor] Response container not found, using element directly');
     messageContent = element;
   }
 
