@@ -131,6 +131,7 @@ export function usePanelModel({
   const askElsewhere = useCallback(() => openSiteAccessFallback(sessionId), [sessionId]);
   const promptManager = usePromptManagerSettings({
     t,
+    activeUrl: viewed.url,
     pluginManifests: plugins.pluginManifests,
     refreshActiveTabContext: settled,
     writeSyncStorage: writePopupSyncStorage,

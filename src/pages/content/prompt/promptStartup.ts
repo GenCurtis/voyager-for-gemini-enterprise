@@ -9,6 +9,7 @@ import { logger } from '@/core/services/LoggerService';
 import { promptStorageService } from '@/core/services/StorageService';
 import { StorageKeys } from '@/core/types/common';
 import { migrateFromLocalStorage } from '@/core/utils/storageMigration';
+import { resolvePromptInsertOnClick } from '@/features/prompt/promptClickPreference';
 
 import { isChangelogBadgeDue } from '../changelog/index';
 import { mascotLogoFromRecord } from './triggerLogo';
@@ -26,10 +27,7 @@ export interface PromptStartupSettings {
 export async function readPromptStartupSettings(): Promise<PromptStartupSettings> {
   const settings: PromptStartupSettings = {
     hiddenByUser: false,
-    // This fork targets Gemini Enterprise, where the prompt library is the
-    // primary surface: a click should put the prompt into the composer by
-    // default. The popup can still switch back to copy-on-click.
-    insertOnClick: true,
+    insertOnClick: resolvePromptInsertOnClick(undefined, location.href),
     rowDrag: false,
     mascotLogo: false,
     changelogBadgeActive: false,
@@ -46,15 +44,18 @@ export async function readPromptStartupSettings(): Promise<PromptStartupSettings
 
   try {
     const result = await browser.storage.sync.get({
-      [StorageKeys.PROMPT_INSERT_ON_CLICK]: true,
+      [StorageKeys.PROMPT_INSERT_ON_CLICK]: null,
       [StorageKeys.PROMPT_ROW_DRAG]: false,
       [StorageKeys.PROMPT_TRIGGER_MASCOT_LOGO]: false,
     });
-    settings.insertOnClick = result?.[StorageKeys.PROMPT_INSERT_ON_CLICK] === true;
+    settings.insertOnClick = resolvePromptInsertOnClick(
+      result?.[StorageKeys.PROMPT_INSERT_ON_CLICK],
+      location.href,
+    );
     settings.rowDrag = result?.[StorageKeys.PROMPT_ROW_DRAG] === true;
     settings.mascotLogo = mascotLogoFromRecord(result);
   } catch (error) {
-    pmLogger.warn('Failed to check prompt click mode setting, falling back to copy behavior', {
+    pmLogger.warn('Failed to read prompt click mode, using the site default', {
       error,
     });
   }
