@@ -84,7 +84,7 @@ export function renderScriptedPage(sites: readonly SiteAdapter[]): string {
   return [
     '# Voyager plugins that run code (scripted tier)',
     '',
-    `You were sent here from a Voyager create page because the request may need JavaScript. Everything on that page still applies (fields, "matches", engine, reply format) except what this page changes. First check whether a primitive in ${WRITE_PLUGIN_SKILL_BASE_URL}${SKILL_PRIMITIVES_FILE} or plain CSS and page changes already do it: then write that declarative plugin instead, because it runs on every browser and the user has less to review.`,
+    `Keep the create page's fields, matches, engine and reply format. Check the primitives at ${WRITE_PLUGIN_SKILL_BASE_URL}${SKILL_PRIMITIVES_FILE} and plain CSS first. Use a declarative plugin when those can meet the request.`,
     '',
     '## Manifest',
     '',
@@ -96,7 +96,7 @@ export function renderScriptedPage(sites: readonly SiteAdapter[]): string {
     '## How it runs',
     '',
     '- Voyager registers it with Chrome’s userScripts API. It runs once the page’s document has loaded (document idle), in the top frame only, in its own isolated world: it shares the page’s DOM but not its JavaScript globals, and cannot use any browser extension API.',
-    '- It runs again on every full page load, and only then. The chat site is a single-page app: opening another conversation or a new chat does not reload the page, so watch for that yourself (compare location.pathname on a timer, or observe a container the site keeps).',
+    '- It runs once per full page load. For in-page navigation, check location.pathname or observe a persistent container.',
     '- Turning the plugin off takes effect when the page reloads. Keep changes additive and give every element you add a gv-plugin-<name> class.',
     '',
     '## Rules',

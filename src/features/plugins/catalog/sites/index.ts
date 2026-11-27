@@ -25,7 +25,11 @@
 import { logger } from '@/core/services/LoggerService';
 
 import type { SiteAdapter } from '../../types';
-import { type BundledSiteEntry, loadBundledSiteAdapters } from './loadBundledSites';
+import {
+  type BundledSiteEntry,
+  compareBundledSiteEntries,
+  loadBundledSiteAdapters,
+} from './loadBundledSites';
 
 export type { BundledSiteEntry } from './loadBundledSites';
 
@@ -71,13 +75,13 @@ function catalogRelative(globPath: string): string {
 
 export function listBundledSiteEntries(): readonly BundledSiteEntry[] {
   return Object.keys(siteModules)
-    .sort()
     .flatMap((path) => {
       const match = SITE_PATH.exec(path);
       return match
         ? [{ siteDir: match[1], path: catalogRelative(path), siteJson: siteModules[path] }]
         : [];
-    });
+    })
+    .sort(compareBundledSiteEntries);
 }
 
 export function listBundledPluginEntries(): readonly BundledPluginEntry[] {

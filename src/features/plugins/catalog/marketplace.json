@@ -332,6 +332,26 @@
       "name": "grok-palette",
       "source": "sites/grok/plugins/palette/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-export",
+      "source": "sites/gemini-enterprise/plugins/export/plugin.json",
+      "official": true
+    },
+    {
+      "name": "gemini-enterprise-prompt-manager",
+      "source": "sites/gemini-enterprise/plugins/prompt-manager/plugin.json",
+      "official": true
+    },
+    {
+      "name": "gemini-enterprise-reading-width",
+      "source": "sites/gemini-enterprise/plugins/reading-width/plugin.json",
+      "official": true
+    },
+    {
+      "name": "gemini-enterprise-timeline",
+      "source": "sites/gemini-enterprise/plugins/timeline/plugin.json",
+      "official": true
     }
   ]
 }
