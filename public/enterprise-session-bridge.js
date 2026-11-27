@@ -20,7 +20,7 @@
   var state = {
     session: null,
     sessionId: '',
-    updatedAt: 0,
+    pathname: '',
   };
   var originalFetch = window.fetch;
 
@@ -66,16 +66,17 @@
     } catch (error) {}
   }
 
-  function storeSession(json, body) {
-    if (!json || !json.session) return;
+  function storeSession(json, body, pathname) {
+    if (!json || !json.session || pathname !== window.location.pathname) return;
     state.session = json.session;
-    state.updatedAt = Date.now();
-    state.sessionId = sessionIdFromBody(body) || state.sessionId;
+    state.sessionId = sessionIdFromBody(body);
+    state.pathname = pathname;
   }
 
   window.fetch = function (input, init) {
     var url = requestUrl(input);
     var isSessionRead = url.indexOf('/widgetGetSession') !== -1;
+    var pathname = isSessionRead ? window.location.pathname : '';
     var bodyPromise = isSessionRead ? readRequestBody(input, init) : null;
     var responsePromise = originalFetch.apply(this, arguments);
 
@@ -87,7 +88,7 @@
             .json()
             .then(function (json) {
               return bodyPromise.then(function (body) {
-                storeSession(json, body);
+                storeSession(json, body, pathname);
               });
             });
         })
@@ -98,15 +99,26 @@
   };
 
   window.addEventListener('message', function (event) {
+    if (event.source !== window || event.origin !== window.location.origin) return;
     var data = event.data;
-    if (!data || data.channel !== CHANNEL || data.type !== 'getSession') return;
+    if (
+      !data ||
+      data.channel !== CHANNEL ||
+      data.type !== 'getSession' ||
+      typeof data.requestId !== 'string'
+    )
+      return;
+
+    if (!state.session || state.pathname !== window.location.pathname) {
+      reply(data.requestId, { ok: false, reason: 'not-captured' });
+      return;
+    }
 
     reply(data.requestId, {
-      ok: Boolean(state.session),
-      ...(state.session ? { session: state.session } : {}),
+      ok: true,
+      session: state.session,
+      pathname: state.pathname,
       ...(state.sessionId ? { sessionId: state.sessionId } : {}),
-      ...(state.updatedAt ? { updatedAt: state.updatedAt } : {}),
-      ...(!state.session ? { reason: 'not-captured' } : {}),
     });
   });
 })();

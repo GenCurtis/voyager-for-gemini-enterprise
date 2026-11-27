@@ -12,12 +12,8 @@ import enterpriseSite from '@/features/plugins/catalog/sites/gemini-enterprise/s
 import type { SiteAdapter } from '@/features/plugins/types';
 import { renderPromptMarkdown } from '@/pages/content/prompt/promptMarkdownLoader';
 
+import { throwIfExportCancelled } from '../exportCancellation';
 import { type CatalogSnapshot, snapshotFingerprint } from './catalogReaderMerge';
-import type {
-  EnterpriseApiSession,
-  EnterpriseApiTurn,
-  EnterpriseSessionPayload,
-} from './enterpriseSessionBridgeClient';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 
 interface ApiPair {
@@ -26,50 +22,83 @@ interface ApiPair {
   readonly assistantText: string;
 }
 
-function textOfQuery(turn: EnterpriseApiTurn): string {
-  if (typeof turn.query?.text === 'string') return turn.query.text;
-  const parts = turn.query?.parts ?? [];
+interface ApiTurn {
+  readonly id?: string;
+  readonly query: string;
+  readonly answer: string;
+  readonly hasAnswer: boolean;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function queryText(query: Record<string, unknown> | undefined): string | null {
+  if (typeof query?.text === 'string') return query.text;
+  if (query?.parts == null) return '';
+  if (!Array.isArray(query.parts)) return null;
+  const parts = query.parts.map((part: unknown) => asRecord(part));
+  if (parts.some((part) => !part)) return null;
   return parts
-    .map((part) => (typeof part.text === 'string' ? part.text : ''))
-    .filter(Boolean)
+    .flatMap((part) => (typeof part?.text === 'string' && part.text ? [part.text] : []))
     .join('\n');
 }
 
-function isAssistantTurn(turn: EnterpriseApiTurn): boolean {
-  return Boolean(turn.detailedAssistAnswer || turn.detailedAnswer || turn.assistAnswer);
+/** The visible answer is the last non-thought model text. */
+function answerText(rawReplies: unknown): string | null {
+  if (rawReplies == null) return '';
+  if (!Array.isArray(rawReplies)) return null;
+  let answer = '';
+  for (const rawReply of rawReplies) {
+    const reply = asRecord(rawReply);
+    if (!reply) return null;
+    const content = asRecord(asRecord(reply.groundedContent)?.content);
+    if (!content?.thought && typeof content?.text === 'string')
+      answer = content.text.trim() || answer;
+  }
+  return answer;
 }
 
-/** The visible answer is the last non-thought model text; earlier entries are reasoning/tool turns. */
-function finalAnswerText(turn: EnterpriseApiTurn): string {
-  const replies = turn.detailedAssistAnswer?.replies ?? turn.detailedAnswer?.replies ?? [];
-  const texts = replies
-    .map((reply) => reply.groundedContent?.content)
-    .filter((content): content is NonNullable<typeof content> =>
-      Boolean(content && typeof content.text === 'string' && !content.thought),
-    )
-    .map((content) => content.text!.trim())
-    .filter(Boolean);
-  return texts.length > 0 ? texts[texts.length - 1] : '';
+function readTurns(raw: unknown): ApiTurn[] | null {
+  if (!Array.isArray(raw)) return null;
+  const turns: ApiTurn[] = [];
+  for (const item of raw) {
+    const turn = asRecord(item);
+    if (!turn) return null;
+    const query = queryText(asRecord(turn.query));
+    const answer = answerText(
+      asRecord(turn.detailedAssistAnswer)?.replies ?? asRecord(turn.detailedAnswer)?.replies,
+    );
+    if (query === null || answer === null) return null;
+    turns.push({
+      id: typeof turn.turnId === 'string' ? turn.turnId : undefined,
+      query,
+      answer,
+      hasAnswer: Boolean(turn.detailedAssistAnswer || turn.detailedAnswer || turn.assistAnswer),
+    });
+  }
+  return turns;
 }
 
-function pairTurns(turns: ReadonlyArray<EnterpriseApiTurn>): ApiPair[] {
+function pairTurns(turns: readonly ApiTurn[]): ApiPair[] {
   const pairs: ApiPair[] = [];
   let pendingUser: { text: string; turnId?: string } | null = null;
 
   for (const turn of turns) {
-    const queryText = textOfQuery(turn);
-    if (!isAssistantTurn(turn)) {
-      pendingUser = { text: queryText, turnId: turn.turnId };
+    if (!turn.hasAnswer) {
+      pendingUser = { text: turn.query, turnId: turn.id };
       continue;
     }
-    const userText = pendingUser?.text || queryText;
-    const assistantText = finalAnswerText(turn);
+    const userText = pendingUser?.text || turn.query;
+    const assistantText = turn.answer;
     if (!userText && !assistantText) {
       pendingUser = null;
       continue;
     }
     pairs.push({
-      turnId: turn.turnId || pendingUser?.turnId || `api-${pairs.length + 1}`,
+      turnId: turn.id || pendingUser?.turnId || `api-${pairs.length + 1}`,
       userText,
       assistantText,
     });
@@ -172,18 +201,25 @@ function hostTurnMap(): Map<string, HTMLElement> {
  */
 export async function readEnterpriseSessionSnapshots(
   site: SiteAdapter,
+  signal?: AbortSignal,
 ): Promise<CatalogSnapshot[] | null> {
   if (site.id !== enterpriseSite.id) return null;
 
-  const payload: EnterpriseSessionPayload | null = await requestEnterpriseSession();
-  const session: EnterpriseApiSession | undefined = payload?.ok ? payload.session : undefined;
-  const turns = session?.turns;
-  if (!turns?.length) return null;
-
+  const pathname = location.pathname;
   const currentId = site.conversationIdPattern
-    ? new RegExp(site.conversationIdPattern).exec(location.pathname)?.[1]
+    ? new RegExp(site.conversationIdPattern).exec(pathname)?.[1]
     : undefined;
-  if (payload?.sessionId && currentId && payload.sessionId !== currentId) return null;
+  if (!currentId) return null;
+  const payload = await requestEnterpriseSession(signal);
+  throwIfExportCancelled(signal);
+  if (payload?.pathname !== pathname || location.pathname !== pathname) return null;
+  const session = asRecord(payload.session);
+  const requestId = payload.sessionId?.split('/').at(-1);
+  const responseId = typeof session?.name === 'string' ? session.name.split('/').at(-1) : undefined;
+  if ((requestId || responseId) !== currentId || (responseId && responseId !== currentId))
+    return null;
+  const turns = readTurns(session?.turns);
+  if (!turns?.length) return null;
 
   const pairs = pairTurns(turns);
   if (pairs.length === 0) return null;
@@ -206,6 +242,8 @@ export async function readEnterpriseSessionSnapshots(
       contentFor(normalizeUserMarkdown(pair.userText)),
       contentFor(pair.assistantText),
     ]);
+    throwIfExportCancelled(signal);
+    if (location.pathname !== pathname) return null;
     if (userContent.text || userContent.html) {
       snapshots.push(snapshotFor('user', messageKey, pair.turnId, userContent, userHost));
     }

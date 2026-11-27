@@ -9,92 +9,72 @@
 
 export const ENTERPRISE_SESSION_CHANNEL = 'gv-enterprise-session-bridge';
 
-export interface EnterpriseApiContent {
-  readonly text?: string;
-  readonly thought?: boolean;
-  readonly role?: string;
-  readonly inlineData?: {
-    readonly data?: string;
-    readonly mimeType?: string;
-  };
-}
-
-export interface EnterpriseApiReply {
-  readonly groundedContent?: {
-    readonly content?: EnterpriseApiContent;
-  };
-}
-
-export interface EnterpriseApiTurn {
-  readonly query?: {
-    readonly queryId?: string;
-    readonly text?: string;
-    readonly parts?: ReadonlyArray<{ readonly text?: string }>;
-  };
-  readonly detailedAssistAnswer?: {
-    readonly replies?: ReadonlyArray<EnterpriseApiReply>;
-  };
-  readonly detailedAnswer?: {
-    readonly replies?: ReadonlyArray<EnterpriseApiReply>;
-  };
-  readonly assistAnswer?: string;
-  readonly turnId?: string;
-}
-
-export interface EnterpriseApiSession {
-  readonly name?: string;
-  readonly displayName?: string;
-  readonly turns?: ReadonlyArray<EnterpriseApiTurn>;
-}
-
-export interface EnterpriseSessionPayload {
-  readonly ok: boolean;
-  readonly session?: EnterpriseApiSession;
-  /** Numeric session id from the captured request body. */
+interface EnterpriseSessionCapture {
+  readonly session: unknown;
+  readonly pathname: string;
   readonly sessionId?: string;
-  readonly updatedAt?: number;
-  readonly reason?: string;
 }
 
 export function requestEnterpriseSession(
+  signal?: AbortSignal,
   timeoutMs = 2500,
-): Promise<EnterpriseSessionPayload | null> {
-  if (typeof window === 'undefined' || typeof window.postMessage !== 'function') {
+): Promise<EnterpriseSessionCapture | null> {
+  if (typeof window === 'undefined' || signal?.aborted) {
     return Promise.resolve(null);
   }
 
   const requestId = `gv-session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const origin = window.location.origin;
 
   return new Promise((resolve) => {
-    let settled = false;
     const timer = window.setTimeout(() => finish(null), timeoutMs);
+    const abort = () => finish(null);
 
-    const finish = (value: EnterpriseSessionPayload | null): void => {
-      if (settled) return;
-      settled = true;
+    const finish = (value: EnterpriseSessionCapture | null): void => {
       window.clearTimeout(timer);
       window.removeEventListener('message', onMessage);
+      signal?.removeEventListener('abort', abort);
       resolve(value);
     };
 
     const onMessage = (event: MessageEvent): void => {
-      if (event.source !== window) return;
-      const data = event.data as
-        | (Partial<EnterpriseSessionPayload> & {
-            readonly channel?: string;
-            readonly type?: string;
-            readonly requestId?: string;
-          })
-        | null;
-      if (!data || data.channel !== ENTERPRISE_SESSION_CHANNEL) return;
-      if (data.type !== 'session' || data.requestId !== requestId) return;
-      finish(data as EnterpriseSessionPayload);
+      if (event.source !== window || event.origin !== origin) return;
+      const data: unknown = event.data;
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        !('channel' in data) ||
+        data.channel !== ENTERPRISE_SESSION_CHANNEL ||
+        !('type' in data) ||
+        data.type !== 'session' ||
+        !('requestId' in data) ||
+        data.requestId !== requestId
+      )
+        return;
+      if (
+        !('ok' in data) ||
+        data.ok !== true ||
+        !('pathname' in data) ||
+        typeof data.pathname !== 'string' ||
+        !('session' in data)
+      ) {
+        finish(null);
+        return;
+      }
+      const sessionId =
+        'sessionId' in data && typeof data.sessionId === 'string' ? data.sessionId : undefined;
+      finish({ session: data.session, pathname: data.pathname, sessionId });
     };
 
     window.addEventListener('message', onMessage);
-    window.postMessage(
-      { channel: ENTERPRISE_SESSION_CHANNEL, type: 'getSession', requestId },
-      window.location.origin,
-    );
+    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      window.postMessage(
+        { channel: ENTERPRISE_SESSION_CHANNEL, type: 'getSession', requestId },
+        origin,
+      );
+    } catch {
+      finish(null);
+    }
   });
 }

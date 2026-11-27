@@ -69,10 +69,17 @@ export async function readCatalogConversation(
 ): Promise<CatalogReadResult> {
   const { site, remoteKeys } = captureExportSite(provided);
   const timing = { ...DEFAULT_TIMING, ...timingOverrides };
+  const expectedRoute = routeKey(options.expectedUrl ?? location.href);
+  const routeChanged = () => routeKey(location.href) !== expectedRoute;
+  throwIfExportCancelled(options.signal);
+  if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
   // The Enterprise SPA already holds the complete session. Prefer that API
   // response; the virtual DOM read below remains the fallback.
-  const apiSnapshots = await readEnterpriseSessionSnapshots(site);
-  if (apiSnapshots) return { snapshots: apiSnapshots, completeness: 'complete' };
+  const apiSnapshots = await readEnterpriseSessionSnapshots(site, options.signal);
+  throwIfExportCancelled(options.signal);
+  if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
+  if (apiSnapshots && !(site.export?.generating && document.querySelector(site.export.generating)))
+    return { snapshots: apiSnapshots, completeness: 'complete' };
   const descriptor = site.export;
   const selector = site.selectors.scrollContainer;
   if (!descriptor || !selector || !site.selectors.userTurn || !site.selectors.assistantTurn) {
@@ -91,16 +98,14 @@ export async function readCatalogConversation(
       !!currentSelector && scroller.isConnected && doc.querySelector(currentSelector) === scroller
     );
   };
-  const expectedRoute = routeKey(options.expectedUrl ?? location.href);
   const extractor = createContentExtractor(adapter);
   if (descriptor.read === 'mounted') {
     throwIfExportCancelled(options.signal);
-    const reason =
-      routeKey(location.href) !== expectedRoute
-        ? 'route'
-        : descriptor.generating && doc.querySelector(descriptor.generating)
-          ? 'generating'
-          : undefined;
+    const reason = routeChanged()
+      ? 'route'
+      : descriptor.generating && doc.querySelector(descriptor.generating)
+        ? 'generating'
+        : undefined;
     // One DOM pass preserves every mounted occurrence; it cannot prove historical completeness.
     return {
       snapshots: reason ? [] : mountedSnapshots(site, scroller, extractor),
@@ -123,7 +128,7 @@ export async function readCatalogConversation(
   const detectInterruption = (): CatalogReadReason | undefined => {
     throwIfExportCancelled(options.signal);
     if (blocked) return blocked;
-    if (routeKey(location.href) !== expectedRoute) blocked = 'route';
+    if (routeChanged()) blocked = 'route';
     else if (!currentRoot()) blocked = 'identity';
     else if (descriptor.generating && doc.querySelector(descriptor.generating))
       blocked = 'generating';
