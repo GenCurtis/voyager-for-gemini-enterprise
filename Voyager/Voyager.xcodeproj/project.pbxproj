@@ -42,6 +42,7 @@
 		C7A1E0052FB8000000F3A4FD /* chatgpt-bridge-data-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = C7A1E0062FB8000000F3A4FD /* chatgpt-bridge-data-observer.js */; };
 		C7A1E0012FB8000000F3A4FD /* chatgpt-pro-usage-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = C7A1E0022FB8000000F3A4FD /* chatgpt-pro-usage-observer.js */; };
 		B60723F12FB752BD00F3A4FD /* conversation-history-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = B60723F62FB752BD00F3A4FD /* conversation-history-observer.js */; };
+		7AB3EF431D82C01F5A6B4D90 /* enterprise-session-bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 7AB3EF441D82C01F5A6B4D90 /* enterprise-session-bridge.js */; };
 		B60723F22FB752BD00F3A4FD /* fable-verified-badge.png in Resources */ = {isa = PBXBuildFile; fileRef = B60723F72FB752BD00F3A4FD /* fable-verified-badge.png */; };
 		B60723F32FB752BD00F3A4FD /* response-complete-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = B60723F82FB752BD00F3A4FD /* response-complete-observer.js */; };
 		B60723F42FB752BD00F3A4FD /* usage-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = B60723F92FB752BD00F3A4FD /* usage-observer.js */; };
@@ -132,6 +133,7 @@
 		C7A1E0062FB8000000F3A4FD /* chatgpt-bridge-data-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "chatgpt-bridge-data-observer.js"; path = "../../dist_safari/chatgpt-bridge-data-observer.js"; sourceTree = "<group>"; };
 		C7A1E0022FB8000000F3A4FD /* chatgpt-pro-usage-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "chatgpt-pro-usage-observer.js"; path = "../../dist_safari/chatgpt-pro-usage-observer.js"; sourceTree = "<group>"; };
 		B60723F62FB752BD00F3A4FD /* conversation-history-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "conversation-history-observer.js"; path = "../../dist_safari/conversation-history-observer.js"; sourceTree = "<group>"; };
+		7AB3EF441D82C01F5A6B4D90 /* enterprise-session-bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "enterprise-session-bridge.js"; path = "../../dist_safari/enterprise-session-bridge.js"; sourceTree = "<group>"; };
 		B60723F72FB752BD00F3A4FD /* fable-verified-badge.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "fable-verified-badge.png"; path = "../../dist_safari/fable-verified-badge.png"; sourceTree = "<group>"; };
 		B60723F82FB752BD00F3A4FD /* response-complete-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "response-complete-observer.js"; path = "../../dist_safari/response-complete-observer.js"; sourceTree = "<group>"; };
 		B60723F92FB752BD00F3A4FD /* usage-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "usage-observer.js"; path = "../../dist_safari/usage-observer.js"; sourceTree = "<group>"; };
@@ -276,6 +278,7 @@
 				C7A1E0062FB8000000F3A4FD /* chatgpt-bridge-data-observer.js */,
 				C7A1E0022FB8000000F3A4FD /* chatgpt-pro-usage-observer.js */,
 				B60723F62FB752BD00F3A4FD /* conversation-history-observer.js */,
+				7AB3EF441D82C01F5A6B4D90 /* enterprise-session-bridge.js */,
 				B60723F72FB752BD00F3A4FD /* fable-verified-badge.png */,
 				B60723F82FB752BD00F3A4FD /* response-complete-observer.js */,
 				B60723F92FB752BD00F3A4FD /* usage-observer.js */,
@@ -445,6 +448,7 @@
 				C7A1E0052FB8000000F3A4FD /* chatgpt-bridge-data-observer.js in Resources */,
 				C7A1E0012FB8000000F3A4FD /* chatgpt-pro-usage-observer.js in Resources */,
 				B60723F12FB752BD00F3A4FD /* conversation-history-observer.js in Resources */,
+				7AB3EF431D82C01F5A6B4D90 /* enterprise-session-bridge.js in Resources */,
 				B60723F22FB752BD00F3A4FD /* fable-verified-badge.png in Resources */,
 				B60723F32FB752BD00F3A4FD /* response-complete-observer.js in Resources */,
 				B60723F42FB752BD00F3A4FD /* usage-observer.js in Resources */,
