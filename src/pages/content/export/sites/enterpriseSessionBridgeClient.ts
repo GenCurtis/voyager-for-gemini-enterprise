@@ -2,9 +2,9 @@
  * Isolated-world client for `public/enterprise-session-bridge.js`.
  *
  * The bridge runs in the page's MAIN world because it has to wrap the app's
- * own `fetch` call to `widgetGetSession`. It keeps the request headers and
- * session response in a closure; the content script only receives the session
- * JSON through this postMessage channel.
+ * own `fetch` call to `widgetGetSession`. It retains the session response and
+ * its identity in a closure; the content script receives them through this
+ * postMessage channel.
  */
 
 export const ENTERPRISE_SESSION_CHANNEL = 'gv-enterprise-session-bridge';
@@ -56,7 +56,9 @@ export interface EnterpriseSessionPayload {
   readonly reason?: string;
 }
 
-export function requestEnterpriseSession(timeoutMs = 2500): Promise<EnterpriseSessionPayload | null> {
+export function requestEnterpriseSession(
+  timeoutMs = 2500,
+): Promise<EnterpriseSessionPayload | null> {
   if (typeof window === 'undefined' || typeof window.postMessage !== 'function') {
     return Promise.resolve(null);
   }

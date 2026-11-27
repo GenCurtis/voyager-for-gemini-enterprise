@@ -21,9 +21,7 @@
     session: null,
     sessionId: '',
     updatedAt: 0,
-    request: null,
   };
-  var waiters = new Map();
   var originalFetch = window.fetch;
 
   function requestUrl(input) {
@@ -32,33 +30,17 @@
     return '';
   }
 
-  function requestHeaders(input, init) {
-    try {
-      var headers = new Headers((init && init.headers) || (input && input.headers) || {});
-      var out = {};
-      headers.forEach(function (value, key) {
-        out[key] = value;
-      });
-      return out;
-    } catch (error) {
-      return {};
-    }
-  }
-
-  function responseHeaders(headers) {
-    var out = {};
-    try {
-      headers.forEach(function (value, key) {
-        out[key] = value;
-      });
-    } catch (error) {}
-    return out;
-  }
-
   function readRequestBody(input, init) {
     try {
       if (init && typeof init.body === 'string') return Promise.resolve(init.body);
-      if (input && typeof input.clone === 'function') return input.clone().text();
+      if (input && typeof input.clone === 'function') {
+        return input
+          .clone()
+          .text()
+          .catch(function () {
+            return null;
+          });
+      }
     } catch (error) {}
     return Promise.resolve(null);
   }
@@ -78,87 +60,26 @@
   function reply(requestId, payload) {
     try {
       window.postMessage(
-        Object.assign(
-          { channel: CHANNEL, type: 'session', requestId: requestId },
-          payload,
-        ),
+        Object.assign({ channel: CHANNEL, type: 'session', requestId: requestId }, payload),
         window.location.origin,
       );
     } catch (error) {}
   }
 
-  function flushWaiters() {
-    if (!state.session) return;
-    waiters.forEach(function (respond) {
-      respond();
-    });
-    waiters.clear();
-  }
-
-  function storeSession(json, request) {
-    if (!json || !json.session) return false;
+  function storeSession(json, body) {
+    if (!json || !json.session) return;
     state.session = json.session;
     state.updatedAt = Date.now();
-    if (request) {
-      state.request = request;
-      state.sessionId = sessionIdFromBody(request.body) || state.sessionId;
-    }
-    flushWaiters();
-    return true;
-  }
-
-  function replayCapturedRequest() {
-    if (!state.request || typeof originalFetch !== 'function') return Promise.resolve(false);
-    var headers = {};
-    Object.keys(state.request.headers || {}).forEach(function (key) {
-      var lower = key.toLowerCase();
-      if (
-        lower === 'content-length' ||
-        lower === 'host' ||
-        lower === 'connection' ||
-        lower === 'cookie'
-      ) {
-        return;
-      }
-      headers[key] = state.request.headers[key];
-    });
-    return originalFetch(state.request.url, {
-      method: state.request.method || 'POST',
-      headers: headers,
-      body: state.request.body || undefined,
-      credentials: 'include',
-    })
-      .then(function (response) {
-        return response.json();
-      })
-      .then(function (json) {
-        return storeSession(json, state.request);
-      })
-      .catch(function () {
-        return false;
-      });
+    state.sessionId = sessionIdFromBody(body) || state.sessionId;
   }
 
   window.fetch = function (input, init) {
     var url = requestUrl(input);
     var isSessionRead = url.indexOf('/widgetGetSession') !== -1;
-    var method = (init && init.method) || (input && input.method) || 'GET';
-    var headers = isSessionRead ? requestHeaders(input, init) : null;
     var bodyPromise = isSessionRead ? readRequestBody(input, init) : null;
     var responsePromise = originalFetch.apply(this, arguments);
 
     if (isSessionRead) {
-      var requestBody = null;
-      bodyPromise
-        .then(function (body) {
-          requestBody = {
-            url: url,
-            method: method,
-            headers: headers,
-            body: body,
-          };
-        })
-        .catch(function () {});
       responsePromise
         .then(function (response) {
           return response
@@ -166,13 +87,7 @@
             .json()
             .then(function (json) {
               return bodyPromise.then(function (body) {
-                var request = {
-                  url: url,
-                  method: method,
-                  headers: headers,
-                  body: body,
-                };
-                storeSession(json, request);
+                storeSession(json, body);
               });
             });
         })
@@ -186,31 +101,12 @@
     var data = event.data;
     if (!data || data.channel !== CHANNEL || data.type !== 'getSession') return;
 
-    var requestId = data.requestId;
-    var respond = function () {
-      reply(requestId, {
-        ok: Boolean(state.session),
-        ...(state.session ? { session: state.session } : {}),
-        ...(state.sessionId ? { sessionId: state.sessionId } : {}),
-        ...(state.updatedAt ? { updatedAt: state.updatedAt } : {}),
-        ...(!state.session ? { reason: 'not-captured' } : {}),
-      });
-    };
-
-    if (state.session) {
-      respond();
-      return;
-    }
-
-    waiters.set(requestId, respond);
-    replayCapturedRequest().then(function (stored) {
-      if (!stored) {
-        var waiter = waiters.get(requestId);
-        if (waiter) {
-          waiters.delete(requestId);
-          reply(requestId, { ok: false, reason: 'not-captured' });
-        }
-      }
+    reply(data.requestId, {
+      ok: Boolean(state.session),
+      ...(state.session ? { session: state.session } : {}),
+      ...(state.sessionId ? { sessionId: state.sessionId } : {}),
+      ...(state.updatedAt ? { updatedAt: state.updatedAt } : {}),
+      ...(!state.session ? { reason: 'not-captured' } : {}),
     });
   });
 })();
