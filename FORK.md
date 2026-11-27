@@ -1,15 +1,18 @@
 # Voyager for Gemini Enterprise
 
-A fork of [Voyager](https://github.com/voyager-crew/voyager) for the standalone
-Gemini Enterprise app at:
+This project extends the standalone Gemini Enterprise app. The fork lives in
+[GenCurtis/voyager-for-gemini-enterprise](https://github.com/GenCurtis/voyager-for-gemini-enterprise)
+and uses [Voyager](https://github.com/voyager-crew/voyager) as its upstream.
+The verified deployment uses this route shape:
 
 ```text
 https://vertexaisearch.cloud.google.com/u/<n>/<region>/home/cid/<cid>?hl=...
 ```
 
-The upstream extension treats this host as an unsupported custom website. This
-fork adds a bundled `gemini-enterprise` site adapter and runs Voyager's plugin
-host on it.
+The bundled `gemini-enterprise` adapter runs Voyager's plugin host on this
+standalone app. The [feature matrix](.github/docs/enterprise/FEATURE_PARITY.md)
+records the deployment and browser checks. Other Enterprise deployments may
+use different routes or page components.
 
 ## What works in this first cut
 
@@ -32,7 +35,8 @@ host on it.
   / image flow, backed by the app's own `widgetGetSession` response:
   `public/enterprise-session-bridge.js` captures it in the MAIN world and the
   content script reads `session.turns` through a postMessage bridge. This gives
-  the complete history without scrolling. If the bridge is unavailable, export
+  the complete history without scrolling when the captured request path and
+  session identity match the current conversation. If the bridge is unavailable, export
   falls back to the virtual DOM read (overlapping windows, `data-turn-id`
   dedupe, scroll restore). User prompts and answer bodies are both rendered
   inside nested shadow roots, so the DOM clone flattens every open root and slot
@@ -42,7 +46,9 @@ host on it.
   stylesheet is injected into the host shadow root and the assistant checkbox
   lives in `ucs-summary`'s shadow root where it actually paints.
 
-All four plugins are enabled by default in this fork.
+Timeline, reading width and export use the bundled defaults. Prompt Manager
+follows the saved website coverage list. When it is enabled, a missing click
+preference defaults to insertion on Enterprise.
 
 ## Why it needed a DOM patch
 
