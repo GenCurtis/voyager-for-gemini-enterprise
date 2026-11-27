@@ -4,7 +4,8 @@ import type { SiteAdapter } from '@/features/plugins/types';
 import { provideDiagramExport } from '@/features/plugins/verbs/diagramExportRegistry';
 
 import type { ExportPlatformAdapter } from '../adapter/platformAdapters';
-import { captureCatalogWindow, readCatalogConversation } from './catalogReader';
+import { captureCatalogWindow } from './catalogMountedSnapshots';
+import { readCatalogConversation } from './catalogReader';
 
 interface FixtureMessage {
   readonly role: 'user' | 'assistant';
@@ -166,8 +167,7 @@ describe('catalog conversation snapshots on a virtual list', () => {
       export: { ...input.site.export!, userBlockBreaks: true },
     };
     const user = input.scroller.querySelector<HTMLElement>('.user')!;
-    user.querySelector('.markdown')!.innerHTML =
-      '<p>First paragraph</p><p>Second paragraph</p>';
+    user.querySelector('.markdown')!.innerHTML = '<p>First paragraph</p><p>Second paragraph</p>';
     const snapshots = captureCatalogWindow(site, input.adapter, input.scroller);
     expect(snapshots.find(({ role }) => role === 'user')?.text).toContain(
       'First paragraph\nSecond paragraph',

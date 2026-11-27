@@ -6,7 +6,7 @@ import { initializeSiteSelectors } from '@/core/selectors';
 import { deepseekAdapter } from '@/features/plugins/sites/adapters/deepseek';
 import type { SiteAdapter } from '@/features/plugins/types';
 
-import { captureCatalogWindow } from '../../sites/catalogReader';
+import { captureCatalogWindow } from '../../sites/catalogMountedSnapshots';
 import { buildCatalogExportAdapter } from '../platform/catalog';
 
 let stop: (() => void) | undefined;

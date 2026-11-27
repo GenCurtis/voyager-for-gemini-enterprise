@@ -18,7 +18,7 @@ import {
   siteConversationConfig,
 } from '@/features/timeline/adapters/catalog/conversationId';
 import { buildCatalogExportAdapter } from '@/pages/content/export/adapter/platform/catalog';
-import { captureCatalogWindow } from '@/pages/content/export/sites/catalogReader';
+import { captureCatalogWindow } from '@/pages/content/export/sites/catalogMountedSnapshots';
 
 import { type HostCatalogCacheEntry, siteAdapterFromEntry } from './hostCatalogCache';
 import { resolveSiteAdapterForUrl } from './siteOverride';

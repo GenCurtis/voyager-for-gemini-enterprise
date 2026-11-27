@@ -7,7 +7,8 @@ import { deepseekAdapter } from '@/features/plugins/sites/adapters/deepseek';
 import type { SiteAdapter } from '@/features/plugins/types';
 
 import { buildCatalogExportAdapter } from '../adapter/platform/catalog';
-import { captureCatalogWindow, readCatalogConversation } from './catalogReader';
+import { captureCatalogWindow } from './catalogMountedSnapshots';
+import { readCatalogConversation } from './catalogReader';
 
 const TIMING = { pollMs: 10, stableSamples: 1, topTimeoutMs: 100, timeoutMs: 300 };
 const site: SiteAdapter = {
