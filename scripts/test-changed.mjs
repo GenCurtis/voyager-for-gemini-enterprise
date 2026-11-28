@@ -9,16 +9,22 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vitestPackage from 'vitest/package.json' with { type: 'json' };
 
 const git = (...args) => execFileSync('git', args, { cwd: process.cwd(), encoding: 'utf8' });
 const root = git('rev-parse', '--show-toplevel').trim();
+const vitestCli = fileURLToPath(
+  new URL(vitestPackage.bin.vitest, import.meta.resolve('vitest/package.json')),
+);
 const vitest = (...args) =>
-  spawnSync('bunx', ['vitest', 'run', ...args], { cwd: root, stdio: 'inherit' }).status ?? 1;
+  spawnSync(process.execPath, [vitestCli, 'run', ...args], { cwd: root, stdio: 'inherit' })
+    .status ?? 1;
 
 function walk(dir) {
   return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
+    const path = posix.join(dir, entry.name);
     if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : walk(path);
     return /\.test\.[cm]?[jt]sx?$/.test(entry.name) ? [path] : [];
   });

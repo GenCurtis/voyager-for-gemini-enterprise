@@ -10,15 +10,14 @@ import {
   canPruneCatalogDeletes,
   catalogForAccount,
   clampCount,
-  currentAccountSegment,
   deletedCatalogGemIds,
   gemItemsEqual,
-  parseGemHref,
   readGemMetadata,
   sanitizePinnedIds,
   selectVisibleGems,
   upsertMru,
 } from './catalog';
+import { currentAccountSegment, parseGemHref } from './gemRoutes';
 import type { GemsListSource } from './selectorQueries';
 
 interface GemMruEnvelope {

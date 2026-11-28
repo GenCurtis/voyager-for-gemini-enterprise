@@ -13,13 +13,14 @@ function readReleaseWorkflows(): string {
 }
 
 describe('release artifacts', () => {
-  it('documents the browser-ready Voyager artifacts instead of source archives', () => {
+  it('guides Enterprise release users to a browser-ready Chromium package', () => {
     const template = readFileSync(resolve(process.cwd(), '.github/RELEASE_TEMPLATE.md'), 'utf8');
+    const { repository } = JSON.parse(readFileSync('package.json', 'utf8'));
 
-    expect(template).toContain('voyager-chrome-v{VERSION}.zip');
-    expect(template).toContain('voyager-firefox-v{VERSION}.xpi');
+    expect(template).toContain('browser-ready Chromium ZIP');
+    expect(template).toContain('`manifest.json`');
     expect(template).toContain('Source code (zip/tar.gz)');
-    expect(template).not.toContain('gemini-voyager-chrome-{VERSION}.zip');
+    expect(template).toContain(`${repository.url.replace(/\.git$/, '')}#install`);
   });
 
   it('validates the Chrome release zip root before publishing', () => {

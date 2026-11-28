@@ -28,6 +28,7 @@ import { createToaster } from '@/core/ui/toast/toaster';
 import { isExtensionContextInvalidatedError } from '@/core/utils/extensionContext';
 import type { PromptSiteAdapter } from '@/features/prompt/PromptSiteAdapter';
 import { createRuntimePromptLibraryClient } from '@/features/prompt/library/promptLibraryMessages';
+import { resolvePromptInsertOnClick } from '@/features/prompt/promptClickPreference';
 import { initI18n, onCachedLanguageChange } from '@/utils/i18n';
 
 import { announceSurfaceOpened, onOtherSurfaceOpened } from '../floatingSurfaces';
@@ -440,7 +441,10 @@ export async function startPromptManager(
     ) => {
       // The ball follows the hide, logo and release-notes settings itself.
       if (area === 'sync' && changes[StorageKeys.PROMPT_INSERT_ON_CLICK]) {
-        listSettings.insertOnClick = changes[StorageKeys.PROMPT_INSERT_ON_CLICK].newValue === true;
+        listSettings.insertOnClick = resolvePromptInsertOnClick(
+          changes[StorageKeys.PROMPT_INSERT_ON_CLICK].newValue,
+          location.href,
+        );
       }
       if (area === 'sync' && changes[StorageKeys.PROMPT_ROW_DRAG]) {
         listSettings.rowDrag = changes[StorageKeys.PROMPT_ROW_DRAG].newValue === true;

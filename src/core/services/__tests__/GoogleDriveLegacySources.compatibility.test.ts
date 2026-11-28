@@ -1,6 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { Script } from 'node:vm';
-import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AppError, ErrorCode } from '@/core/errors/AppError';
@@ -10,6 +7,7 @@ import { hashString } from '@/core/utils/hash';
 
 import { GoogleDriveSyncService } from '../GoogleDriveSyncService';
 import { FakeSyncDrive, createSyncStorage } from './fixtures/fakeSyncDrive';
+import { loadVoyager221Module } from './fixtures/voyager221';
 
 vi.mock('@/core/utils/browser', () => ({
   getVoyagerBuildTarget: () => 'chrome',
@@ -46,29 +44,11 @@ async function device() {
 }
 
 function releasedPromptReader() {
-  const code = execFileSync(
-    'git',
-    ['show', 'v2.2.1:src/features/backup/services/PromptImportExportService.ts'],
-    { encoding: 'utf8' },
-  );
-  const { outputText } = ts.transpileModule(code, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  });
-  const imports: Record<string, unknown> = {
+  return loadVoyager221Module('src/features/backup/services/PromptImportExportService.ts', {
     '@/core/errors/AppError': { AppError, ErrorCode },
     '@/core/types/common': { StorageKeys },
     '@/core/utils/version': { EXTENSION_VERSION: '2.2.1' },
-  };
-  const module = { exports: {} };
-  new Script(outputText).runInNewContext({
-    module,
-    exports: module.exports,
-    require: (id: string) => {
-      if (!Object.hasOwn(imports, id)) throw new Error(`Unprovided release dependency: ${id}`);
-      return imports[id];
-    },
-  });
-  return module.exports as typeof import('@/features/backup/services/PromptImportExportService');
+  }) as typeof import('@/features/backup/services/PromptImportExportService');
 }
 
 afterEach(() => {

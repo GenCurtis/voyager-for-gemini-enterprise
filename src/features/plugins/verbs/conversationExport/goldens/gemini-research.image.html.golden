@@ -13,7 +13,7 @@
 <table><thead><tr><th>Year</th><th>Efficiency</th></tr></thead><tbody><tr><td>2025</td><td>24%</td></tr></tbody></table>
 <pre><code class="language-python">efficiency = 0.24</code></pre>
 <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1kAAAAASUVORK5CYII=" alt="Solar cell diagram">
-<p>Research source</p></main>
+<p><a href="https://example.test/solar">Research source</a></p></main>
       <footer class="gv-image-export-footer">
         <div>Exported from Voyager</div>
         <div>Generated on January 2, 2026 at 03:04 AM</div>

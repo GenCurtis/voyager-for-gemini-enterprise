@@ -1,6 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { Script } from 'node:vm';
-import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { StorageKeys } from '@/core/types/common';
@@ -21,6 +18,7 @@ import {
   restoreBackupableSyncSettings,
 } from '../SettingsBackupService';
 import { FakeSyncDrive } from './fixtures/fakeSyncDrive';
+import { loadVoyager221Module } from './fixtures/voyager221';
 
 vi.mock('@/core/utils/browser', () => ({
   getVoyagerBuildTarget: () => 'chrome',
@@ -44,34 +42,14 @@ function storageWith(state: Record<string, unknown>) {
   };
 }
 
-// Execute the tagged reader/writer, defaults and policies, never a copied reconstruction.
-function releasedModule(path: string, imports: Record<string, unknown>): unknown {
-  const source = execFileSync('git', ['show', `v2.2.1:src/core/services/${path}.ts`], {
-    encoding: 'utf8',
-  });
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  });
-  const module = { exports: {} };
-  new Script(outputText, { filename: `v2.2.1:${path}.ts` }).runInNewContext({
-    module,
-    exports: module.exports,
-    require: (id: string) => {
-      if (!Object.hasOwn(imports, id)) throw new Error(`Unprovided release dependency: ${id}`);
-      return imports[id];
-    },
-  });
-  return module.exports;
-}
-
-const releasedDefaults = releasedModule('settingsBackupDefaults', {
+const releasedDefaults = loadVoyager221Module('src/core/services/settingsBackupDefaults.ts', {
   '@/core/types/common': { StorageKeys },
   '@/core/types/highlight': { DEFAULT_HIGHLIGHT_COLOR_PALETTE },
 }) as typeof import('../settingsBackupDefaults');
-const releasedPolicies = releasedModule('settingsBackupPolicies', {
+const releasedPolicies = loadVoyager221Module('src/core/services/settingsBackupPolicies.ts', {
   '@/core/types/common': { StorageKeys },
 });
-const released = releasedModule('SettingsBackupService', {
+const released = loadVoyager221Module('src/core/services/SettingsBackupService.ts', {
   '@/core/types/common': { StorageKeys },
   '@/core/utils/version': { EXTENSION_VERSION: '2.2.1' },
   '@/core/utils/watermarkSettings': { WATERMARK_STORAGE_KEYS },

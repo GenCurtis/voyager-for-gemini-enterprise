@@ -1,3 +1,6 @@
+> [!NOTE]
+> Cette page présente le projet Voyager d’origine. Les informations sur ce dépôt figurent dans [Voyager for Gemini Enterprise](../README.md).
+
 <div align="center">
   <img src="../docs/public/logo.png" alt="Voyager logo" width="120" height="120">
   <h3>Créez votre propre expérience IA ✨</h3>

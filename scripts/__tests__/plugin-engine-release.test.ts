@@ -1,16 +1,10 @@
-import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+
+import { bumpVersionFiles } from '../lib/bumpVersionFiles';
+import { unreleasedPluginEngineIssues } from '../lib/pluginEngineRelease';
 
 const repoRoot = resolve(__dirname, '../..');
 const tempRoots: string[] = [];
@@ -25,27 +19,12 @@ function write(root: string, path: string, source: string): void {
   writeFileSync(join(root, path), source);
 }
 
-/** Exercise the actual bump and gate executables without touching the working tree. */
+/** Exercise the shared bump and release scanner against independent release files. */
 function fixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'gv-engine-release-'));
   tempRoots.push(root);
-  symlinkSync(join(repoRoot, 'node_modules'), join(root, 'node_modules'), 'dir');
-  for (const path of [
-    'scripts/bump-version.js',
-    'scripts/plugin-release-check.ts',
-    'scripts/lib/pluginEngineRelease.ts',
-    constantsPath,
-    'src/features/plugins/engineVersion.ts',
-  ]) {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    copyFileSync(join(repoRoot, path), join(root, path));
-  }
-  // The bump's skill regeneration is a real-repo step; here it only needs to succeed.
-  write(
-    root,
-    'package.json',
-    '{"version": "1.9.9", "type": "module", "scripts": {"skills:build": "true"}}\n',
-  );
+  write(root, constantsPath, readFileSync(join(repoRoot, constantsPath), 'utf8'));
+  write(root, 'package.json', '{"version": "1.9.9", "type": "module"}\n');
   for (const path of [
     'manifest.json',
     'manifest.dev.json',
@@ -100,10 +79,6 @@ function fixture(): string {
   return root;
 }
 
-function run(root: string, script: string, args: string[] = []) {
-  return spawnSync('bun', [join(root, script), ...args], { cwd: root, encoding: 'utf8' });
-}
-
 function json(root: string, path: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(root, path), 'utf8')) as Record<string, unknown>;
 }
@@ -115,15 +90,13 @@ afterEach(() => {
 describe('plugin engine release stamping', () => {
   it('blocks release before bump and stamps contracts, parameter baselines and plugin engines together', () => {
     const root = fixture();
-    const before = run(root, 'scripts/plugin-release-check.ts');
-    expect(before.status, before.stderr).toBe(1);
-    expect(before.stderr).toContain(contractPath);
-    expect(before.stderr).toContain(baselinePath);
-    expect(before.stderr).toContain(pluginPath);
-    expect(before.stderr).toContain(builtinPath);
+    const before = unreleasedPluginEngineIssues(root).join('\n');
+    expect(before).toContain(contractPath);
+    expect(before).toContain(baselinePath);
+    expect(before).toContain(pluginPath);
+    expect(before).toContain(builtinPath);
 
-    const bump = run(root, 'scripts/bump-version.js', ['--no-format']);
-    expect(bump.status, bump.stderr).toBe(0);
+    bumpVersionFiles(root);
     for (const path of [
       'package.json',
       'manifest.json',
@@ -154,26 +127,22 @@ describe('plugin engine release stamping', () => {
       engine: '>=2.0.0',
       description: "Keep next and sinceEngine: 'next' in user data",
     });
-    const after = run(root, 'scripts/plugin-release-check.ts');
-    expect(after.status, after.stderr).toBe(0);
+    expect(unreleasedPluginEngineIssues(root)).toEqual([]);
 
     const constants = readFileSync(join(root, constantsPath), 'utf8');
-    const second = run(root, 'scripts/bump-version.js', ['3.4.5', '--no-format']);
-    expect(second.status, second.stderr).toBe(0);
+    bumpVersionFiles(root, '3.4.5');
     expect(json(root, 'package.json').version).toBe('3.4.5');
     expect(readFileSync(join(root, constantsPath), 'utf8')).toBe(constants);
   });
 
   it('stamps next with an explicit release version, and again on a re-bump to the same version', () => {
     const root = fixture();
-    const bump = run(root, 'scripts/bump-version.js', ['2.4.0', '--no-format']);
-    expect(bump.status, bump.stderr).toBe(0);
+    bumpVersionFiles(root, '2.4.0');
     expect(readFileSync(join(root, contractPath), 'utf8')).toContain("sinceEngine: '2.4.0'");
     expect(json(root, pluginPath).engine).toBe('>=2.4.0');
 
     write(root, pluginPath, '{"engine":">=next"}');
-    const rebump = run(root, 'scripts/bump-version.js', ['2.4.0', '--no-format']);
-    expect(rebump.status, rebump.stderr).toBe(0);
+    bumpVersionFiles(root, '2.4.0');
     expect(json(root, 'package.json').version).toBe('2.4.0');
     expect(json(root, pluginPath)).toEqual({ engine: '>=2.4.0' });
   });
@@ -187,21 +156,18 @@ describe('plugin engine release stamping', () => {
     );
     write(root, baselinePath, '{"sinceEngine":"1.0.0","params":{"extra":{"sinceEngine":"next"}}}');
     write(root, pluginPath, '{"engine":">=1.0.0"}');
-    const result = run(root, 'scripts/plugin-release-check.ts');
-    expect(result.status, result.stderr).toBe(1);
-    expect(result.stderr).toContain(contractPath);
-    expect(result.stderr).toContain(baselinePath);
+    const issues = unreleasedPluginEngineIssues(root).join('\n');
+    expect(issues).toContain(contractPath);
+    expect(issues).toContain(baselinePath);
   });
 
   it('rejects malformed declarations before changing any release versions', () => {
     const root = fixture();
     write(root, pluginPath, '{"engine": ">=next",');
-    const result = run(root, 'scripts/bump-version.js', ['--no-format']);
-    expect(result.status, result.stderr).toBe(1);
+    expect(() => bumpVersionFiles(root)).toThrow();
     expect(json(root, 'package.json').version).toBe('1.9.9');
     expect(readFileSync(join(root, contractPath), 'utf8')).toContain("sinceEngine: 'next'");
-    const gate = run(root, 'scripts/plugin-release-check.ts');
-    expect(gate.status, gate.stderr).toBe(1);
+    expect(() => unreleasedPluginEngineIssues(root)).toThrow();
   });
 
   it('stamps quoted and template declaration fields and imported parameter data while preserving prose', () => {
@@ -232,14 +198,12 @@ describe('plugin engine release stamping', () => {
     const plugin =
       '{\n  "engine": ">=next",\n  "metadata": { "engine": ">=next" },\n  "description": "engine: \'next\'"\n}\n';
     write(root, pluginPath, plugin);
-    const before = run(root, 'scripts/plugin-release-check.ts');
-    expect(before.status, before.stderr).toBe(1);
-    expect(before.stderr).toContain(sharedPath);
-    expect(before.stderr).toContain(contractPath);
-    expect(before.stderr).not.toContain(untouchedPath);
+    const before = unreleasedPluginEngineIssues(root).join('\n');
+    expect(before).toContain(sharedPath);
+    expect(before).toContain(contractPath);
+    expect(before).not.toContain(untouchedPath);
 
-    const bump = run(root, 'scripts/bump-version.js', ['--no-format']);
-    expect(bump.status, bump.stderr).toBe(0);
+    bumpVersionFiles(root);
     expect(readFileSync(join(root, contractPath), 'utf8')).toBe(
       contract.replace('"sinceEngine": `next`', '"sinceEngine": `2.0.0`'),
     );
@@ -252,7 +216,6 @@ describe('plugin engine release stamping', () => {
     expect(readFileSync(join(root, pluginPath), 'utf8')).toBe(
       plugin.replace('"engine": ">=next"', '"engine": ">=2.0.0"'),
     );
-    const after = run(root, 'scripts/plugin-release-check.ts');
-    expect(after.status, after.stderr).toBe(0);
+    expect(unreleasedPluginEngineIssues(root)).toEqual([]);
   });
 });

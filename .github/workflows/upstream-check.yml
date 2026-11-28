@@ -1,0 +1,35 @@
+name: Check Voyager upstream
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 14 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.repository == 'GenCurtis/voyager-for-gemini-enterprise'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Summarize unmerged upstream commits
+        run: |
+          git fetch --no-tags https://github.com/voyager-crew/voyager.git main
+          upstream=$(git rev-parse FETCH_HEAD)
+          base=$(git merge-base HEAD "$upstream")
+          missing=$(git rev-list --count "HEAD..$upstream")
+          {
+            printf '## Voyager upstream\n\n'
+            printf '%s upstream commits to review.\n\n' "$missing"
+            printf '[Compare upstream changes](https://github.com/voyager-crew/voyager/compare/%s...%s)\n\n' "$base" "$upstream"
+            if [ "$missing" -gt 0 ]; then
+              printf '```text\n'
+              git log -20 --format='%h %s' "HEAD..$upstream"
+              printf '```\n'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

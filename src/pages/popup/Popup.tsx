@@ -146,6 +146,7 @@ export default function Popup({ sourceTabId }: PopupProps = {}) {
   const layout = usePopupLayoutSettings({ isAIStudio });
   const promptManager = usePromptManagerSettings({
     t,
+    activeUrl: tab.activeUrl,
     pluginManifests: plugins.pluginManifests,
     refreshActiveTabContext: tab.refreshActiveTabContext,
     writeSyncStorage: writePopupSyncStorage,

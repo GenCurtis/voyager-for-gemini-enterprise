@@ -161,7 +161,7 @@ async function readSitePlugins(
     const dir = join(pluginsRoot, pluginDir);
     const manifestPath = join(dir, 'plugin.json');
     if (!existsSync(manifestPath)) {
-      throw new Error(`${relative(catalogDir, dir)}: missing plugin.json`);
+      throw new Error(`${relative(catalogDir, dir).replaceAll('\\', '/')}: missing plugin.json`);
     }
     const relPath = relative(catalogDir, manifestPath);
 

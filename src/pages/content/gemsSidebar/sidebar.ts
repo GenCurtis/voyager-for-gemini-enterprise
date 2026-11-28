@@ -1,5 +1,6 @@
 import { gemsAnchorMayBeDisturbed, watchGemsAnchor } from './anchorGuard';
-import { resolveGemHref, type GemMetadata } from './catalog';
+import type { GemMetadata } from './catalog';
+import { resolveGemHref } from './gemRoutes';
 import { findGemsSidebarLocation, type GemsSidebarLocation } from './location';
 import {
   CHEVRON_SVG,

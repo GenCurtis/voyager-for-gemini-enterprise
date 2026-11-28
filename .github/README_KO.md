@@ -1,3 +1,6 @@
+> [!NOTE]
+> 이 페이지는 원본 Voyager 프로젝트의 문서입니다. 이 저장소의 안내는 [Voyager for Gemini Enterprise](../README.md)에서 확인할 수 있습니다.
+
 <div align="center">
   <img src="../docs/public/logo.png" alt="Voyager logo" width="120" height="120">
   <h3>나만의 AI 경험을 만들어 보세요 ✨</h3>

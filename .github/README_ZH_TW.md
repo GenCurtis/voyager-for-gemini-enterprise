@@ -1,3 +1,6 @@
+> [!NOTE]
+> 本頁是上游 Voyager 的文件。本儲存庫的說明請見 [Voyager for Gemini Enterprise](../README.md)。
+
 <div align="center">
   <img src="../docs/public/logo.png" alt="Voyager logo" width="120" height="120">
   <h3>打造屬於你的 AI 體驗 ✨</h3>

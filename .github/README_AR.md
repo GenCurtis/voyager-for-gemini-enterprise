@@ -1,3 +1,6 @@
+> [!NOTE]
+> يعرض هذا المستند مشروع Voyager الأصلي. تتوفر معلومات هذا المستودع في [Voyager for Gemini Enterprise](../README.md).
+
 <div align="center" dir="rtl">
   <img src="../docs/public/logo.png" alt="Voyager logo" width="120" height="120">
   <h3>اصنع تجربتك الذكية الخاصة بك ✨</h3>

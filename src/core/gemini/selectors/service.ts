@@ -6,15 +6,7 @@ import {
   type SiteSelectorInitialization,
   type SiteSelectorLifetime,
 } from '../../selectors/service';
-import { acceptsGeminiTurnView } from '../turnIntegrity';
-import { getBundledGeminiSelectorView } from './bundle';
-import {
-  GEMINI_TURN_PROFILE_KEYS,
-  type GeminiSelectorOperation,
-  type GeminiSelectorView,
-  type GeminiTurnOperation,
-  type GeminiTurnView,
-} from './types';
+import type { GeminiSelectorOperation, GeminiSelectorView, GeminiTurnView } from './types';
 
 export type GeminiSelectorInitialization = SiteSelectorInitialization;
 export type GeminiSelectorLifetime = SiteSelectorLifetime;
@@ -46,20 +38,4 @@ export function resolveGeminiSelectorOperation<T>(
   isUsable: (value: T) => boolean,
 ): GeminiSelectorOperation<T> {
   return resolveSiteSelectorOperationInView(getGeminiSelectorView(), read, isUsable);
-}
-
-/** Turn ownership and completeness are Gemini protocols, independent of the shared transport. */
-export function resolveGeminiTurnOperation<T>(
-  read: (view: GeminiTurnView) => T,
-  isUsable: (value: T) => boolean,
-  view: GeminiTurnView = getGeminiSelectorView(),
-): GeminiTurnOperation<T> {
-  if (
-    !GEMINI_TURN_PROFILE_KEYS.some((key) => view.remoteKeys.has(key)) ||
-    !acceptsGeminiTurnView(view)
-  ) {
-    const bundle = getBundledGeminiSelectorView();
-    return { value: read(bundle), view: bundle };
-  }
-  return resolveSiteSelectorOperationInView(view, read, isUsable);
 }

@@ -25,6 +25,30 @@ describe('selectionUtils', () => {
       expect(turns[0].starred).toBe(true);
     });
 
+    it('groups Enterprise API ids that keep the full user/assistant role suffix', () => {
+      const selected = [
+        {
+          messageId: 'data-turn-id:turn-1:user',
+          role: 'user' as const,
+          text: 'U1',
+          starred: false,
+        },
+        {
+          messageId: 'data-turn-id:turn-1:assistant',
+          role: 'assistant' as const,
+          text: 'A1',
+          starred: false,
+        },
+      ];
+
+      const turns = groupSelectedMessagesByTurn(selected);
+
+      expect(turns).toHaveLength(1);
+      expect(turns[0].turnId).toBe('data-turn-id:turn-1');
+      expect(turns[0].user?.text).toBe('U1');
+      expect(turns[0].assistant?.text).toBe('A1');
+    });
+
     it('keeps assistant-only selections as one grouped turn', () => {
       const selected = [
         { messageId: 't2:a', role: 'assistant' as const, text: 'A2', starred: false },

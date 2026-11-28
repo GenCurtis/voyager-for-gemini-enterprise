@@ -10,7 +10,14 @@
  * registers the content script only for origins the user has granted, and the
  * popup offers the grant for an enabled plugin that lacks it.
  */
-export const DEFAULT_ENABLED_PLUGIN_IDS: ReadonlySet<string> = new Set(['voyager.chatgpt-folders']);
+export const DEFAULT_ENABLED_PLUGIN_IDS: ReadonlySet<string> = new Set([
+  'voyager.chatgpt-folders',
+  // Gemini Enterprise fork: ship the core surface on so the first load is useful.
+  'voyager.gemini-enterprise-prompt-manager',
+  'voyager.gemini-enterprise-timeline',
+  'voyager.gemini-enterprise-reading-width',
+  'voyager.gemini-enterprise-export',
+]);
 
 type EnabledStateMap = Readonly<Record<string, { readonly enabled?: unknown } | undefined>>;
 

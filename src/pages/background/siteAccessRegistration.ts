@@ -201,7 +201,10 @@ export function createSiteAccessRegistration() {
           matches: grantedMatches,
           allFrames: manifestContentScript.all_frames,
           runAt,
-          persistAcrossSessions: true,
+          // The loader chunk is content-hashed. Persisting this registration
+          // across an unpacked rebuild would make Chrome load the deleted old
+          // loader before the background can re-register the new one.
+          persistAcrossSessions: false,
         },
       ]);
       logger.info('[Background] Custom content scripts registered', { matches: grantedMatches });
@@ -327,6 +330,11 @@ export function createSiteAccessRegistration() {
     if (!manifestContentScript) return;
 
     const grantedMatches = await filterGrantedOrigins(pluginsToOriginPatterns(enabledPlugins));
+    // The static manifest content script already covers the Enterprise host.
+    // Registering the same host dynamically would inject a second copy and
+    // leaves a persisted loader registration behind after an unpacked rebuild.
+    const staticMatches = new Set(manifestContentScript.matches ?? []);
+    const dynamicMatches = grantedMatches.filter((match) => !staticMatches.has(match));
 
     await unregisterRegisteredContentScripts(chrome.scripting, [
       PLUGIN_CONTENT_SCRIPT_ID,
@@ -367,7 +375,7 @@ export function createSiteAccessRegistration() {
     const cssResources = isFirefox()
       ? manifestContentScript.css?.map(toRelativeExtensionPath)
       : manifestContentScript.css;
-    const { topFrameOrigins, embeddedFrameOrigins } = partitionPluginOriginPatterns(grantedMatches);
+    const { topFrameOrigins, embeddedFrameOrigins } = partitionPluginOriginPatterns(dynamicMatches);
 
     try {
       const registrations: chrome.scripting.RegisteredContentScript[] = [];
@@ -379,7 +387,7 @@ export function createSiteAccessRegistration() {
           matches: topFrameOrigins,
           allFrames: false,
           runAt,
-          persistAcrossSessions: true,
+          persistAcrossSessions: false,
         });
       }
       if (embeddedFrameOrigins.length) {
@@ -390,7 +398,7 @@ export function createSiteAccessRegistration() {
           matches: embeddedFrameOrigins,
           allFrames: true,
           runAt,
-          persistAcrossSessions: true,
+          persistAcrossSessions: false,
         });
       }
       if (registrations.length) {
@@ -401,7 +409,7 @@ export function createSiteAccessRegistration() {
       await injectVoyagerScriptIntoOpenTabs(topFrameOrigins, undefined, jsResources, cssResources);
       if (embeddedFrameOrigins.length) {
         await injectVoyagerScriptIntoOpenTabs(
-          grantedMatches,
+          dynamicMatches,
           embeddedFrameOrigins,
           jsResources,
           cssResources,

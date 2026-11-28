@@ -12,12 +12,8 @@ import type { SiteAdapter } from '@/features/plugins/types';
 import type { ExportPlatformAdapter } from '../adapter/platformAdapters';
 import type { ExportSelectionOptions } from '../adapter/type';
 import { isAbortError, throwIfExportCancelled } from '../exportCancellation';
-import {
-  type CatalogReadResult,
-  type CatalogSnapshot,
-  readCatalogConversation,
-  snapshotFingerprint,
-} from './catalogReader';
+import { type CatalogReadResult, readCatalogConversation } from './catalogReader';
+import { type CatalogSnapshot, createCatalogSnapshot } from './catalogSnapshot';
 import { type GrokBranch, grokConversationId, grokDisplayedLeafId } from './grokBranch';
 import { GrokApiMiss, fetchGrokBranch } from './grokConversationEndpoint';
 import { embedYouTubeLinks } from './grokMessageMarkdown';
@@ -45,16 +41,7 @@ function snapshotsFor(messageKey: string, branch: GrokBranch): CatalogSnapshot[]
       hasTables: false,
       hasCode: message.text.includes('```'),
     };
-    return {
-      id: nativeId,
-      nativeId,
-      role: message.role,
-      content,
-      text: message.text,
-      element,
-      host: new WeakRef(element),
-      fingerprint: snapshotFingerprint(message.role, content),
-    };
+    return createCatalogSnapshot({ id: nativeId, nativeId, role: message.role, content, element });
   });
 }
 

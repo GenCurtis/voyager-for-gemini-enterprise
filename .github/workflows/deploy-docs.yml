@@ -52,7 +52,7 @@ jobs:
   # docs deploy. npm Trusted Publishing authenticates this workflow file through
   # OIDC: no token or 2FA prompt, and npm attaches provenance.
   publish-cli:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'voyager-crew/voyager' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -120,7 +120,7 @@ jobs:
           npx -y "create-voyager-plugin@${VERSION}" check my-plugin
 
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'voyager-crew/voyager' && github.ref == 'refs/heads/main'
     needs: publish-cli
     runs-on: ubuntu-latest
     steps:
@@ -160,7 +160,7 @@ jobs:
           path: docs/.vitepress/dist
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'voyager-crew/voyager' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     name: Deploy

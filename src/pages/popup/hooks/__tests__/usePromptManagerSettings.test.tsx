@@ -24,9 +24,10 @@ describe('usePromptManagerSettings', () => {
   const write = vi.fn(async (_payload: Record<string, unknown>) => {});
   const refresh = vi.fn(async () => {});
 
-  function Harness() {
+  function Harness({ activeUrl }: { activeUrl?: string }) {
     const current = usePromptManagerSettings({
       t: translate,
+      activeUrl,
       pluginManifests: [],
       refreshActiveTabContext: refresh,
       writeSyncStorage: write,
@@ -91,6 +92,19 @@ describe('usePromptManagerSettings', () => {
       }),
     );
     expect(settings.values.promptTriggerMascotLogo).toBe(false);
+    expect(settings.values.promptInsertOnClickEnabled).toBe(false);
+  });
+
+  it('uses the active site default until an explicit shared preference is saved', () => {
+    act(() => settings.hydrateFromStorage(PROMPT_MANAGER_STORAGE_DEFAULTS));
+    expect(settings.values.promptInsertOnClickEnabled).toBe(false);
+
+    const activeUrl = 'https://vertexaisearch.cloud.google.com/u/1/us/home/cid/example';
+    act(() => root.render(<Harness activeUrl={activeUrl} />));
+    expect(settings.values.promptInsertOnClickEnabled).toBe(true);
+
+    act(() => settings.onChange({ promptInsertOnClickEnabled: false }));
+    expect(write).toHaveBeenCalledWith({ [StorageKeys.PROMPT_INSERT_ON_CLICK]: false });
     expect(settings.values.promptInsertOnClickEnabled).toBe(false);
   });
 });

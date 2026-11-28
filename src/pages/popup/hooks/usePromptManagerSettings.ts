@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { StorageKeys } from '@/core/types/common';
+import { resolvePromptInsertOnClick } from '@/features/prompt/promptClickPreference';
 
 import { type CustomWebsitesOptions, useCustomWebsites } from './useCustomWebsites';
 
@@ -9,7 +10,7 @@ export const PROMPT_MANAGER_STORAGE_DEFAULTS = {
   [StorageKeys.HIDE_PROMPT_MANAGER]: false,
   [StorageKeys.PROMPT_TRIGGER_MASCOT_LOGO]: false,
   [StorageKeys.SLASH_PROMPT_ENABLED]: true,
-  [StorageKeys.PROMPT_INSERT_ON_CLICK]: false,
+  [StorageKeys.PROMPT_INSERT_ON_CLICK]: null,
 };
 
 export interface PromptManagerSettingsValues {
@@ -29,14 +30,18 @@ const FLAG_KEYS = {
 export type PromptManagerSettings = ReturnType<typeof usePromptManagerSettings>;
 
 /** Popup-owned prompt settings survive section hiding and auxiliary views. */
-export function usePromptManagerSettings(options: CustomWebsitesOptions) {
-  const { writeSyncStorage } = options;
+export function usePromptManagerSettings(options: CustomWebsitesOptions & { activeUrl?: string }) {
+  const { activeUrl = '', writeSyncStorage } = options;
   const { hydrateFromStorage: hydrateWebsites, ...websites } = useCustomWebsites(options);
-  const [values, setValues] = useState<PromptManagerSettingsValues>({
+  const [values, setValues] = useState<
+    Omit<PromptManagerSettingsValues, 'promptInsertOnClickEnabled'> & {
+      promptInsertOnClickEnabled: unknown;
+    }
+  >({
     hidePromptManager: false,
     promptTriggerMascotLogo: false,
     slashPromptEnabled: true,
-    promptInsertOnClickEnabled: false,
+    promptInsertOnClickEnabled: undefined,
   });
 
   const hydrateFromStorage = useCallback(
@@ -45,7 +50,7 @@ export function usePromptManagerSettings(options: CustomWebsitesOptions) {
         hidePromptManager: !!raw[StorageKeys.HIDE_PROMPT_MANAGER],
         promptTriggerMascotLogo: raw[StorageKeys.PROMPT_TRIGGER_MASCOT_LOGO] === true,
         slashPromptEnabled: raw[StorageKeys.SLASH_PROMPT_ENABLED] !== false,
-        promptInsertOnClickEnabled: raw[StorageKeys.PROMPT_INSERT_ON_CLICK] === true,
+        promptInsertOnClickEnabled: raw[StorageKeys.PROMPT_INSERT_ON_CLICK],
       });
       hydrateWebsites(raw);
     },
@@ -68,5 +73,16 @@ export function usePromptManagerSettings(options: CustomWebsitesOptions) {
     [writeSyncStorage],
   );
 
-  return { values, onChange, hydrateFromStorage, ...websites };
+  return {
+    values: {
+      ...values,
+      promptInsertOnClickEnabled: resolvePromptInsertOnClick(
+        values.promptInsertOnClickEnabled,
+        activeUrl,
+      ),
+    },
+    onChange,
+    hydrateFromStorage,
+    ...websites,
+  };
 }

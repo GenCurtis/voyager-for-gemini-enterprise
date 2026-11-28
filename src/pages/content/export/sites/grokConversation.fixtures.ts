@@ -7,7 +7,8 @@ import type { SiteAdapter } from '@/features/plugins/types';
 
 import { buildCatalogExportAdapter } from '../adapter/platform/catalog';
 import type { ExportSelectionOptions } from '../adapter/type';
-import type { CatalogReadResult, CatalogSnapshot } from './catalogReader';
+import type { CatalogReadResult } from './catalogReader';
+import type { CatalogSnapshot } from './catalogSnapshot';
 import { type GrokReadDeps, readCatalogOrGrokConversation } from './grokConversation';
 
 declare const jsdom: JSDOM;

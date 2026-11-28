@@ -139,6 +139,26 @@ export function processInlineContent(
         return;
       }
 
+      // Links: keep the destination instead of flattening to plain text.
+      if (el.tagName === 'A') {
+        const anchor = el as HTMLAnchorElement;
+        const href = anchor.getAttribute('href')?.trim() ?? '';
+        if (href && !/^javascript:/i.test(href)) {
+          const processed = processInlineContent(anchor, adapter, target);
+          if (processed.text) {
+            htmlParts.push(
+              `<a href="${escapeHtmlAttribute(anchor.href || href)}">${processed.html || escapeHtml(processed.text)}</a>`,
+            );
+            textParts.push(
+              target === 'plain'
+                ? processed.text
+                : serializeMarkdownLink(processed.text, anchor.href || href),
+            );
+            return;
+          }
+        }
+      }
+
       // Inline images
       if (el.tagName === 'IMG') {
         const imgEl = el as HTMLImageElement;
@@ -202,6 +222,13 @@ function processInlineCodeContent(element: HTMLElement): ProcessedInlineContent 
     hasLeadingWhitespace: /^\s/.test(rawText),
     hasTrailingWhitespace: /\s$/.test(rawText),
   };
+}
+
+function serializeMarkdownLink(label: string, href: string): string {
+  // CommonMark destinations in angle brackets tolerate spaces and parentheses;
+  // keep ordinary URLs unquoted for the cleanest output.
+  const destination = /[\s()<>]/.test(href) ? `<${href.replace(/>/g, '%3E')}>` : href;
+  return `[${label}](${destination})`;
 }
 
 function serializeInlineCodeSpan(text: string, forMarkdownTable = false): string {

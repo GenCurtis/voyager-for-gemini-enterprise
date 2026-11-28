@@ -1,0 +1,6 @@
+/* The custom property still feeds components that opt into it (notably the
+ * search-bar width token). The visible conversation column hard-codes 760px,
+ * so plugin.json also writes inline max-widths inside the shadow roots. */
+body.gv-plugin-enterprise-readable ucs-standalone-app {
+  --ucs-conversation-max-width: var(--gv-plugin-reading-width, 980px) !important;
+}

@@ -157,7 +157,9 @@ export function unreleasedPluginEngineIssues(root: string): string[] {
   for (const file of engineFiles(root)) {
     for (const field of versionFields(file)) {
       if (isNext(field.value)) {
-        issues.push(`${relative(root, file.path)}: ${field.name}: ${field.value}`);
+        issues.push(
+          `${relative(root, file.path).replaceAll('\\', '/')}: ${field.name}: ${field.value}`,
+        );
       }
     }
   }

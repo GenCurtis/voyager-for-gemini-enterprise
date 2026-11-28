@@ -9,6 +9,7 @@ import { logger } from '@/core/services/LoggerService';
 import { promptStorageService } from '@/core/services/StorageService';
 import { StorageKeys } from '@/core/types/common';
 import { migrateFromLocalStorage } from '@/core/utils/storageMigration';
+import { resolvePromptInsertOnClick } from '@/features/prompt/promptClickPreference';
 
 import { isChangelogBadgeDue } from '../changelog/index';
 import { mascotLogoFromRecord } from './triggerLogo';
@@ -26,7 +27,7 @@ export interface PromptStartupSettings {
 export async function readPromptStartupSettings(): Promise<PromptStartupSettings> {
   const settings: PromptStartupSettings = {
     hiddenByUser: false,
-    insertOnClick: false,
+    insertOnClick: resolvePromptInsertOnClick(undefined, location.href),
     rowDrag: false,
     mascotLogo: false,
     changelogBadgeActive: false,
@@ -43,15 +44,18 @@ export async function readPromptStartupSettings(): Promise<PromptStartupSettings
 
   try {
     const result = await browser.storage.sync.get({
-      [StorageKeys.PROMPT_INSERT_ON_CLICK]: false,
+      [StorageKeys.PROMPT_INSERT_ON_CLICK]: null,
       [StorageKeys.PROMPT_ROW_DRAG]: false,
       [StorageKeys.PROMPT_TRIGGER_MASCOT_LOGO]: false,
     });
-    settings.insertOnClick = result?.[StorageKeys.PROMPT_INSERT_ON_CLICK] === true;
+    settings.insertOnClick = resolvePromptInsertOnClick(
+      result?.[StorageKeys.PROMPT_INSERT_ON_CLICK],
+      location.href,
+    );
     settings.rowDrag = result?.[StorageKeys.PROMPT_ROW_DRAG] === true;
     settings.mascotLogo = mascotLogoFromRecord(result);
   } catch (error) {
-    pmLogger.warn('Failed to check prompt click mode setting, falling back to copy behavior', {
+    pmLogger.warn('Failed to read prompt click mode, using the site default', {
       error,
     });
   }

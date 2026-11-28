@@ -25,6 +25,17 @@ function mk(matches: string[]): PluginManifest {
 }
 
 describe('pluginsToOriginPatterns', () => {
+  it('keeps the Enterprise origin out of optional grants and dynamic registrations', () => {
+    const enterprise = mk(['https://vertexaisearch.cloud.google.com/*']);
+    expect(pluginsToOriginPatterns([enterprise])).toEqual([]);
+    expect(
+      pluginToOriginPatternsForActiveUrl(
+        enterprise,
+        'https://vertexaisearch.cloud.google.com/u/1/us/home/cid/example',
+      ),
+    ).toEqual([]);
+  });
+
   it('derives an origin pattern from a match pattern', () => {
     expect(pluginsToOriginPatterns([mk(['https://claude.ai/*'])])).toEqual(['https://claude.ai/*']);
   });

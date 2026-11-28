@@ -89,6 +89,74 @@ describe('startExportSelectionSession', () => {
     session.cancel();
   });
 
+  it('selects and clears whole turns from the turn panel', async () => {
+    const { session } = start();
+    const toggle = document.querySelector<HTMLButtonElement>('.gv-export-turns-toggle')!;
+    const panel = document.querySelector<HTMLElement>('[data-gv-export-turn-panel="true"]')!;
+    expect(panel.hidden).toBe(true);
+
+    toggle.click();
+    expect(panel.hidden).toBe(false);
+    const rows = Array.from(panel.querySelectorAll<HTMLElement>('.gv-export-turn-row'));
+    expect(rows).toHaveLength(2);
+    expect(rows[0].dataset.selected).toBe('false');
+
+    rows[0].querySelector<HTMLButtonElement>('.gv-export-turn-check')!.click();
+    await vi.waitFor(() => expect(selectedHostIds()).toEqual(['1:u', '1:a']));
+    expect(panel.querySelectorAll('.gv-export-turn-row')[0]).toBe(rows[0]);
+    expect(rows[0].dataset.selected).toBe('true');
+    expect(rows[0].querySelector('.gv-export-turn-check')?.getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(panel.querySelector('.gv-export-turn-panel-count')?.textContent).toBe(
+      'T:export_turn_panel_count',
+    );
+
+    rows[0].querySelector<HTMLButtonElement>('.gv-export-turn-check')!.click();
+    await vi.waitFor(() => expect(selectedHostIds()).toEqual([]));
+    expect(rows[0].dataset.selected).toBe('false');
+    session.cancel();
+  });
+
+  it('shows a mixed turn, and inverts or clears every turn', async () => {
+    const { session } = start();
+    barButton('selectUser').click();
+    await vi.waitFor(() => expect(selectedHostIds()).toEqual(['1:u', '2:u']));
+
+    const toggle = document.querySelector<HTMLButtonElement>('.gv-export-turns-toggle')!;
+    toggle.click();
+    const panel = document.querySelector<HTMLElement>('[data-gv-export-turn-panel="true"]')!;
+    const firstRow = panel.querySelector<HTMLElement>('.gv-export-turn-row')!;
+    expect(firstRow.dataset.selected).toBe('mixed');
+
+    const invert = panel.querySelector<HTMLButtonElement>(
+      '.gv-export-turn-panel-controls button:nth-child(3)',
+    )!;
+    invert.click();
+    await vi.waitFor(() => expect(selectedHostIds()).toEqual(['1:a']));
+    expect(firstRow.dataset.selected).toBe('mixed');
+
+    const none = panel.querySelector<HTMLButtonElement>(
+      '.gv-export-turn-panel-controls button:nth-child(2)',
+    )!;
+    none.click();
+    await vi.waitFor(() => expect(selectedHostIds()).toEqual([]));
+    session.cancel();
+  });
+
+  it('closes the turn panel with Escape without cancelling the selection', async () => {
+    const { session } = start();
+    const toggle = document.querySelector<HTMLButtonElement>('.gv-export-turns-toggle')!;
+    toggle.click();
+    const panel = document.querySelector<HTMLElement>('[data-gv-export-turn-panel="true"]')!;
+    expect(panel.hidden).toBe(false);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(panel.hidden).toBe(true);
+    expect(document.querySelector('[data-gv-export-select-bar="true"]')).not.toBeNull();
+    session.cancel();
+  });
+
   it('resolves unknown roles before applying a role filter', async () => {
     const messages = [message('a', 'unknown'), message('b', 'unknown')];
     const resolveRoles = vi.fn(

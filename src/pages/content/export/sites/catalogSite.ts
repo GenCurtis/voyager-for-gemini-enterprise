@@ -10,7 +10,8 @@ import type { ExportMessage } from '../conversationCollector';
 import { throwIfExportCancelled } from '../exportCancellation';
 import type { ExportSite, ExportTurnSession } from '../exportSite';
 import { siteTurnSelector } from '../toolbarTargets';
-import { captureCatalogWindow, type CatalogSnapshot } from './catalogReader';
+import { captureCatalogWindow } from './catalogMountedSnapshots';
+import type { CatalogSnapshot } from './catalogSnapshot';
 import { readCatalogOrGrokConversation } from './grokConversation';
 
 /** Keep consecutive prompts separate; selecting only a reply keeps its original exchange. */

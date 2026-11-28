@@ -2,7 +2,7 @@ import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import type { PluginSettings } from '@/features/plugins/types';
 
 import { watchRouteChanges } from '../utils/routeWatcher';
-import { isGemsViewPathname } from './catalog';
+import { isGemsViewPathname } from './gemRoutes';
 import { createGemsPinControls } from './pinToggle';
 import { createGemsScraper } from './scraper';
 import { createGemsSidebarView } from './sidebar';

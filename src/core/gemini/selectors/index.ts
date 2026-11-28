@@ -1,3 +1,4 @@
+export { resolveGeminiTurnOperation } from '../turnIntegrity';
 export {
   getBundledGeminiSelectorView,
   getBundledGeminiTurnView,
@@ -9,7 +10,6 @@ export {
   initializeGeminiSelectors,
   resolveGeminiSelectorOperation,
   resolveGeminiSelectorOperationInView,
-  resolveGeminiTurnOperation,
 } from './service';
 export type { GeminiSelectorInitialization, GeminiSelectorLifetime } from './service';
 export { GEMINI_SELECTOR_PROFILE_KEYS, GEMINI_TURN_PROFILE_KEYS } from './types';

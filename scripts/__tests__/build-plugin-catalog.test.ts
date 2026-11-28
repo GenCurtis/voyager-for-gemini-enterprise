@@ -47,12 +47,16 @@ describe('build-plugin-catalog', () => {
         'claude.ai',
         'gemini.google.com',
         'grok.com',
+        'vertexaisearch.cloud.google.com',
         'www.kimi.com',
       ].map((host) => `${host}.json`),
     );
     // Wildcard patterns (https://*.frame.claudeusercontent.com/*) have no host
     // a client could derive from location.host, so they publish nothing.
     expect(names.some((name) => name.includes('*'))).toBe(false);
+    expect(readHostFile(outDir, 'vertexaisearch.cloud.google.com')).toMatchObject({
+      site: { id: 'gemini-enterprise' },
+    });
     for (const host of NATIVE_HOSTS)
       expect(readHostFile(outDir, host)).toMatchObject({
         plugins: [],

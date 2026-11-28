@@ -15,7 +15,8 @@ import { startMachine } from '../../../features/plugins/runtime/stateMachine';
 import type { ChatGptTurnRole } from './adapter/type';
 import type { ExportMessage } from './conversationCollector';
 import type { ExportTranslate } from './exportLocale';
-import { type ConversationAnchors, alignToConversationCenter } from './exportOverlayUi';
+import type { ConversationAnchors } from './exportOverlayUi';
+import { createExportSelectionControls } from './exportSelectionControls';
 import {
   type ExportSelectionEvent,
   type ExportSelectionState,
@@ -23,12 +24,11 @@ import {
   exportSelectionMachine,
   hasSelectionUi,
   initialSelectionState,
-  isAllSelected,
-  isOnlyRoleSelected,
   toSelectionMessages,
 } from './exportSelectionMachine';
-import { dockGrokSelectionBar, placeGrokCheckboxes } from './grokSelectionBar';
+import { placeGrokCheckboxes } from './grokSelectionBar';
 import { reconcileExistingSelectionHost } from './selectionUtils';
+import { ensureShadowSelectionStyles } from './shadowSelectionStyles';
 
 export interface ExportSelectionConfirmation {
   /**
@@ -96,22 +96,6 @@ const CHECKBOX_SIZE_PX = 20;
 /** Room the checkbox column takes with a gap on each side; `.gv-export-msg-room` pads by it. */
 const COLUMN_ROOM_PX = CHECKBOX_SIZE_PX + 2 * SELECTOR_INSET_PX;
 const ROOM_CLASS = 'gv-export-msg-room';
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function createCloseIcon(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', 'M18 6 6 18M6 6l12 12');
-  svg.appendChild(path);
-  return svg;
-}
-
 const PAINT_CONTAINMENT = /\b(?:paint|strict|content)\b/;
 
 function clipsHorizontalPaint(el: Element): boolean {
@@ -145,24 +129,6 @@ function clipsGutterColumn(
   return false;
 }
 
-function swallow(ev: Event): void {
-  try {
-    ev.preventDefault();
-  } catch {}
-  try {
-    ev.stopPropagation();
-  } catch {}
-}
-
-function createBarButton(className: string, action: string | null, text: string) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = className;
-  if (action) button.dataset.gvExportAction = action;
-  button.textContent = text;
-  return button;
-}
-
 function createSelectionView(
   t: ExportTranslate,
   anchors: ConversationAnchors,
@@ -171,7 +137,7 @@ function createSelectionView(
 ): SelectionView {
   const cleanupTasks: Array<() => void> = [];
   const bindings = new Map<string, MessageBinding>();
-
+  const styledRoots = new Set<ShadowRoot>();
   const isSelected = (id: string) => {
     const state = current();
     return hasSelectionUi(state) && state.selected.has(id);
@@ -180,75 +146,21 @@ function createSelectionView(
   document.body.classList.add('gv-export-select-mode');
   cleanupTasks.push(() => document.body.classList.remove('gv-export-select-mode'));
 
-  const bar = document.createElement('div');
-  bar.className = 'gv-export-select-bar';
-  bar.dataset.gvExportSelectBar = 'true';
-
-  const selectAllBtn = createBarButton(
-    'gv-export-select-all-toggle',
-    'selectAll',
-    t('export_select_mode_select_all'),
-  );
-  const selectUserBtn = createBarButton(
-    'gv-export-select-role-btn',
-    'selectUser',
-    t('export_select_mode_only_user'),
-  );
-  const selectAIBtn = createBarButton(
-    'gv-export-select-role-btn',
-    'selectAI',
-    t('export_select_mode_only_ai'),
-  );
-
-  const count = document.createElement('div');
-  count.className = 'gv-export-select-count';
-  count.dataset.gvExportSelectionCount = 'true';
-  count.textContent = t('export_select_mode_count').replace('{count}', '0');
-
-  const exportBtn = createBarButton('gv-export-select-export-btn', 'export', t('pm_export'));
-  exportBtn.disabled = true;
-
-  const cancelBtn = createBarButton('gv-export-select-cancel-btn', null, '');
-  cancelBtn.title = t('pm_cancel');
-  cancelBtn.setAttribute('aria-label', t('pm_cancel'));
-  cancelBtn.appendChild(createCloseIcon());
-
-  bar.append(selectAllBtn, selectUserBtn, selectAIBtn, count, exportBtn, cancelBtn);
-  document.body.appendChild(bar);
-  cleanupTasks.push(() => bar.remove());
-  // Grok's title and the first message share the top of the column, so a
-  // viewport-fixed bar covers both. Dock it between them on Grok only.
-  const releaseGrokDock = dockGrokSelectionBar(bar);
-  cleanupTasks.push(releaseGrokDock ?? alignToConversationCenter(bar, anchors));
-
-  selectAllBtn.addEventListener('click', (ev) => {
-    swallow(ev);
-    send({ type: 'selectAll' });
-  });
-  selectUserBtn.addEventListener('click', (ev) => {
-    swallow(ev);
-    send({ type: 'selectRole', role: 'user' });
-  });
-  selectAIBtn.addEventListener('click', (ev) => {
-    swallow(ev);
-    send({ type: 'selectRole', role: 'assistant' });
-  });
-  cancelBtn.addEventListener('click', (ev) => {
-    swallow(ev);
-    send({ type: 'cancel' });
-  });
-  exportBtn.addEventListener('click', (ev) => {
-    swallow(ev);
-    const state = current();
-    if (state.status === 'selecting' && state.selected.size === 0) {
-      showExportAlert(t('export_select_mode_empty'), t, 'warning');
-      return;
-    }
-    send({ type: 'exportClicked' });
-  });
+  const controls = createExportSelectionControls(t, anchors, current, send);
+  cleanupTasks.push(() => controls.remove());
 
   const attach = (msg: ExportMessage): MessageBinding => {
     const host = msg.hostElement;
+    // Custom elements such as Enterprise's `ucs-summary` render their own
+    // shadow root and do not render an unslotted light-DOM child. Put the
+    // checkbox where it actually paints, then style that root.
+    const renderRoot: HTMLElement | ShadowRoot = host.shadowRoot ?? host;
+    const styleRoot = renderRoot instanceof ShadowRoot ? renderRoot : host.getRootNode();
+    if (styleRoot instanceof ShadowRoot && !styledRoots.has(styleRoot)) {
+      styledRoots.add(styleRoot);
+      const releaseStyle = ensureShadowSelectionStyles(styleRoot);
+      cleanupTasks.push(releaseStyle);
+    }
     host.classList.add('gv-export-msg-host');
 
     const selector = document.createElement('div');
@@ -267,13 +179,14 @@ function createSelectionView(
 
     const toggle = () => send({ type: 'toggle', id: msg.messageId });
     checkbox.addEventListener('click', (ev) => {
-      swallow(ev);
+      ev.preventDefault();
+      ev.stopPropagation();
       toggle();
     });
     host.addEventListener('click', toggle);
 
     selector.appendChild(checkbox);
-    host.appendChild(selector);
+    renderRoot.appendChild(selector);
 
     return {
       host,
@@ -316,7 +229,15 @@ function createSelectionView(
     const root = anchors.conversationRoot();
     const gutter = edge - root.getBoundingClientRect().left;
     const gutterOffset = -(CHECKBOX_SIZE_PX + SELECTOR_INSET_PX);
+    // Custom-element hosts (Enterprise's ucs-summary) live in a shadow root and
+    // their paint/hit area does not extend into the page gutter. Keep their
+    // checkboxes inside the host box instead of moving them to a shared column.
+    const preferInside = placed.some(
+      ({ binding }) =>
+        binding.host.shadowRoot !== null || binding.selector.getRootNode() instanceof ShadowRoot,
+    );
     const inGutter =
+      !preferInside &&
       gutter >= COLUMN_ROOM_PX &&
       !clipsGutterColumn(
         placed.map(({ binding }) => binding.host),
@@ -325,10 +246,12 @@ function createSelectionView(
       );
     const offset = inGutter ? gutterOffset : SELECTOR_INSET_PX;
     placed.forEach(({ binding, left }) => {
-      binding.selector.style.left = `${Math.round(edge - left) + offset}px`;
+      binding.selector.style.left = preferInside
+        ? `${SELECTOR_INSET_PX}px`
+        : `${Math.round(edge - left) + offset}px`;
       // A Gemini reply's text starts at the turn's left edge, which clips paint, so the checkbox
       // inside covered the reply's first characters. Padding only during selection keeps both.
-      const needsRoom = !inGutter && Math.round(left - edge) < COLUMN_ROOM_PX;
+      const needsRoom = preferInside || (!inGutter && Math.round(left - edge) < COLUMN_ROOM_PX);
       if (binding.host.classList.contains(ROOM_CLASS) !== needsRoom) {
         binding.host.classList.toggle(ROOM_CLASS, needsRoom);
       }
@@ -344,6 +267,7 @@ function createSelectionView(
 
   return {
     bind(messages) {
+      controls.bind(messages);
       const liveIds = new Set(messages.map((m) => m.messageId));
       for (const id of bindings.keys()) {
         if (!liveIds.has(id)) removeBinding(id);
@@ -363,18 +287,8 @@ function createSelectionView(
       alignSelectors();
     },
     render(state) {
+      controls.render(state);
       const frozen = state.status !== 'selecting';
-      count.textContent = t('export_select_mode_count').replace(
-        '{count}',
-        String(state.selected.size),
-      );
-      exportBtn.disabled = frozen || state.selected.size === 0;
-      selectAllBtn.disabled = frozen;
-      selectAllBtn.dataset.checked = isAllSelected(state) ? 'true' : 'false';
-      selectUserBtn.disabled = frozen;
-      selectUserBtn.dataset.checked = isOnlyRoleSelected(state, 'user') ? 'true' : 'false';
-      selectAIBtn.disabled = frozen;
-      selectAIBtn.dataset.checked = isOnlyRoleSelected(state, 'assistant') ? 'true' : 'false';
       bindings.forEach(({ host, checkbox }, id) => {
         const selected = state.selected.has(id);
         checkbox.setAttribute('aria-pressed', selected ? 'true' : 'false');

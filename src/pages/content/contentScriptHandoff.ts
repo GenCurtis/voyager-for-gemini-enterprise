@@ -11,6 +11,15 @@
  */
 export const CONTENT_SCRIPT_HANDOFF_EVENT = 'gv:content-script-handoff';
 
+/** Let the background distinguish a live copy from an orphaned content script. */
+export function answerContentScriptPing(): void {
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if ((message as { type?: string } | null)?.type === 'gv.content.ping') {
+      sendResponse({ ok: true });
+    }
+  });
+}
+
 /**
  * Retire any earlier copy in `doc`, then stay ready to be retired by a later
  * one once this copy is orphaned. Returns a function that stops listening.

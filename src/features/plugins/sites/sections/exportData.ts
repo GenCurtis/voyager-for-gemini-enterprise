@@ -10,6 +10,14 @@ export interface SiteExportConfig {
   readonly generating?: string;
   /** Export-only message identity on the turn itself or its nearest ancestor; required for virtual reads. */
   readonly messageKey?: string;
+  /** Preserve block boundaries (paragraphs, list items, table cells) as newlines in extracted user text. */
+  readonly userBlockBreaks?: boolean;
+  /**
+   * The host keys a user/assistant pair with one id (a turn container) instead
+   * of one id per message. Append the role to keep the two virtual-read
+   * snapshots distinct while still deduplicating the same turn across windows.
+   */
+  readonly messageKeyIncludesRole?: boolean;
 }
 
 export function readExportConfig(
@@ -53,6 +61,18 @@ export function readExportConfig(
   ) {
     issues.push({ path: 'export.messageKey', message: 'must be a lower-case attribute name' });
   }
+  if (
+    data.messageKeyIncludesRole !== undefined &&
+    typeof data.messageKeyIncludesRole !== 'boolean'
+  ) {
+    issues.push({
+      path: 'export.messageKeyIncludesRole',
+      message: 'must be a boolean',
+    });
+  }
+  if (data.userBlockBreaks !== undefined && typeof data.userBlockBreaks !== 'boolean') {
+    issues.push({ path: 'export.userBlockBreaks', message: 'must be a boolean' });
+  }
   if (issues.length !== start) return undefined;
   return {
     version: 1,
@@ -60,5 +80,7 @@ export function readExportConfig(
     ...(typeof data.title === 'string' ? { title: data.title } : {}),
     ...(typeof data.generating === 'string' ? { generating: data.generating } : {}),
     ...(typeof data.messageKey === 'string' ? { messageKey: data.messageKey } : {}),
+    ...(data.messageKeyIncludesRole === true ? { messageKeyIncludesRole: true } : {}),
+    ...(data.userBlockBreaks === true ? { userBlockBreaks: true } : {}),
   };
 }

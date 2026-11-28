@@ -1,23 +1,9 @@
-import type { ExtractedContent } from '@/features/export/services/DOMContentExtractor';
-
-export interface CatalogSnapshot {
-  readonly id: string;
-  readonly role: 'user' | 'assistant';
-  readonly content: ExtractedContent;
-  readonly text: string;
-  readonly element: HTMLElement;
-  /** Selection may rebind a live host, without retaining an unmounted message subtree. */
-  readonly host: WeakRef<HTMLElement>;
-  readonly nativeId?: string;
-  readonly fingerprint: string;
-}
-
-export type CatalogMountedSnapshot = CatalogSnapshot;
+import type { CatalogSnapshot } from './catalogSnapshot';
 
 export interface CatalogSnapshotAccumulator {
   readonly snapshots: () => CatalogSnapshot[];
   readonly uncertain: () => boolean;
-  readonly collect: (mounted: CatalogMountedSnapshot[]) => number;
+  readonly collect: (mounted: CatalogSnapshot[]) => number;
 }
 
 interface KeyedMessage {

@@ -1,4 +1,5 @@
 /** Shared setup of the dispatcher tests: a dispatcher over in-memory storage, tabs and server. */
+import { setImmediate } from 'node:timers/promises';
 import { vi } from 'vitest';
 
 import { type ErrorCode, type OpName, type ValidatedBridgeTask } from '@/features/bridge/protocol';
@@ -54,8 +55,9 @@ export interface SetupOptions {
 }
 
 export function setup(options: SetupOptions = {}) {
-  const session = testArea();
-  const local = testArea();
+  // Keep the storage calls interleavable without a real timer delay on every read or write.
+  const session = testArea({}, setImmediate);
+  const local = testArea({}, setImmediate);
   const store = createBridgeTaskStore({ session, local });
   const page = fakeTabs();
   const server = fakeServer();

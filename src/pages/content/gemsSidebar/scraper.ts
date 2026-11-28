@@ -1,4 +1,5 @@
-import { isGemsViewPathname, type GemMetadata } from './catalog';
+import type { GemMetadata } from './catalog';
+import { isGemsViewPathname } from './gemRoutes';
 import { readGemsList, type GemsListSource } from './selectorQueries';
 
 /** Does this element (or any ancestor) carry one of our injected gv- classes? */

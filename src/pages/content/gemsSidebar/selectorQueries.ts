@@ -13,7 +13,8 @@ import {
 import { sameItems } from '@/core/utils/array';
 import packaged from '@/features/plugins/catalog/sites/gemini/selector-data/gems-packaged.json';
 
-import { parseGemHref, type GemMetadata } from './catalog';
+import type { GemMetadata } from './catalog';
+import { parseGemHref } from './gemRoutes';
 
 export { packaged as gemsPackagedSelectors };
 

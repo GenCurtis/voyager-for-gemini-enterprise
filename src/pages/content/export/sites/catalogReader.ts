@@ -1,35 +1,15 @@
-import { hashString53 } from '@/core/utils/hash';
-import {
-  type ContentExtractor,
-  type ExtractedContent,
-  createContentExtractor,
-} from '@/features/export/services/DOMContentExtractor';
-import { stripExportArtifacts } from '@/features/export/services/exportDomPolicy';
+import { createContentExtractor } from '@/features/export/services/DOMContentExtractor';
 import type { SiteAdapter } from '@/features/plugins/types';
-import {
-  DIAGRAM_OWNER_ATTR,
-  provideDiagramExport,
-  readDiagramExport,
-} from '@/features/plugins/verbs/diagramExportRegistry';
 
-import { captureExportSite, exportSiteSnapshot } from '../adapter/exportSiteSnapshot';
+import { captureExportSite } from '../adapter/exportSiteSnapshot';
 import type { ExportPlatformAdapter } from '../adapter/platformAdapters';
 import type { ExportSelectionOptions } from '../adapter/type';
 import { throwIfExportCancelled } from '../exportCancellation';
-import {
-  type CatalogMountedSnapshot,
-  type CatalogSnapshot,
-  createCatalogSnapshotAccumulator,
-} from './catalogReaderMerge';
+import { mountedSnapshots } from './catalogMountedSnapshots';
+import { createCatalogSnapshotAccumulator } from './catalogReaderMerge';
+import type { CatalogSnapshot } from './catalogSnapshot';
+import { readEnterpriseSessionSnapshots } from './enterpriseSessionReader';
 
-/** Content identity used to match a snapshot across reads. */
-export function snapshotFingerprint(role: string, content: ExtractedContent): string {
-  return hashString53(
-    `${role}\u0000${content.text}\u0000${content.html}\u0000${JSON.stringify(content.attachments)}`,
-  );
-}
-
-export type { CatalogSnapshot } from './catalogReaderMerge';
 export type CatalogCompleteness = 'complete' | 'partial' | 'unknown';
 export type CatalogReadReason = 'generating' | 'route' | 'timeout' | 'identity' | 'top';
 
@@ -60,102 +40,6 @@ function routeKey(url: string): string {
   return `${parsed.origin}${parsed.pathname}${parsed.search}`;
 }
 
-/** Capture rich content while mounted; later recycling cannot change the exported body. */
-function mountedSnapshots(
-  site: SiteAdapter,
-  root: ParentNode,
-  extractor: ContentExtractor,
-): CatalogMountedSnapshot[] {
-  const user = site.selectors.userTurn;
-  const assistant = site.selectors.assistantTurn;
-  if (!user || !assistant) return [];
-  const elements = Array.from(root.querySelectorAll<HTMLElement>(`${user}, ${assistant}`));
-  // Complex :has selector lists must keep DOM order even in engines that group their matches.
-  elements.sort((a, b) =>
-    a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-  );
-  const ids = new Set<string>();
-  return elements
-    .filter((element) => !elements.some((other) => other !== element && other.contains(element)))
-    .map((hostElement, index) => {
-      const role = hostElement.matches(user) ? 'user' : 'assistant';
-      const element = hostElement.cloneNode(true) as HTMLElement;
-      const liveBlocks = Array.from(hostElement.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
-      const clonedBlocks = Array.from(element.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
-      stripExportArtifacts(element);
-      element
-        .querySelectorAll('.gv-export-msg-selector, [data-gv-component], [data-gv-layer]')
-        .forEach((control) => control.remove());
-      for (const node of [element, ...Array.from(element.querySelectorAll('*'))]) {
-        node.classList.remove('gv-export-msg-host', 'gv-export-msg-selected', 'gv-export-msg-room');
-      }
-      element.querySelectorAll('[role="button"]').forEach((control) => control.remove());
-      if (site.selectors.thinkingBlock) {
-        element
-          .querySelectorAll(site.selectors.thinkingBlock)
-          .forEach((thought) => thought.remove());
-      }
-      const withdraw = clonedBlocks.map((block, index) => {
-        const drawn = liveBlocks[index] ? readDiagramExport(liveBlocks[index]) : null;
-        return drawn && element.contains(block)
-          ? provideDiagramExport(block, () => drawn)
-          : () => {};
-      });
-      let content: ExtractedContent;
-      try {
-        content =
-          role === 'user'
-            ? extractor.extractUserContent(element)
-            : extractor.extractAssistantContent(element);
-      } finally {
-        withdraw.forEach((release) => release());
-      }
-      const messageKey = site.export?.messageKey;
-      const messageValue = messageKey
-        ? hostElement.closest(`[${messageKey}]`)?.getAttribute(messageKey)
-        : undefined;
-      const nativeKey =
-        site.export?.read === 'mounted'
-          ? site.turnKeyAttributes
-              ?.map((attribute) => {
-                const owner = hostElement.closest(`[${attribute}]`);
-                const value =
-                  owner?.getAttribute(attribute) ??
-                  hostElement.querySelector(`[${attribute}]`)?.getAttribute(attribute);
-                return value ? `${attribute}:${value}` : undefined;
-              })
-              .find((value) => value !== undefined)
-          : undefined;
-      const nativeId = messageValue
-        ? `${messageKey}:${messageValue}`
-        : nativeKey
-          ? `${role}:${nativeKey}`
-          : undefined;
-      const fingerprint = snapshotFingerprint(role, content);
-      const id = nativeId && !ids.has(nativeId) ? nativeId : `catalog-mounted-${index}`;
-      ids.add(id);
-      return {
-        id,
-        ...(nativeId ? { nativeId } : {}),
-        role,
-        content,
-        text: content.text,
-        fingerprint,
-        element,
-        host: new WeakRef(hostElement),
-      } satisfies CatalogMountedSnapshot;
-    });
-}
-
-/** Current window for reanchoring the selection UI after the host remounts its messages. */
-export function captureCatalogWindow(
-  site: SiteAdapter,
-  adapter: ExportPlatformAdapter,
-  root: ParentNode = document,
-): CatalogSnapshot[] {
-  return mountedSnapshots(exportSiteSnapshot(site), root, createContentExtractor(adapter));
-}
-
 function waitForSample(delay: number, signal?: AbortSignal): Promise<void> {
   throwIfExportCancelled(signal);
   return new Promise((resolve, reject) => {
@@ -181,6 +65,17 @@ export async function readCatalogConversation(
 ): Promise<CatalogReadResult> {
   const { site, remoteKeys } = captureExportSite(provided);
   const timing = { ...DEFAULT_TIMING, ...timingOverrides };
+  const expectedRoute = routeKey(options.expectedUrl ?? location.href);
+  const routeChanged = () => routeKey(location.href) !== expectedRoute;
+  throwIfExportCancelled(options.signal);
+  if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
+  // The Enterprise SPA already holds the complete session. Prefer that API
+  // response; the virtual DOM read below remains the fallback.
+  const apiSnapshots = await readEnterpriseSessionSnapshots(site, options.signal);
+  throwIfExportCancelled(options.signal);
+  if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
+  if (apiSnapshots && !(site.export?.generating && document.querySelector(site.export.generating)))
+    return { snapshots: apiSnapshots, completeness: 'complete' };
   const descriptor = site.export;
   const selector = site.selectors.scrollContainer;
   if (!descriptor || !selector || !site.selectors.userTurn || !site.selectors.assistantTurn) {
@@ -199,16 +94,14 @@ export async function readCatalogConversation(
       !!currentSelector && scroller.isConnected && doc.querySelector(currentSelector) === scroller
     );
   };
-  const expectedRoute = routeKey(options.expectedUrl ?? location.href);
   const extractor = createContentExtractor(adapter);
   if (descriptor.read === 'mounted') {
     throwIfExportCancelled(options.signal);
-    const reason =
-      routeKey(location.href) !== expectedRoute
-        ? 'route'
-        : descriptor.generating && doc.querySelector(descriptor.generating)
-          ? 'generating'
-          : undefined;
+    const reason = routeChanged()
+      ? 'route'
+      : descriptor.generating && doc.querySelector(descriptor.generating)
+        ? 'generating'
+        : undefined;
     // One DOM pass preserves every mounted occurrence; it cannot prove historical completeness.
     return {
       snapshots: reason ? [] : mountedSnapshots(site, scroller, extractor),
@@ -227,11 +120,11 @@ export async function readCatalogConversation(
   let crawling = false;
   let topConfirmed = false;
   let bottomConfirmed = false;
-  let latest: CatalogMountedSnapshot[] = [];
+  let latest: CatalogSnapshot[] = [];
   const detectInterruption = (): CatalogReadReason | undefined => {
     throwIfExportCancelled(options.signal);
     if (blocked) return blocked;
-    if (routeKey(location.href) !== expectedRoute) blocked = 'route';
+    if (routeChanged()) blocked = 'route';
     else if (!currentRoot()) blocked = 'identity';
     else if (descriptor.generating && doc.querySelector(descriptor.generating))
       blocked = 'generating';

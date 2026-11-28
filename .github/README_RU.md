@@ -1,3 +1,6 @@
+> [!NOTE]
+> Эта страница описывает исходный проект Voyager. Информация об этом репозитории доступна в [Voyager for Gemini Enterprise](../README.md).
+
 <div align="center">
   <img src="../docs/public/logo.png" alt="Voyager logo" width="120" height="120">
   <h3>Создайте свой идеальный опыт работы с ИИ ✨</h3>

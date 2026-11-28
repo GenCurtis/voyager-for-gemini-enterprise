@@ -25,8 +25,9 @@ import { logger } from '@/core/services/LoggerService';
 
 import { OFFICIAL_PLUGIN_IDS } from '../sites/featureOwners';
 import { isStaticallyInjectedHost } from '../sites/hostPolicy';
-import { matchesAnyPattern } from '../sites/matchPattern';
+import { matchesAnyPattern, patternWithinAny } from '../sites/matchPattern';
 import type { PluginManifest } from '../types';
+import { STATIC_CONTENT_MATCHES } from './staticContentMatches';
 
 const CLAUDE_ARTIFACT_FRAME_ORIGIN = 'https://*.frame.claudeusercontent.com/*';
 
@@ -68,9 +69,8 @@ export function partitionPluginOriginPatterns(
  * set of plugins. Strips path/scheme wildcards down to an origin grant suitable
  * for `permissions.request({ origins })`.
  *
- * Native surfaces (Gemini, AI Studio) are left out: the manifest already injects
- * the content script there and grants the host, so a local plugin that targets
- * them needs no grant, and a dynamic registration would inject Voyager twice.
+ * Package-owned origins are left out, including the Enterprise static
+ * registration and native surfaces that use their own admission policy.
  */
 export function pluginsToOriginPatterns(
   manifests: readonly Pick<PluginManifest, 'matches'>[],
@@ -79,13 +79,14 @@ export function pluginsToOriginPatterns(
   for (const manifest of manifests) {
     for (const pattern of manifest.matches) {
       const origin = matchPatternToOrigin(pattern);
-      if (origin && !isStaticallyInjectedOrigin(origin)) origins.add(origin);
+      if (origin && !isPackageOwnedOrigin(origin)) origins.add(origin);
     }
   }
   return [...origins].sort();
 }
 
-function isStaticallyInjectedOrigin(origin: string): boolean {
+function isPackageOwnedOrigin(origin: string): boolean {
+  if (patternWithinAny(origin, STATIC_CONTENT_MATCHES)) return true;
   const host = /^https?:\/\/([^/]+)\//.exec(origin)?.[1];
   return host !== undefined && isStaticallyInjectedHost(host);
 }
@@ -108,8 +109,9 @@ export function pluginToOriginPatternsForActiveUrl(
       const url = new URL(activeUrl);
       if (url.protocol === 'http:' || url.protocol === 'https:') {
         const declaredOrigins = new Set(pluginsToOriginPatterns([manifest]));
-        if (isStaticallyInjectedHost(url.hostname)) return [];
-        const selectedOrigins = new Set<string>([`${url.protocol}//${url.hostname}/*`]);
+        const origin = `${url.protocol}//${url.hostname}/*`;
+        if (isPackageOwnedOrigin(origin)) return [];
+        const selectedOrigins = new Set<string>([origin]);
         for (const pattern of EMBEDDED_ORIGIN_PATTERNS_BY_PARENT_HOST[url.hostname] ?? []) {
           if (declaredOrigins.has(pattern)) selectedOrigins.add(pattern);
         }

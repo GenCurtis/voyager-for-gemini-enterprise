@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { isGemsViewPathname, scrapeGemsFromDocument } from '../catalog';
+import { scrapeGemsFromDocument } from '../catalog';
+import { isGemsViewPathname } from '../gemRoutes';
 
 /**
  * Build a JSDOM fragment that mirrors Gemini's actual /gems/view structure.
