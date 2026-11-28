@@ -9,13 +9,35 @@
 - Follow the [contribution guide](.github/CONTRIBUTING.md). Keep GitHub-facing installation and compatibility information in the [project README](README.md). The [feature matrix](.github/docs/enterprise/FEATURE_PARITY.md) records what each browser and deployment has demonstrated.
 - The [architecture map](.github/docs/enterprise/ARCHITECTURE.md), [decisions](.github/docs/enterprise/DECISIONS.md), and [backlog](.github/docs/enterprise/BACKLOG.md) record maintainership and open work.
 
+## Follow upstream
+
+The [upstream check](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/upstream-check.yml) reports missing upstream commits once a week and can also be run from Actions. Its summary links directly to the upstream changes.
+
+In a normal clone where `origin` is the Enterprise repository, configure the upstream remote once.
+
+```sh
+git remote add upstream https://github.com/voyager-crew/voyager.git
+```
+
+Start each sync from the Enterprise default branch and keep the upstream commit ancestry in the merge.
+
+```sh
+git fetch --no-tags origin main
+git fetch --no-tags upstream main
+git switch -c sync/voyager-main origin/main
+git log --oneline HEAD..upstream/main
+git merge --no-ff upstream/main
+```
+
+Review any conflicts around permissions, Enterprise catalog data, and packaging. Run the lint, type, plugin catalog, and affected test checks, then open the sync PR in the Enterprise repository. Keep the merge commit when landing the sync so the next comparison starts at the new upstream commit.
+
 ## First release
 
 The initial distribution target is a browser-ready Chromium package in this repository’s [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases). CI uploads a Chromium preview for test installation after checking the production package. Use the [release template](.github/RELEASE_TEMPLATE.md) to describe the asset, verified browser, and deployment scope.
 
 Before publishing, verify the packaged extension on a clean browser profile and an Enterprise test conversation. Reconcile the remaining test failures and verify the browser-facing description, permissions, and upgrade behavior. Existing Firefox and Safari build checks provide development coverage. Native installation, extension/store identities, signing, Google Drive OAuth, GitHub Pages, and store publication need decisions and credentials owned by the Enterprise project.
 
-This checkout retains upstream workflows that expect Voyager’s stores, signing environments, and publishing identities. Treat those workflows as upstream references while developing the Enterprise release path.
+The inherited store, Pages, and npm publishing workflows run under the upstream repository identity. Enterprise release assets are attached to a GitHub Release in this repository. Enterprise release tags use the `enterprise-v` prefix to keep the host extension version aligned with its upstream engine.
 
 ## Integration boundaries
 
