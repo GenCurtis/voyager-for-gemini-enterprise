@@ -3,7 +3,13 @@ import { shouldSkipElement } from '@/features/export/services/exportDomPolicy';
 
 import { preservesGeminiContentFrames } from './content/reads';
 import { getBundledGeminiSelectorView } from './selectors/bundle';
-import type { GeminiTurnProfileKey, GeminiTurnView } from './selectors/types';
+import { getGeminiSelectorView, resolveGeminiSelectorOperationInView } from './selectors/service';
+import {
+  GEMINI_TURN_PROFILE_KEYS,
+  type GeminiTurnOperation,
+  type GeminiTurnProfileKey,
+  type GeminiTurnView,
+} from './selectors/types';
 import { GEMINI_EXCHANGE_OWNER } from './turnOwners';
 
 export interface GeminiTurnCollection {
@@ -151,6 +157,22 @@ export function readGeminiTurnCollection(
 }
 
 /** All turn operations share this preflight; the bundled path performs no extra DOM reads. */
+/** Turn reads require an installed view or a repaired view with the same ownership. */
+export function resolveGeminiTurnOperation<T>(
+  read: (view: GeminiTurnView) => T,
+  isUsable: (value: T) => boolean,
+  view: GeminiTurnView = getGeminiSelectorView(),
+): GeminiTurnOperation<T> {
+  if (
+    !GEMINI_TURN_PROFILE_KEYS.some((key) => view.remoteKeys.has(key)) ||
+    !acceptsGeminiTurnView(view)
+  ) {
+    const bundle = getBundledGeminiSelectorView();
+    return { value: read(bundle), view: bundle };
+  }
+  return resolveGeminiSelectorOperationInView(view, read, isUsable);
+}
+
 export function acceptsGeminiTurnView(
   view: GeminiTurnView,
   doc: Document = document,

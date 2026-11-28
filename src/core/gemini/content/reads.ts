@@ -5,11 +5,9 @@ import {
   shouldSkipElement,
 } from '@/features/export/services/exportDomPolicy';
 
-import {
-  getBundledGeminiSelectorView,
-  getGeminiSelectorView,
-  type GeminiSelectorView,
-} from '../selectors';
+import { getBundledGeminiSelectorView } from '../selectors/bundle';
+import { getGeminiSelectorView } from '../selectors/service';
+import type { GeminiSelectorView } from '../selectors/types';
 import { GEMINI_EXCHANGE_OWNER, GEMINI_TURN_HOSTS } from '../turnOwners';
 
 const THOUGHTS_AND_ACTIONS =
