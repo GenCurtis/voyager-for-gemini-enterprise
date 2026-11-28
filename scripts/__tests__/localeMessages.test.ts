@@ -235,7 +235,9 @@ describe('locale bundles', () => {
         expect(french?.imports).toEqual([]);
         expect(japanese?.imports).toEqual([]);
 
-        const localeAsset = output.find((file) => file.fileName === '_locales/fr/messages.json');
+        const localeAsset = output.find(
+          (file) => file.fileName.replaceAll('\\', '/') === '_locales/fr/messages.json',
+        );
         expect(localeAsset?.type).toBe('asset');
         if (localeAsset?.type !== 'asset') throw new Error('Locale asset was not emitted');
         expect(JSON.parse(String(localeAsset.source))).toEqual(
@@ -243,7 +245,9 @@ describe('locale bundles', () => {
             ? { greeting: { message: BASE.greeting.message }, empty: { message: '' } }
             : BASE,
         );
-        expect(output.some((file) => file.fileName.startsWith('_locales/copy/'))).toBe(false);
+        expect(
+          output.some((file) => file.fileName.replaceAll('\\', '/').startsWith('_locales/copy/')),
+        ).toBe(false);
       } finally {
         await bundle.close();
       }

@@ -37,7 +37,7 @@ describe('shadow key guard entry', () => {
     const importers = sourceFiles(SRC).filter((path) =>
       importsOf(path).some((spec) => /(^|\/)shadowKeyGuard$/.test(spec)),
     );
-    expect(importers.map((path) => path.slice(SRC.length + 1))).toEqual([
+    expect(importers.map((path) => path.slice(SRC.length + 1).replaceAll('\\', '/'))).toEqual([
       'pages/content/shadowKeyGuardEntry.ts',
     ]);
   });
