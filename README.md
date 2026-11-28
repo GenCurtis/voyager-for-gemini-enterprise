@@ -4,7 +4,7 @@ A browser extension for the standalone Gemini Enterprise app. Save prompts, jump
 
 [简体中文](.github/README_ZH.md) · [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases) · [Contributing](.github/CONTRIBUTING.md)
 
-> **Preview.** Use a source build to try the extension today. The first distribution target is a Chromium package on GitHub Releases.
+> **Chromium preview.** Release builds are distributed through GitHub Releases. Live compatibility has been verified on Brave with one Enterprise deployment.
 
 ## What you get
 
@@ -26,8 +26,6 @@ Folders, bulk deletion, Gems, Deep Research export, and Google Drive sync are ou
 ## Install
 
 For a published build, open [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases) and follow the installation instructions for that version. The release’s browser-ready package will be listed under **Assets**.
-
-To test a GitHub build, download the `voyager-enterprise-chromium-*` artifact from a [CI run](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/ci.yml). Extract it and load the directory containing `manifest.json` in Chrome or Brave.
 
 To test a GitHub build, download the `voyager-enterprise-chromium-*` artifact from a [CI run](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/ci.yml). Extract it and load the directory containing `manifest.json` in Chrome or Brave.
 

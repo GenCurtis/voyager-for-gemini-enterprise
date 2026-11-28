@@ -4,7 +4,7 @@
 
 [English](../README.md) · [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases) · [贡献指南](CONTRIBUTING.md#贡献指南)
 
-> **预览阶段。** 目前可从源码构建试用。首个分发目标是在 GitHub Releases 提供 Chromium 扩展包。
+> **Chromium 预览版。** 扩展包通过 GitHub Releases 分发。已在 Brave 上实测一个 Enterprise 部署。
 
 ## 功能
 
@@ -18,8 +18,6 @@
 ## 安装与开发
 
 已发布的扩展包及对应安装说明会出现在 [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases)。预览版本可按[源码安装步骤](../README.md#install)在 Chrome 或 Brave 加载。开发命令、分支和验证要求见[贡献指南](CONTRIBUTING.md#贡献指南)。
-
-参与测试时，也可以从 [CI 运行](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/ci.yml)下载 `voyager-enterprise-chromium-*` 制品。解压后加载含有 `manifest.json` 的目录。
 
 参与测试时，也可以从 [CI 运行](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/ci.yml)下载 `voyager-enterprise-chromium-*` 制品。解压后加载含有 `manifest.json` 的目录。
 

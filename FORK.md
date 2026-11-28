@@ -11,7 +11,7 @@
 
 ## Follow upstream
 
-The [upstream check](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/upstream-check.yml) reports missing upstream commits once a week and can also be run from Actions. Its summary links directly to the upstream changes.
+Once the workflow is on the Enterprise default branch, the [upstream check](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/upstream-check.yml) reports missing upstream commits once a week. Run it from Actions for an immediate check. Its summary links directly to the upstream changes.
 
 In a normal clone where `origin` is the Enterprise repository, configure the upstream remote once.
 

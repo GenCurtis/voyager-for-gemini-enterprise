@@ -73,6 +73,13 @@
 - Brave 真实会话切换标尺样式后仍显示 6 个标记，已还原本地设置。裁剪证据保存在 `.e2e-frames/enterprise-brave-ruler-release.png`。
 - 已通过合并提交吸收上游 `35d94196d`。Actions 定期报告后续差集，[维护说明](../../../FORK.md#follow-upstream)记录同步与验收顺序。继承的上游商店、Pages 和 npm 发布保留上游仓库作用域。
 
+## 2026-11-28 · 完整发布门禁
+
+- Windows 发布检查和目录基准使用同一种仓库相对路径。平台检查推进到全量 Vitest，剩余失败为 6 个夹具超时和一份被误拾取的本地诊断文件。
+- 发布测试直接调用 CLI 共用的版本更新逻辑，Panel 测试核验实际资源，后台存储夹具保留事件循环交错。Vitest 排除本地诊断输出。82 项定向测试和版本更新 CLI 烟测通过。
+- 全量 Vitest 共 1,587 个测试文件，19,238 项通过，1 项跳过。Chrome、Firefox、Safari Web 和 CLI 均构建通过。VitePress 在独立 Git 元数据中通过，文档插件写入的 Git 配置仅作用于这次构建。
+- 自建仓库远端及上游 `main` 均已核对为 `35d94196d`。首发目标为自建仓库的 [Chromium 预览版](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/tag/enterprise-v2.3.6)，兼容性声明覆盖 Brave 的已测部署。
+
 ## 继续执行
 
 剩余实测包括 Prompt 原位插入和新装挂载、实际 PDF、账号切换与另一个会话。较大治理批次包括全局 Shadow DOM 补丁的逐个调用方迁移，以及跨目录 UI 复用边界。验证缺口、待产品决策和治理闭环条件在任务池中维护。[任务池](BACKLOG.md)
