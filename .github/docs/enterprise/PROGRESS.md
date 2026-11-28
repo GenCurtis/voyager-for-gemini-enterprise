@@ -66,6 +66,13 @@
 - `lint:check`、`typecheck`、`panel:check` 与 36 项定向测试通过。Chromium 生产构建通过，manifest、英文资源和 722 个文件通过制品检查。
 - `test:changed` 有 15,091 项通过和 12 项失败。8 个失败文件均在此前全量回归的失败清单中。Release 模板最后一批改动已通过定向复验。日志见 `output/repository-direction-test-changed.log`。
 
+## 2026-11-27 · 首发对照与上游同步
+
+- 上游对照工作树复现 12 项中的 4 项。两项为 Windows 路径，另两项为 ZIP 固定时刻的本地时区编码。已归一路径与夹具时区，保留 ZIP 生产行为。
+- Enterprise 侧迁移了品牌和默认启用测试的作用域、收回泛用 composer 的站点专属选择器、让静态 Enterprise 入口免于重复动态注册，并声明真实时间线样式。研究报告快照与已实现的引用链接一致。11 个相关文件的 228 个测试全部通过。
+- Brave 真实会话切换标尺样式后仍显示 6 个标记，已还原本地设置。裁剪证据保存在 `.e2e-frames/enterprise-brave-ruler-release.png`。
+- 已通过合并提交吸收上游 `35d94196d`。Actions 定期报告后续差集，[维护说明](../../../FORK.md#follow-upstream)记录同步与验收顺序。继承的上游商店、Pages 和 npm 发布保留上游仓库作用域。
+
 ## 继续执行
 
 剩余实测包括 Prompt 原位插入和新装挂载、实际 PDF、账号切换与另一个会话。较大治理批次包括全局 Shadow DOM 补丁的逐个调用方迁移，以及跨目录 UI 复用边界。验证缺口、待产品决策和治理闭环条件在任务池中维护。[任务池](BACKLOG.md)
