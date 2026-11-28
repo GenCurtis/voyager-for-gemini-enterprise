@@ -80,6 +80,11 @@
 - 全量 Vitest 共 1,587 个测试文件，19,238 项通过，1 项跳过。Chrome、Firefox、Safari Web 和 CLI 均构建通过。VitePress 在独立 Git 元数据中通过，文档插件写入的 Git 配置仅作用于这次构建。
 - 自建仓库远端及上游 `main` 均已核对为 `35d94196d`。首发目标为自建仓库的 [Chromium 预览版](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/tag/enterprise-v2.3.6)，兼容性声明覆盖 Brave 的已测部署。
 
+## 2026-11-28 · 自建仓库 PR 检查
+
+- GitHub 的完整检出包含 Voyager v2.2.1 的提交，原版标签只在上游。设置备份和 Drive 提示词兼容测试统一从已发布提交读取旧代码。在无标签的完整历史环境中，两组测试共 10 项通过。
+- 自建仓库已启用 GitHub Dependency graph，Dependency Review 重跑通过。Bun Audit 继续报告整个锁文件中的依赖公告。
+
 ## 继续执行
 
 剩余实测包括 Prompt 原位插入和新装挂载、实际 PDF、账号切换与另一个会话。较大治理批次包括全局 Shadow DOM 补丁的逐个调用方迁移，以及跨目录 UI 复用边界。验证缺口、待产品决策和治理闭环条件在任务池中维护。[任务池](BACKLOG.md)
