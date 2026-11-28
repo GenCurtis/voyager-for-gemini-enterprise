@@ -10,16 +10,10 @@
   "homepage": "https://github.com/voyager-crew/voyager",
   "engine": ">=1.6.0",
   "tier": "declarative",
-  "matches": [
-    "https://vertexaisearch.cloud.google.com/*"
-  ],
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
   "requires": {
-    "handlers": [
-      "turnNavigator"
-    ],
-    "semantic": [
-      "userTurn"
-    ]
+    "handlers": ["turnNavigator"],
+    "semantic": ["userTurn"]
   },
   "contributes": {
     "domOps": [
@@ -28,44 +22,155 @@
         "handler": "turnNavigator",
         "params": {}
       }
-    ]
+    ],
+    "settings": {
+      "timelineStyle": {
+        "type": "select",
+        "label": "Timeline style",
+        "default": "dots",
+        "options": [
+          {
+            "value": "dots",
+            "label": "Nodes"
+          },
+          {
+            "value": "compact",
+            "label": "Compact"
+          },
+          {
+            "value": "ruler",
+            "label": "Ruler"
+          }
+        ]
+      }
+    }
   },
   "i18n": {
     "ar": {
       "name": "المخطط الزمني",
-      "description": "أضف مخططًا زمنيًا موجزًا للمحادثة مع الرسائل المميزة والبحث."
+      "description": "أضف مخططًا زمنيًا موجزًا للمحادثة مع الرسائل المميزة والبحث.",
+      "settings": {
+        "timelineStyle": {
+          "label": "نمط الخط الزمني",
+          "options": {
+            "dots": "العُقد",
+            "compact": "مضغوط",
+            "ruler": "تدريج"
+          }
+        }
+      }
     },
     "es": {
       "name": "Línea de tiempo",
-      "description": "Añade una línea de tiempo compacta con mensajes destacados y búsqueda."
+      "description": "Añade una línea de tiempo compacta con mensajes destacados y búsqueda.",
+      "settings": {
+        "timelineStyle": {
+          "label": "Estilo de cronología",
+          "options": {
+            "dots": "Nodos",
+            "compact": "Compacto",
+            "ruler": "Escala"
+          }
+        }
+      }
     },
     "fr": {
       "name": "Chronologie",
-      "description": "Ajoute une chronologie compacte avec messages favoris et recherche."
+      "description": "Ajoute une chronologie compacte avec messages favoris et recherche.",
+      "settings": {
+        "timelineStyle": {
+          "label": "Style de la chronologie",
+          "options": {
+            "dots": "Nœuds",
+            "compact": "Compact",
+            "ruler": "Graduations"
+          }
+        }
+      }
     },
     "ja": {
       "name": "タイムライン",
-      "description": "スター付きメッセージと検索を備えたコンパクトな会話タイムラインを追加します。"
+      "description": "スター付きメッセージと検索を備えたコンパクトな会話タイムラインを追加します。",
+      "settings": {
+        "timelineStyle": {
+          "label": "タイムライン表示",
+          "options": {
+            "dots": "ノード",
+            "compact": "コンパクト",
+            "ruler": "目盛り"
+          }
+        }
+      }
     },
     "ko": {
       "name": "타임라인",
-      "description": "별표 메시지와 검색을 지원하는 간단한 대화 타임라인을 추가합니다."
+      "description": "별표 메시지와 검색을 지원하는 간단한 대화 타임라인을 추가합니다.",
+      "settings": {
+        "timelineStyle": {
+          "label": "타임라인 스타일",
+          "options": {
+            "dots": "노드",
+            "compact": "컴팩트",
+            "ruler": "눈금"
+          }
+        }
+      }
     },
     "pt": {
       "name": "Linha do tempo",
-      "description": "Adiciona uma linha do tempo compacta com mensagens favoritas e busca."
+      "description": "Adiciona uma linha do tempo compacta com mensagens favoritas e busca.",
+      "settings": {
+        "timelineStyle": {
+          "label": "Estilo da linha do tempo",
+          "options": {
+            "dots": "Nós",
+            "compact": "Compacto",
+            "ruler": "Régua"
+          }
+        }
+      }
     },
     "ru": {
       "name": "Таймлайн",
-      "description": "Добавляет компактную шкалу диалога со звёздами и поиском."
+      "description": "Добавляет компактную шкалу диалога со звёздами и поиском.",
+      "settings": {
+        "timelineStyle": {
+          "label": "Стиль временной шкалы",
+          "options": {
+            "dots": "Узлы",
+            "compact": "Компактный",
+            "ruler": "Шкала"
+          }
+        }
+      }
     },
     "zh": {
       "name": "时间线",
-      "description": "为对话添加紧凑的时间线，支持星标消息和搜索。"
+      "description": "为对话添加紧凑的时间线，支持星标消息和搜索。",
+      "settings": {
+        "timelineStyle": {
+          "label": "时间线样式",
+          "options": {
+            "dots": "节点",
+            "compact": "紧凑索引",
+            "ruler": "刻度"
+          }
+        }
+      }
     },
     "zh_TW": {
       "name": "時間線",
-      "description": "為對話加入緊湊的時間線，支援星標訊息與搜尋。"
+      "description": "為對話加入緊湊的時間線，支援星標訊息與搜尋。",
+      "settings": {
+        "timelineStyle": {
+          "label": "時間軸樣式",
+          "options": {
+            "dots": "節點",
+            "compact": "精簡索引",
+            "ruler": "刻度"
+          }
+        }
+      }
     }
   }
 }
