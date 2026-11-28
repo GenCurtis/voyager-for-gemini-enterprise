@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+  "plugins": ["import", "typescript", "unicorn", "oxc", "react", "jsx-a11y"],
   "jsPlugins": [{ "name": "voyager", "specifier": "./scripts/oxlint-plugin-voyager/index.mjs" }],
   "env": { "browser": true, "builtin": true },
   "settings": { "react": { "version": "19.1.0" } },
@@ -56,6 +56,49 @@
     "unicorn/no-new-array": "off"
   },
   "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": { "import/no-cycle": "error" }
+    },
+    {
+      // Vite's ?worker import supplies a default export through its loader.
+      "files": ["src/pages/sakuraRenderer/index.ts"],
+      "rules": { "import/default": "off" }
+    },
+    {
+      "files": ["src/core/**"],
+      "excludeFiles": ["**/__tests__/**", "**/*.test.*", "**/*.spec.*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "(^|/|@)pages/(background|library|options|panel|popup|welcome)(/|$)",
+                "message": "Core is shared across extension contexts. Move the shared contract out of the entry context."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/pages/background/**"],
+      "excludeFiles": ["**/__tests__/**", "**/*.test.*", "**/*.spec.*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "(^|/|@)pages/(library|options|panel|popup|welcome)(/|$)|^(\\.\\./)+(library|options|panel|popup|welcome)(/|$)",
+                "message": "The background runs without an extension page. Put shared code or message contracts in core or features."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**"],
       "rules": {

@@ -4,6 +4,14 @@ Oxlint 1.80 loads `index.mjs` through `.oxlintrc.json`'s `jsPlugins`. Both CI an
 `verify:pr` already run `bun run lint:check`, so the baseline is enforced there
 without a second lint command or disable comments.
 
+The root configuration also enables source import cycle detection and guards
+imports across extension contexts. Production core modules keep extension page
+entry contexts out of their dependency graph, and background modules use shared
+contracts from core or features instead of depending on interactive pages. The
+context restrictions leave cross-context integration tests free to exercise
+their real entry points. The architecture lint test runs the actual config on
+fixtures with alias imports, relative imports, and cycles.
+
 `baselinedRule` accepts `targetsFile` in its fourth-argument options. Its default,
 `isTestFile`, preserves the three test rules' scope: `**/*.test.ts`,
 `**/*.test.tsx`, and `**/__tests__/**`. The production rule selects
