@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveGemHref } from '../catalog';
+import { resolveGemHref } from '../gemRoutes';
 
 /**
  * resolveGemHref pins a cached gem link to the account of the window that

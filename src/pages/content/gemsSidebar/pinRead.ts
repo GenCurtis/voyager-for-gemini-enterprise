@@ -3,7 +3,7 @@ import { GEMINI_GEMS_PROFILE_KEYS } from '@/core/gemini/selectors/gemsKeys';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
 
 import { watchRouteChanges } from '../utils/routeWatcher';
-import { currentAccountSegment } from './catalog';
+import { currentAccountSegment } from './gemRoutes';
 
 type State =
   | { status: 'reading' }
