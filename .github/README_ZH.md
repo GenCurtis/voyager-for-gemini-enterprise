@@ -4,7 +4,7 @@
 
 [English](../README.md) · [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases) · [贡献指南](CONTRIBUTING.md#贡献指南)
 
-> **Chromium 预览版。** 扩展包通过 GitHub Releases 分发。已在 Brave 上实测一个 Enterprise 部署。
+> **Chromium 预览版。** [下载 2.3.6 ZIP](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/download/enterprise-v2.3.6/voyager-enterprise-chromium-2.3.6-preview.zip) · [发布说明与安装步骤](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/tag/enterprise-v2.3.6)。已在 Brave 上实测一个 Enterprise 部署。
 
 ## 功能
 

@@ -4,7 +4,7 @@ A browser extension for the standalone Gemini Enterprise app. Save prompts, jump
 
 [简体中文](.github/README_ZH.md) · [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases) · [Contributing](.github/CONTRIBUTING.md)
 
-> **Chromium preview.** Release builds are distributed through GitHub Releases. Live compatibility has been verified on Brave with one Enterprise deployment.
+> **Chromium preview.** [Download the 2.3.6 ZIP](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/download/enterprise-v2.3.6/voyager-enterprise-chromium-2.3.6-preview.zip) · [Release notes and installation](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/tag/enterprise-v2.3.6). Verified on Brave with one Enterprise deployment.
 
 ## What you get
 
