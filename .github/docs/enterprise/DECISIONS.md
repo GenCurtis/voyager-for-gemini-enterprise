@@ -36,6 +36,14 @@ MAIN bridge 被动观察宿主自身的请求。捕获时记录路径，隔离�
 
 组织、账号和会话标识只用于本地实测。已核验的宿主范围是用户提供的独立 Gemini Enterprise 部署，其他部署保留独立的验证记录。
 
+## 006 · 从依赖边上消除源码循环
+
+CI 的 `lint:check` 在 `src/` 执行静态循环门禁。用原有所有权拆分 Gemini turn 操作、Gems 路由和 Drive endpoints。删除时间线多余重导出。依赖图仍保留动态回调和 Vite glob 的验证边界。
+
+## 007 · 选择状态、宿主绑定和导出快照分属各自生命周期
+
+选择状态由原状态机持有。选择栏和整轮面板使用该状态渲染并发送原事件。宿主消息复用、Shadow Root 样式和选框绑定归会话，结束时一并清理。DOM、Enterprise API 和 Grok API 创建同一种目录快照，保留各来源的读取、完整性和差错处理。
+
 ## 待决策
 
 Enterprise 和消费者 Gemini、AI Studio 的生产打包范围，是否给 Enterprise 单独的 Drive OAuth 客户端，哪些宿主能力要正式移植，均需要产品决策。先对照各入口和运行证据，记录影响范围。[任务池](BACKLOG.md)

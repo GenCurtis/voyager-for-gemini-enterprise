@@ -42,18 +42,18 @@ flowchart TD
 
 ## 状态所有权
 
-| 状态                           | 所有者与作用域                                                            | 排查重点                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 插件开关和参数                 | `pluginState.ts` 的 `gvPluginsState`，旧原生开关由绑定表读取 sync storage | 显式选择覆盖默认值。Popup、Options、页内 Panel 和宿主运行时使用同一有效值。            |
-| 远程站点目录及定位符           | background 拉取、`gvPluginHostCatalog:<host>` 缓存、页面冻结视图          | 缓存按 host 隔离。`siteIdentity.ts` 钉住打包的身份与操作契约。                         |
-| 提示词与浮窗设置               | 提示词库服务和扩展存储，显示设置读 sync/local，composer 属于宿主页        | 区分提示词内容、浮窗位置、点击默认值以及当前 editor 焦点。                             |
-| 选择与临时 DOM                 | `exportSelectionSession.ts`、`PluginScope`、页面生命周期                  | 当前读、当前会话、当前页的资源需要在相应边界取消。宿主虚拟列表会回收 DOM。             |
-| 会话观察器                     | `public/enterprise-session-bridge.js` 的文档内缓存                        | 基线只有单个 session 槽位，身份依赖请求体和当前路径，异步响应与 SPA 路由重叠需要验证。 |
-| 时间线星标、文件夹、草稿与历史 | 各域自己的 data stores，账号隔离由服务和站点契约共同维护                  | 任何读写调整逐条核对旧键、备份/还原、Drive 合并、账号切换和重挂载行为。                |
+| 状态                           | 所有者与作用域                                                                                                                     | 排查重点                                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 插件开关和参数                 | `pluginState.ts` 的 `gvPluginsState`，旧原生开关由绑定表读取 sync storage                                                          | 显式选择覆盖默认值。Popup、Options、页内 Panel 和宿主运行时使用同一有效值。             |
+| 远程站点目录及定位符           | background 拉取、`gvPluginHostCatalog:<host>` 缓存、页面冻结视图                                                                   | 缓存按 host 隔离。`siteIdentity.ts` 钉住打包的身份与操作契约。                          |
+| 提示词与浮窗设置               | 提示词库服务和扩展存储，显示设置读 sync/local，composer 属于宿主页                                                                 | 区分提示词内容、浮窗位置、点击默认值以及当前 editor 焦点。                              |
+| 选择与临时 DOM                 | `exportSelectionMachine.ts` 拥有选中 ID，`exportSelectionSession.ts` 绑定消息节点，`exportSelectionControls.ts` 拥有选择栏和整轮窗 | 当前读、当前会话、当前页的资源各自在对应边界取消。宿主虚拟列表回收 DOM 时重新绑定消息。 |
+| 会话观察器                     | `public/enterprise-session-bridge.js` 与隔离世界的 `enterpriseSessionReader.ts`                                                    | 被动观察宿主响应。跨世界读校验请求路径和会话身份，切换账号或会话后的异步结果失效。      |
+| 时间线星标、文件夹、草稿与历史 | 各域自己的 data stores，账号隔离由服务和站点契约共同维护                                                                           | 任何读写调整逐条核对旧键、备份/还原、Drive 合并、账号切换和重挂载行为。                 |
 
 ## 静态依赖基线
 
-TypeScript AST 基线解析了 `src/` 中 1,907 个生产 TS/TSX 模块。静态值导入和重导出共 5,947 条去重边，显式类型边 2,051 条。目录批次完成后，本地 `output/import-edges.json` 记录了 1,908 个模块的逐条依赖，`output/import-graph.json` 汇总了 5,958 条静态边、2,054 条类型边和 4 组运行时循环。扫描排除了测试、类型声明、资产以及 Vite glob 展开，动态边只计能解析的字面量导入。
+TypeScript AST 基线解析了 `src/` 中 1,907 个生产 TS/TSX 模块、5,947 条静态值导入和重导出边、2,051 条显式类型边。最新一次扫描得到 1,912 个生产模块、5,966 条静态值边、2,062 条显式类型边，静态运行时循环为 0。本工作树的 `output/import-edges.json` 保存了逐文件依赖。扫描排除了测试、类型声明、资源和 Vite glob 展开，动态边只计可解析的字面量导入。
 
 | 依赖方向                           | 静态边数 | 排查意义                                            |
 | ---------------------------------- | -------: | --------------------------------------------------- |
@@ -63,15 +63,15 @@ TypeScript AST 基线解析了 `src/` 中 1,907 个生产 TS/TSX 模块。静态
 | `pages/popup → features/plugins`   |      110 | 目录展示和状态编辑。                                |
 | `pages/panel → pages/popup`        |       29 | UI 复用跨页面目录，需按组件的实际职责判断迁移价值。 |
 
-基线扫描定位了五个静态运行时强连通分量。Composer 批次消除其中一组，`import/no-cycle` 覆盖选择器和 composer 目录。依赖图按值导入判定，延迟调用仍需逐条追踪。
+基线的五个静态强连通分量均已拆除。`lint:check` 的 `import/no-cycle` 覆盖整个 `src/`，CI 运行该门禁。运行时回调和 Vite glob 所产生的依赖仍按真实入口追踪。
 
-| 分量                                | 文件或入口                                                                                                                                  | 下一步                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Composer 与选择器（6）              | `selectors/index.ts`、`semanticSnapshot.ts`、`composerSemantics.ts`、`siteComposerOperation.ts`、`chatgptRootProof.ts`、`siteInputReads.ts` | 直接依赖选择器读接口，检查 barrel 是否引入回路。 |
-| Gemini 选择器与 turn ownership（4） | `gemini/content/reads.ts`、`gemini/selectors/{index,service}.ts`、`gemini/turnIntegrity.ts`                                                 | 查初始化路径、已冻结视图和独立 DOM proof。       |
-| Drive 文件（2）                     | `GoogleDriveFiles.ts`、`GoogleDriveHistoryFiles.ts`                                                                                         | 查共享命名与历史传输，按高复杂度规则验证。       |
-| 时间线教练提示（2）                 | `timelineStyleCoachmark.ts`、`timelineStyleCoachmarkDebug.ts`                                                                               | 查正式挂载与调试入口的调用方向。                 |
-| Gems Sidebar（2）                   | `gemsSidebar/catalog.ts`、`gemsSidebar/selectorQueries.ts`                                                                                  | 把账号相对的路由身份与 DOM 查询依赖分开。        |
+| 分量                                | 文件或入口                                                                                                                                  | 下一步                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Composer 与选择器（6）              | `selectors/index.ts`、`semanticSnapshot.ts`、`composerSemantics.ts`、`siteComposerOperation.ts`、`chatgptRootProof.ts`、`siteInputReads.ts` | Composer 直接依赖选择器读接口。                      |
+| Gemini 选择器与 turn ownership（4） | `gemini/content/reads.ts`、`gemini/selectors/{index,service}.ts`、`gemini/turnIntegrity.ts`                                                 | Turn 操作由 turn integrity 拥有，保留原公开导出。    |
+| Drive 文件（2）                     | `GoogleDriveFiles.ts`、`GoogleDriveHistoryFiles.ts`                                                                                         | 文件、历史、备份目录适配器依赖同一纯 endpoint 定义。 |
+| 时间线教练提示（2）                 | `timelineStyleCoachmark.ts`、`timelineStyleCoachmarkDebug.ts`                                                                               | 调试入口直接由 debug 模块导出。                      |
+| Gems Sidebar（2）                   | `gemsSidebar/catalog.ts`、`gemsSidebar/selectorQueries.ts`                                                                                  | 账号相对路由规则由独立模块拥有。                     |
 
 ## 重复和规范偏离
 
@@ -79,8 +79,8 @@ TypeScript AST 基线解析了 `src/` 中 1,907 个生产 TS/TSX 模块。静态
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Enterprise host 配置分散    | `site.json`、各插件、Chrome MAIN、共享 manifest、Shadow DOM 各有 host 字样，dev manifest 缺内容脚本和 host grant | 优先校验构建入口和 manifest 契约。安装时权限属于浏览器打包策略。                |
 | Prompt 默认与启动分散       | 启动读取默认插入，Popup 及备份的同名设置另有默认。原生、custom coverage 和 catalog plugin 分支各有入口           | 跟踪真实 mount、设置读取和重挂载，再集中默认值与站点适用范围。                  |
-| 转轮身份重复计算            | Enterprise DOM 和 API 读路径各自拼接角色和 `data-turn-id`，选择面板也识别该格式                                  | 固定现有标识格式作为契约，迁移所有生产读/写调用方。                             |
-| 选择会话组件职责过多        | state machine、每条消息的宿主标记、整轮选择面板和全局按键落在同一文件                                            | 按 UI 呈现和会话所有权拆分，保留单一选择状态。                                  |
+| 导出快照构造重复            | Enterprise API、Grok API 和 DOM window 分开组合内容、弱宿主引用和指纹                                            | 三个读取器统一创建快照。Enterprise 两条读路径共用按角色生成 ID 的函数。         |
+| 选择会话组件职责过多        | 每条消息的宿主标记、选择栏和整轮窗落在同一文件                                                                   | 选择控件拥有其 DOM 和 Escape，宿主绑定归会话。选中状态继续由状态机维护。        |
 | DOM 合成树有多条路径        | 页面原型补丁、导出合成克隆、选择 shadow 样式均读取开放根                                                         | 区分 DOM 查询、事件/观察与序列化。用生产入口 fixture 逐个替换已证实的重叠行为。 |
 | 架构检查的 Windows 路径偏离 | Bun glob 和 Node path 在 Windows 返回反斜杠，规则表用仓库相对路径                                                | 在文件进入规则检查时统一路径，保持现有 owner/exception 规则语义。               |
 | 临时诊断仍有生产入口        | `enterpriseProbe.ts` 将调试状态和错误写到页面根元素的 `dataset`                                                  | 查消费者和场景，确认零业务依赖后删除注册和实现。                                |
