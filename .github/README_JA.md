@@ -1,3 +1,6 @@
+> [!NOTE]
+> このページは派生元の Voyager の資料です。このリポジトリの情報は [Voyager for Gemini Enterprise](../README.md) を参照してください。
+
 <div align="center">
   <img src="../docs/public/logo.png" alt="Voyager logo" width="120" height="120">
   <h3>AI 体験を、あなた好みに ✨</h3>

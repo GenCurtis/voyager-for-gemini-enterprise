@@ -58,6 +58,14 @@
 
 截至 `ec0983dff` 的全量复验在 324.63 秒结束，19,209 项通过、25 项失败、1 项跳过，Panel API 夹具全部通过。剩余失败集中在消费版 Gemini 5 项黄金快照、国际化资源、打包和发布夹具、插件默认值及权限契约、后台桥接超时和时间线星标。两个国际化资源断言已在治理分支与原版单独重跑，均为 9 项通过、2 项同样失败。其余按对照证据和待排查范围跟踪。完整日志位于 `output/enterprise-full-suite-final.log`。
 
+## 2026-11-27 · 自建仓库入口与发布准备
+
+- `94c806b9f` 将循环检查收回 Oxlint 主配置，给核心层和后台的跨上下文导入加门禁。真实配置夹具覆盖别名、相对路径、字面量动态导入、测试豁免和循环。
+- `259e0c12f` 在 CI 检查 Panel 的真实打包依赖图。在自建仓库的 Chromium 构建中，校验并保留供测试安装的预览制品。工作流通过 YAML 和作用域验证，GitHub 上传待分支推送后的 CI 验证。
+- 重写中英文 README、贡献指南、`FORK.md` 和 Release 模板。GitHub Releases 用于正式分发，Actions 制品用于预览。其他语言保留上游资料并指向当前项目。GitHub About 的简介已更新并刷新确认，与 `package.json` 一致。
+- `lint:check`、`typecheck`、`panel:check` 与 36 项定向测试通过。Chromium 生产构建通过，manifest、英文资源和 722 个文件通过制品检查。
+- `test:changed` 有 15,091 项通过和 12 项失败。8 个失败文件均在此前全量回归的失败清单中。Release 模板最后一批改动已通过定向复验。日志见 `output/repository-direction-test-changed.log`。
+
 ## 继续执行
 
 剩余实测包括 Prompt 原位插入和新装挂载、实际 PDF、账号切换与另一个会话。较大治理批次包括全局 Shadow DOM 补丁的逐个调用方迁移，以及跨目录 UI 复用边界。验证缺口、待产品决策和治理闭环条件在任务池中维护。[任务池](BACKLOG.md)

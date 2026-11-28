@@ -16,8 +16,8 @@ const docsToolingPaths = [
   'sponsorkit/**',
 ];
 const readmePathsInCi = ['README.md', '.github/README_*.md'];
-const readmePaths = [
-  'README.md',
+const enterpriseReadmes = ['README.md', '.github/README_ZH.md'];
+const upstreamReadmes = [
   '.github/README_AR.md',
   '.github/README_ES.md',
   '.github/README_FR.md',
@@ -25,7 +25,6 @@ const readmePaths = [
   '.github/README_KO.md',
   '.github/README_PT.md',
   '.github/README_RU.md',
-  '.github/README_ZH.md',
   '.github/README_ZH_TW.md',
 ];
 
@@ -44,12 +43,20 @@ describe('README badge publishing', () => {
     );
   });
 
-  it.each(readmePaths)('%s uses the hosted badge source', (readmePath) => {
+  it.each(upstreamReadmes)('%s retains the upstream badge source', (readmePath) => {
     const readme = readRepositoryFile(readmePath);
 
     for (const badgeName of badgeNames) {
       expect(readme).toContain(`${hostedBadgeBase}/github-${badgeName}.svg`);
     }
+  });
+
+  it.each(enterpriseReadmes)('%s points users to the Enterprise release channel', (readmePath) => {
+    const { repository } = JSON.parse(readRepositoryFile('package.json'));
+    const releases = repository.url.replace(/\.git$/, '/releases');
+    const readme = readRepositoryFile(readmePath);
+    expect(readme).toContain(`[GitHub Releases](${releases})`);
+    expect(readme).not.toContain(hostedBadgeBase);
   });
 
   it('fetches metrics from the current repository slug', () => {

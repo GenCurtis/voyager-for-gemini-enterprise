@@ -1,37 +1,20 @@
-## ✨ What's New
+## Changes
 
-<!-- Add main features here -->
+<!-- Summarize the changes that matter to Enterprise users. -->
 
----
+## Compatibility
 
-## 🐛 Bug Fixes
+<!-- Record the browser versions, Enterprise route pattern, and features verified with this package. -->
 
-<!-- Add bug fixes here -->
+## Install
 
----
+1. Download the browser-ready Chromium ZIP named in the release’s **Assets** section.
+2. Extract the archive to a stable directory.
+3. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, and choose **Load unpacked**.
+4. Select the directory containing `manifest.json`, then reload the Enterprise tab.
 
-## 📚 Documentation
+GitHub’s **Source code (zip/tar.gz)** archives are for building the extension from source. See the [project README](https://github.com/GenCurtis/voyager-for-gemini-enterprise#install) for source builds, compatibility, and development instructions.
 
-<!-- Add documentation updates here -->
+## Known limitations
 
----
-
-## 📥 Installation
-
-Download the latest version for your browser:
-
-- **Chrome / Edge / Chromium browsers**: `voyager-chrome-v{VERSION}.zip`
-- **Firefox**: `voyager-firefox-v{VERSION}.xpi`
-- **Safari**: `voyager-v{VERSION}.dmg`
-
-`appcast.xml` is Safari updater metadata for Sparkle, not an installer.
-
-> Do not download GitHub's auto-generated **Source code (zip/tar.gz)** archives for manual extension installs. Those are repository snapshots, not browser-ready extension packages.
-
-Edge users can keep using the Edge Add-ons build, which remains maintained for mobile and tablet needs. If Edge review is delayed, Chrome Web Store and GitHub manual packages remain available.
-
-See [README](https://github.com/voyager-crew/voyager#-installation) for installation instructions.
-
----
-
-**Full Changelog**: https://github.com/voyager-crew/voyager/compare/{PREV_VERSION}...{VERSION}
+<!-- List the validation gaps relevant to this release and link to the feature matrix. -->

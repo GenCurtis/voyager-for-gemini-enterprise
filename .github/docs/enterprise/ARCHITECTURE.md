@@ -65,6 +65,8 @@ TypeScript AST 基线解析了 `src/` 中 1,907 个生产 TS/TSX 模块、5,947 
 
 基线的五个静态强连通分量均已拆除。`lint:check` 的 `import/no-cycle` 覆盖整个 `src/`，CI 运行该门禁。运行时回调和 Vite glob 所产生的依赖仍按真实入口追踪。
 
+Oxlint 主配置还约束扩展上下文之间的直接生产依赖。核心层通过共享类型和服务保持独立，后台与 Popup、Panel、Options、Library 和 Welcome 通过消息契约交互。规则检查核心层引用这些入口、后台引用交互页面的路径别名、相对导入、重导出和字面量动态导入。集成测试可以直接调用多个入口。
+
 | 分量                                | 文件或入口                                                                                                                                  | 下一步                                               |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Composer 与选择器（6）              | `selectors/index.ts`、`semanticSnapshot.ts`、`composerSemantics.ts`、`siteComposerOperation.ts`、`chatgptRootProof.ts`、`siteInputReads.ts` | Composer 直接依赖选择器读接口。                      |
