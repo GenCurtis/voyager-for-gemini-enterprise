@@ -10,9 +10,7 @@
   "homepage": "https://github.com/voyager-crew/voyager",
   "engine": ">=1.11.0",
   "tier": "declarative",
-  "matches": [
-    "https://vertexaisearch.cloud.google.com/*"
-  ],
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
   "contributes": {
     "domOps": [
       {

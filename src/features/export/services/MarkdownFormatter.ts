@@ -242,9 +242,7 @@ export class MarkdownFormatter {
       .trim();
     const maxLength = 120;
     const truncated = singleLine.length > maxLength;
-    const heading = truncated
-      ? `${singleLine.slice(0, maxLength).trimEnd()}…`
-      : singleLine;
+    const heading = truncated ? `${singleLine.slice(0, maxLength).trimEnd()}…` : singleLine;
 
     return {
       hasMedia: extractedContent?.hasImages === true || /!\[[^\]]*\]\([^)]*\)/.test(extracted),

@@ -19,11 +19,11 @@ import { initI18n } from '@/utils/i18n';
 import { admitAIStudioFolders } from './aistudioFolderStartup';
 import { startAIStudioSidebarLayout } from './aistudioSidebarStartup';
 import { admitBatchDelete } from './batchDeleteStartup';
-import { claimContentScript } from './contentScriptHandoff';
+import { answerContentScriptPing, claimContentScript } from './contentScriptHandoff';
 import { startDevSettingsBridge } from './devSettingsBridge';
 import { flushDraftsBeforeUnload } from './draftSave/draftUnloadFlush';
-import { type NativeFeature, type StopNativeFeature, mountNativeFeature } from './featureLifecycle';
 import { installEnterpriseShadowDomSupport } from './enterpriseShadowDom';
+import { type NativeFeature, type StopNativeFeature, mountNativeFeature } from './featureLifecycle';
 import { startFolderSpacingAdjuster } from './folderSpacing/index';
 import { createGeminiBuiltinStartup } from './geminiBuiltinStartup';
 import { startGeminiPage } from './geminiPageStartup';
@@ -300,14 +300,7 @@ function handleVisibilityChange(): void {
     );
     admitVisualEffectsForPage(officialAdmission, isPluginSubframe);
 
-    // Answer the background's ping so injectPluginScriptIntoOpenTabs can tell
-    // a live content script from a missing/orphaned one and skip re-injecting
-    // CSS/JS into tabs that already run us.
-    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if ((message as { type?: string } | null)?.type === 'gv.content.ping') {
-        sendResponse({ ok: true });
-      }
-    });
+    answerContentScriptPing();
 
     // Saved Library and cloud sync need the same account identity as highlights.
     // This bridge must exist even when optional Folder Manager code never starts.
