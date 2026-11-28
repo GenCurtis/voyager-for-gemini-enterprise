@@ -1,11 +1,10 @@
 /**
- * What the plugin system may do on the sites Voyager ships with: Gemini and
- * AI Studio. Each question has its own answer here, and the callers ask the
+ * What the plugin system may do on Voyager's native sites, Gemini and AI
+ * Studio. Each question has its own answer here, and the callers ask the
  * one they mean:
  *
- *   - static injection: the main content script is declared for these hosts in
- *     `manifest.json`, with matching `host_permissions`, so they never need a
- *     dynamic registration or an optional host grant;
+ *   - native surface ownership: these hosts keep the existing native policy
+ *     independently of the main script matches in each distribution's manifest;
  *   - native start points: consumer Gemini and AI Studio only. Business gets
  *     the Enterprise panel, not the native feature initialization chain;
  *   - remote catalog: all supported pages may read locator profiles through
@@ -48,7 +47,7 @@ export interface PackagedHostPolicy {
   readonly hosts: readonly string[];
 }
 
-/** Keep in step with `manifest.json`'s first `content_scripts` entry and `host_permissions`. */
+/** Hosts that use the native Gemini policy. */
 export const GEMINI_MATCHES: readonly string[] = [
   ...SHARED_TIMELINE_MATCHES,
   'https://business.gemini.google/*',
@@ -84,7 +83,7 @@ export const PACKAGED_HOST_POLICIES: readonly PackagedHostPolicy[] = [
   },
 ];
 
-/** Every statically injected match pattern, in packaged policy order. */
+/** Every native policy match pattern, in packaged policy order. */
 export const PACKAGED_MATCHES: readonly string[] = PACKAGED_HOST_POLICIES.flatMap(
   (policy) => policy.matches,
 );
@@ -138,7 +137,7 @@ export function packagedSitesForPatterns(patterns: readonly string[]): readonly 
   ).map((policy) => policy.siteId);
 }
 
-/** True for gemini.google.com, business.gemini.google, aistudio.google.com/.cn. */
+/** Legacy predicate for native surfaces, distinct from distribution static matches. */
 export function isStaticallyInjectedHost(host: string): boolean {
   return policyForHost(host) !== undefined;
 }

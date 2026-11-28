@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../../../../manifest.json';
+import enterpriseSite from '../catalog/sites/gemini-enterprise/site.json';
+import { STATIC_CONTENT_MATCHES } from '../runtime/staticContentMatches';
 import type { PluginManifest } from '../types';
 import { listPrimitiveNames } from '../verbs/registry';
 import { aistudioAdapter } from './adapters/aistudio';
@@ -8,7 +10,6 @@ import { chatgptAdapter } from './adapters/chatgpt';
 import { geminiAdapter } from './adapters/gemini';
 import { OFFICIAL_PLUGIN_IDS } from './featureOwners';
 import {
-  PACKAGED_HOST_POLICIES,
   allowedPrimitivesForSite,
   allowsNativeHandler,
   allowsPluginTheme,
@@ -43,13 +44,9 @@ const nativeOp = (handler: string) => ({ op: 'native' as const, handler, params:
 const hideOp = { op: 'hide' as const, target: { kind: 'css' as const, selector: '.x' } };
 
 describe('packaged host policy', () => {
-  it('covers exactly the hosts the manifest injects the main content script into and grants', () => {
-    const contentScript = manifest.content_scripts.find((script) =>
-      script.js.includes('src/pages/content/index.tsx'),
-    );
-    const policyMatches = PACKAGED_HOST_POLICIES.flatMap((policy) => policy.matches);
-    expect([...(contentScript?.matches ?? [])].sort()).toEqual([...policyMatches].sort());
-    for (const pattern of policyMatches) {
+  it('statically registers the Enterprise plugin host and grants its required origins', () => {
+    expect(STATIC_CONTENT_MATCHES).toEqual(enterpriseSite.matches);
+    for (const pattern of STATIC_CONTENT_MATCHES) {
       expect(manifest.host_permissions).toContain(pattern);
     }
   });
