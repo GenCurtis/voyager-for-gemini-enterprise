@@ -13,7 +13,11 @@ import type { SiteAdapter } from '@/features/plugins/types';
 import { renderPromptMarkdown } from '@/pages/content/prompt/promptMarkdownLoader';
 
 import { throwIfExportCancelled } from '../exportCancellation';
-import { type CatalogSnapshot, snapshotFingerprint } from './catalogReaderMerge';
+import {
+  type CatalogSnapshot,
+  catalogMessageIdentity,
+  createCatalogSnapshot,
+} from './catalogSnapshot';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 
 interface ApiPair {
@@ -169,17 +173,8 @@ function snapshotFor(
   content: ExtractedContent,
   host: HTMLElement,
 ): CatalogSnapshot {
-  const nativeId = `${messageKey}:${turnId}:${role}`;
-  return {
-    id: nativeId,
-    ...(nativeId ? { nativeId } : {}),
-    role,
-    content,
-    text: content.text,
-    element: host,
-    host: new WeakRef(host),
-    fingerprint: snapshotFingerprint(role, content),
-  };
+  const nativeId = catalogMessageIdentity(messageKey, turnId, role);
+  return createCatalogSnapshot({ id: nativeId, nativeId, role, content, element: host });
 }
 
 function hostTurnMap(): Map<string, HTMLElement> {

@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  type CatalogMountedSnapshot,
-  createCatalogSnapshotAccumulator,
-} from './catalogReaderMerge';
+import { createCatalogSnapshotAccumulator } from './catalogReaderMerge';
+import type { CatalogSnapshot } from './catalogSnapshot';
 
 function message(
   text: string,
   key = text,
   host = document.createElement('article'),
-): CatalogMountedSnapshot {
+): CatalogSnapshot {
   const element = document.createElement('article');
   element.textContent = text;
   return {

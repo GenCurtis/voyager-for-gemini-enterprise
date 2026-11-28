@@ -14,10 +14,10 @@ import {
 import { exportSiteSnapshot } from '../adapter/exportSiteSnapshot';
 import type { ExportPlatformAdapter } from '../adapter/platformAdapters';
 import {
-  type CatalogMountedSnapshot,
   type CatalogSnapshot,
-  snapshotFingerprint,
-} from './catalogReaderMerge';
+  catalogMessageIdentity,
+  createCatalogSnapshot,
+} from './catalogSnapshot';
 
 /** Block containers whose boundary must survive a textContent read of user turns. */
 const USER_BLOCK_TAGS = new Set([
@@ -231,7 +231,7 @@ export function mountedSnapshots(
   site: SiteAdapter,
   root: ParentNode,
   extractor: ContentExtractor,
-): CatalogMountedSnapshot[] {
+): CatalogSnapshot[] {
   const user = site.selectors.userTurn;
   const assistant = site.selectors.assistantTurn;
   if (!user || !assistant) return [];
@@ -285,11 +285,13 @@ export function mountedSnapshots(
         ? hostElement.closest(`[${messageKey}]`)?.getAttribute(messageKey)
         : undefined;
       const messageIdentity =
-        messageValue === undefined
-          ? undefined
-          : site.export?.messageKeyIncludesRole
-            ? `${messageKey}:${messageValue}:${role}`
-            : `${messageKey}:${messageValue}`;
+        messageKey && messageValue != null
+          ? catalogMessageIdentity(
+              messageKey,
+              messageValue,
+              site.export?.messageKeyIncludesRole ? role : undefined,
+            )
+          : undefined;
       const nativeKey =
         site.export?.read === 'mounted'
           ? site.turnKeyAttributes
@@ -303,19 +305,9 @@ export function mountedSnapshots(
               .find((value) => value !== undefined)
           : undefined;
       const nativeId = messageIdentity ?? (nativeKey ? `${role}:${nativeKey}` : undefined);
-      const fingerprint = snapshotFingerprint(role, content);
       const id = nativeId && !ids.has(nativeId) ? nativeId : `catalog-mounted-${index}`;
       ids.add(id);
-      return {
-        id,
-        ...(nativeId ? { nativeId } : {}),
-        role,
-        content,
-        text: content.text,
-        fingerprint,
-        element,
-        host: new WeakRef(hostElement),
-      } satisfies CatalogMountedSnapshot;
+      return createCatalogSnapshot({ id, nativeId, role, content, element, host: hostElement });
     });
 }
 

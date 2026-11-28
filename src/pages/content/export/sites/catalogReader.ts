@@ -6,14 +6,10 @@ import type { ExportPlatformAdapter } from '../adapter/platformAdapters';
 import type { ExportSelectionOptions } from '../adapter/type';
 import { throwIfExportCancelled } from '../exportCancellation';
 import { mountedSnapshots } from './catalogMountedSnapshots';
-import {
-  type CatalogMountedSnapshot,
-  type CatalogSnapshot,
-  createCatalogSnapshotAccumulator,
-} from './catalogReaderMerge';
+import { createCatalogSnapshotAccumulator } from './catalogReaderMerge';
+import type { CatalogSnapshot } from './catalogSnapshot';
 import { readEnterpriseSessionSnapshots } from './enterpriseSessionReader';
 
-export type { CatalogSnapshot } from './catalogReaderMerge';
 export type CatalogCompleteness = 'complete' | 'partial' | 'unknown';
 export type CatalogReadReason = 'generating' | 'route' | 'timeout' | 'identity' | 'top';
 
@@ -124,7 +120,7 @@ export async function readCatalogConversation(
   let crawling = false;
   let topConfirmed = false;
   let bottomConfirmed = false;
-  let latest: CatalogMountedSnapshot[] = [];
+  let latest: CatalogSnapshot[] = [];
   const detectInterruption = (): CatalogReadReason | undefined => {
     throwIfExportCancelled(options.signal);
     if (blocked) return blocked;
