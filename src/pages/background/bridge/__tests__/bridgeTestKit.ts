@@ -5,7 +5,7 @@ import type { TabsApi } from '../bridgeTabs';
 import type { StorageAreaLike } from '../bridgeTaskStore';
 
 /** Yields to the macrotask queue, so interleaved async storage calls really interleave. */
-export const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 export interface TestArea extends StorageAreaLike {
   readonly values: Record<string, unknown>;
@@ -18,13 +18,13 @@ export interface TestArea extends StorageAreaLike {
 }
 
 /** A storage area whose reads and writes yield like the real async API. */
-export function testArea(initial: Record<string, unknown> = {}): TestArea {
+export function testArea(initial: Record<string, unknown> = {}, yieldStorage = tick): TestArea {
   const values: Record<string, unknown> = structuredClone(initial);
   const area: TestArea = {
     values,
     async get(keys) {
       if (area.gate) await area.gate;
-      await tick();
+      await yieldStorage();
       if (area.failNextGet) {
         area.failNextGet = false;
         throw new Error('read failed');
@@ -35,7 +35,7 @@ export function testArea(initial: Record<string, unknown> = {}): TestArea {
       );
     },
     async set(items) {
-      await tick();
+      await yieldStorage();
       if (area.failNextSet) {
         area.failNextSet = false;
         throw new Error('write failed');
@@ -44,7 +44,7 @@ export function testArea(initial: Record<string, unknown> = {}): TestArea {
       await area.onWrite?.(Object.keys(items));
     },
     async remove(keys) {
-      await tick();
+      await yieldStorage();
       for (const key of typeof keys === 'string' ? [keys] : keys) delete values[key];
     },
   };

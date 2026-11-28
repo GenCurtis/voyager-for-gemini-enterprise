@@ -35,9 +35,8 @@ export default defineConfig({
       { extends: true, test: { name: 'vm', exclude: FORKS_ONLY } },
       { extends: true, test: { name: 'forks', include: FORKS_ONLY, pool: 'forks' } },
     ],
-    // Agent and local worktrees are full checkouts inside the repo; their
-    // copies of the suite belong to their own runs.
-    exclude: [...configDefaults.exclude, '.claude/worktrees/**', '.worktrees/**'],
+    // Nested worktrees run their own suites. Local diagnostic fixtures can also contain tests.
+    exclude: [...configDefaults.exclude, '.claude/worktrees/**', '.worktrees/**', 'output/**'],
     // Vitest stubs CSS imports to '' unless the file is listed here, which
     // also swallows `?raw` imports. The bundled plugin catalog is plain CSS
     // read as text, so let Vite serve it for real; app CSS stays stubbed.

@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import englishMessages from '@locales/en/messages.json';
 
+import englishShell from '@/pages/content/panelShell/messages/en.json';
+import russianShell from '@/pages/content/panelShell/messages/ru.json';
+import englishPanel from '@/pages/panel/messages/en.json';
+import russianPanel from '@/pages/panel/messages/ru.json';
 import { APP_LANGUAGES } from '@/utils/language';
 import { getLoadedTranslations, isTranslationKey, loadTranslations } from '@/utils/translations';
 
@@ -40,6 +44,22 @@ describe('translations', () => {
   it('recognizes valid keys via isTranslationKey', () => {
     expect(isTranslationKey('extName')).toBe(true);
     expect(isTranslationKey('__not_a_real_key__')).toBe(false);
+  });
+
+  it('serves both Panel owners’ strings through the eager and lazy locale tables', async () => {
+    const english = getLoadedTranslations('en');
+    const russian = await loadTranslations('ru');
+    for (const [strings, fragment] of [
+      [english, englishShell],
+      [english, englishPanel],
+      [russian, russianShell],
+      [russian, russianPanel],
+    ] as const) {
+      for (const [key, { message }] of Object.entries(fragment)) {
+        expect(isTranslationKey(key)).toBe(true);
+        expect((strings as Record<string, string>)[key]).toBe(message);
+      }
+    }
   });
 
   it("serves each primitive's own strings in every language", async () => {
