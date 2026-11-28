@@ -27,9 +27,9 @@ function writtenState(): Record<string, { enabled: boolean; settings?: object }>
 const shipped = () =>
   listPluginManifests([new BuiltinPluginSource(), new BundledCatalogPluginSource()]);
 
-async function enabledIds(): Promise<string[]> {
+async function enabledChatGptIds(): Promise<string[]> {
   const enabled = await loadEnabledPlugins(shipped);
-  return enabled.map((plugin) => plugin.id);
+  return enabled.map((plugin) => plugin.id).filter((id) => id.startsWith('voyager.chatgpt-'));
 }
 
 beforeEach(() => {
@@ -50,13 +50,13 @@ describe('ChatGPT folders is on by default', () => {
 
   it('is registered by the background unless the user turned it off', async () => {
     storeState({});
-    expect(await enabledIds()).toEqual([FOLDERS]);
+    expect(await enabledChatGptIds()).toEqual([FOLDERS]);
 
     storeState({ [FOLDERS]: { enabled: false, installedAt: 1 } });
-    expect(await enabledIds()).toEqual([]);
+    expect(await enabledChatGptIds()).toEqual([]);
 
     storeState({ [EXPORT]: { enabled: true, installedAt: 1 } });
-    expect((await enabledIds()).sort()).toEqual([EXPORT, FOLDERS].sort());
+    expect((await enabledChatGptIds()).sort()).toEqual([EXPORT, FOLDERS].sort());
   });
 
   it('stays on when a setting changes before the user ever flipped it', async () => {

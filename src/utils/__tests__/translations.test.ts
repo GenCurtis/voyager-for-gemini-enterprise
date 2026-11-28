@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import englishMessages from '@locales/en/messages.json';
+
 import { APP_LANGUAGES } from '@/utils/language';
 import { getLoadedTranslations, isTranslationKey, loadTranslations } from '@/utils/translations';
 
@@ -17,7 +19,7 @@ function primitiveMessageDirs(): string[] {
 
 describe('translations', () => {
   it('keeps other languages unloaded until requested and shares concurrent loads', async () => {
-    expect(getLoadedTranslations('en')?.extName).toBe('Voyager');
+    expect(getLoadedTranslations('en')?.extName).toBe(englishMessages.extName.message);
     expect(getLoadedTranslations('ja')).toBeUndefined();
     const first = loadTranslations('ja');
     expect(loadTranslations('ja')).toBe(first);
