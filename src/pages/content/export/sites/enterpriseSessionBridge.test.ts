@@ -92,3 +92,37 @@ it('keeps a captured response on its account path and ignores requests from othe
     origin,
   );
 });
+
+it('publishes only attribution from the matching turn, without query or response content', async () => {
+  const session = {
+    name: 'sessions/fixture',
+    turns: [
+      { turnId: 'question', query: { text: 'private question' } },
+      {
+        turnId: 'answer',
+        queryConfig: { 'google.discoveryengine.googleapis.com.Assistant.model_id': 'test-model' },
+        detailedAssistAnswer: {
+          replies: [
+            { createTime: '2026-01-01T00:00:00Z' },
+            { createTime: '2026-01-01T00:00:03.800Z', groundedContent: { text: 'private answer' } },
+          ],
+        },
+      },
+    ],
+  };
+  const { page } = installBridge(async () => ({
+    clone: () => ({ json: async () => ({ session }) }),
+  }));
+  await page.fetch('/widgetGetSession', {});
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenCalledExactlyOnceWith(
+      {
+        channel,
+        type: 'turnInfo',
+        pathname: route,
+        turns: [{ id: 'answer', model: 'test-model', spanMs: 3800 }],
+      },
+      origin,
+    ),
+  );
+});

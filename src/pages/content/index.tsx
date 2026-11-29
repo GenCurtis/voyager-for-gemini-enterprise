@@ -307,6 +307,7 @@ function handleVisibilityChange(): void {
     if (!isPluginSubframe) void mountForPage(NATIVE_FEATURES.accountContextBridge);
 
     if (!isPluginSubframe) void mountForPage(NATIVE_FEATURES.chatGptJump);
+    if (!isPluginSubframe) void mountForPage(NATIVE_FEATURES.enterpriseTurnInfo);
 
     // Gemini and AI Studio send keys: one page coordinator that the native send
     // behavior and send plugins register on, so it exists before the host.

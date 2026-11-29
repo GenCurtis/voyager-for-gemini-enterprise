@@ -1,4 +1,7 @@
 {
+  "enterpriseTurnInfoHint": {
+    "message": "请求指定的模型 · 首个到末个回复片段的时间跨度"
+  },
   "extName": {
     "message": "Voyager for Gemini Enterprise",
     "description": "扩展程序名称"

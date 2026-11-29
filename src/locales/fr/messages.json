@@ -1,4 +1,7 @@
 {
+  "enterpriseTurnInfoHint": {
+    "message": "Modèle demandé · Temps entre le premier et le dernier segment de la réponse"
+  },
   "extName": {
     "message": "Voyager for Gemini Enterprise",
     "description": "Extension name"

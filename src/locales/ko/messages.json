@@ -1,4 +1,7 @@
 {
+  "enterpriseTurnInfoHint": {
+    "message": "요청에 지정된 모델 · 첫 응답 구간과 마지막 응답 구간 사이의 시간"
+  },
   "extName": {
     "message": "Voyager for Gemini Enterprise",
     "description": "Extension name"

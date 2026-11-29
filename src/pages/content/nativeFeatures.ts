@@ -5,6 +5,7 @@ import { startChatGptJump } from './chatGptJump';
 import { startCreateMode } from './createMode/index';
 import { startDefaultModelStarCleanupPageService } from './defaultModel/starCleanupPageService';
 import { startEdgeFinalVersionNotice } from './edgeFinalVersionNotice';
+import { startEnterpriseTurnInfo } from './enterpriseTurnInfo';
 import type { NativeFeature } from './featureLifecycle';
 import { startForkLinkFinisher } from './fork/linkFinisher';
 import { startNativeHealth } from './nativeHealth/index';
@@ -22,6 +23,12 @@ import { startWatermarkImageHealth } from './watermarkRemover';
 
 /** Permanent page services and unmigrated native features; optional migrated features belong to PluginHost. */
 export const NATIVE_FEATURES = {
+  enterpriseTurnInfo: {
+    id: 'enterprise-turn-info',
+    position: CleanupPositions.CleanupEnterpriseTurnInfo,
+    start: startEnterpriseTurnInfo,
+    inertReason: 'Only the Enterprise host provides per-turn attribution.',
+  },
   accountContextBridge: {
     id: 'account-context-bridge',
     position: CleanupPositions.CleanupAccountContextBridge,

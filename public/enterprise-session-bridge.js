@@ -71,6 +71,37 @@
     state.session = json.session;
     state.sessionId = sessionIdFromBody(body);
     state.pathname = pathname;
+    publishTurnInfo();
+  }
+
+  // The action row only needs per-turn attribution; never broadcast the transcript.
+  function publishTurnInfo() {
+    var session = state.session;
+    if (!session || state.pathname !== window.location.pathname || !Array.isArray(session.turns))
+      return;
+    var id = state.pathname.split('/').pop();
+    if (
+      !id ||
+      typeof session.name !== 'string' ||
+      session.name.split('/').pop() !== id ||
+      (state.sessionId && state.sessionId.split('/').pop() !== id)
+    )
+      return;
+    var turns = [];
+    for (var turn of session.turns) {
+      if (!turn || typeof turn.turnId !== 'string' || !turn.detailedAssistAnswer) continue;
+      var model = turn.queryConfig?.['google.discoveryengine.googleapis.com.Assistant.model_id'];
+      var replies = turn.detailedAssistAnswer.replies;
+      var times = Array.isArray(replies)
+        ? replies.map((r) => Date.parse(r?.createTime)).filter(Number.isFinite)
+        : [];
+      var span = times.length > 1 ? times[times.length - 1] - times[0] : 0;
+      turns.push({ id: turn.turnId, model: typeof model === 'string' ? model : '', spanMs: span });
+    }
+    window.postMessage(
+      { channel: CHANNEL, type: 'turnInfo', pathname: state.pathname, turns: turns },
+      window.location.origin,
+    );
   }
 
   window.fetch = function (input, init) {
@@ -101,6 +132,10 @@
   window.addEventListener('message', function (event) {
     if (event.source !== window || event.origin !== window.location.origin) return;
     var data = event.data;
+    if (data?.channel === CHANNEL && data.type === 'getTurnInfo') {
+      publishTurnInfo();
+      return;
+    }
     if (
       !data ||
       data.channel !== CHANNEL ||
