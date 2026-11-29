@@ -13,6 +13,8 @@ import {
   type PanelSessionId,
   type PanelShellMessage,
 } from '@/features/panel/protocol';
+import { PLUGIN_SET_SETTING_MESSAGE } from '@/features/plugins/runtime/messages';
+import { handlePluginRuntimeMessage } from '@/pages/background/pluginRuntimeMessages';
 import { setCachedLanguage } from '@/utils/i18n';
 import type { AppLanguage } from '@/utils/language';
 import { loadTranslations } from '@/utils/translations';
@@ -40,6 +42,8 @@ export const CLAUDE: PanelContext = {
   pageUrl: 'https://claude.ai/new',
   siteId: 'claude',
 };
+
+let mountedPageUrl = GEMINI.pageUrl;
 
 export function sessionFor(context: PanelContext): PanelSession {
   return { sessionId: SESSION_ID, context, hostOrigin: new URL(context.pageUrl).origin };
@@ -170,6 +174,16 @@ beforeEach(() => {
   });
   extensionApi.runtime.getManifest.mockReturnValue({ version: '1.8.3' });
   extensionApi.runtime.sendMessage.mockImplementation(async (message: { type?: string }) => {
+    if (message?.type === PLUGIN_SET_SETTING_MESSAGE) {
+      return handlePluginRuntimeMessage(
+        message,
+        {
+          id: extensionApi.runtime.id,
+          tab: { url: mountedPageUrl } as chrome.tabs.Tab,
+        },
+        { syncContentScripts: vi.fn(), refreshCatalog: vi.fn() },
+      );
+    }
     if (message?.type === PANEL_MESSAGE.tabRequest) return { ok: true, response: undefined };
     if (message?.type === 'gv.openPopup' || message?.type === PANEL_MESSAGE.siteAccessFallback) {
       return { ok: true };
@@ -232,6 +246,7 @@ export async function mount(
   context: PanelContext = GEMINI,
   language: AppLanguage = 'en',
 ): Promise<void> {
+  mountedPageUrl = context.pageUrl;
   await setCachedLanguage(language);
   await act(async () => {
     root.render(
