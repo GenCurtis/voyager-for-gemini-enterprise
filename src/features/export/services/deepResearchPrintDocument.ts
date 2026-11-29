@@ -23,27 +23,28 @@ export function createReportPrintContainer(
   const bodyHtml = sanitizedHtml || formatPlainTextAsHtml(fallbackText || 'No content');
   const date = formatDate(content.exportedAt);
 
+  // prettier-ignore -- Print snapshots preserve the whitespace of the generated document.
   container.innerHTML = `
-    <div class="gv-dr-print-document">
-      <div class="gv-dr-print-cover-page">
-        <div class="gv-dr-print-cover-content">
-          <h1 class="gv-dr-print-cover-title">${escapeHTML(title)}</h1>
-          <div class="gv-dr-print-meta">
-            <p>${escapeHTML(date)}</p>
-            <p><a href="${escapeAttribute(content.url)}">${escapeHTML(content.url)}</a></p>
-            <p>Deep Research Report</p>
+      <div class="gv-dr-print-document">
+        <div class="gv-dr-print-cover-page">
+          <div class="gv-dr-print-cover-content">
+            <h1 class="gv-dr-print-cover-title">${escapeHTML(title)}</h1>
+            <div class="gv-dr-print-meta">
+              <p>${escapeHTML(date)}</p>
+              <p><a href="${escapeAttribute(content.url)}">${escapeHTML(content.url)}</a></p>
+              <p>Deep Research Report</p>
+            </div>
           </div>
         </div>
+        <div class="gv-dr-print-content">
+          <div class="gv-dr-print-report">${bodyHtml}</div>
+        </div>
+        <div class="gv-dr-print-footer">
+          <p>Exported from <a href="${exportRepositoryUrl}">Voyager</a></p>
+          <p>Generated on ${escapeHTML(date)}</p>
+        </div>
       </div>
-      <div class="gv-dr-print-content">
-        <div class="gv-dr-print-report">${bodyHtml}</div>
-      </div>
-      <div class="gv-dr-print-footer">
-        <p>Exported from <a href="${exportRepositoryUrl}">Voyager</a></p>
-        <p>Generated on ${escapeHTML(date)}</p>
-      </div>
-    </div>
-  `;
+    `;
 
   return container;
 }
