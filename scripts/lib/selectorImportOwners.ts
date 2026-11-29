@@ -62,6 +62,7 @@ const SHARED_LOADERS: Readonly<Record<string, Readonly<Record<string, string>>>>
 
 /** Site-specific modules outside a site-named directory. New modules need explicit ownership. */
 const SITE_MODULES: Readonly<Record<string, string>> = {
+  'src/features/timeline/enterprisePromptBody.ts': 'gemini-enterprise',
   'src/core/gemini/code/hosts.ts': 'gemini',
   'src/core/gemini/composer/draft.ts': 'gemini',
   'src/core/gemini/composer/send.ts': 'gemini',

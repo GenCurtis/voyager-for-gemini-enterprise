@@ -1,5 +1,6 @@
 import { getPageSelectorSiteId, getSiteSelectorView } from '@/core/selectors';
 
+import { enterprisePromptBody } from './enterprisePromptBody';
 import { timelineSiteData } from './siteTextData';
 import {
   isCompleteUserText,
@@ -85,7 +86,7 @@ export function userTurnText(element: HTMLElement, url?: string): string {
   const bundledMatch = element.matches(userContentSelector)
     ? element
     : Array.from(element.querySelectorAll(userContentSelector)).find(reachable);
-  const bundledContent = bundledMatch ?? element;
+  const bundledContent = enterprisePromptBody(element) ?? bundledMatch ?? element;
 
   const extract = (content: Element, excludeAttachments = false): string => {
     let text = '';

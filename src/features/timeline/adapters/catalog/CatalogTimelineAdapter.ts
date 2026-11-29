@@ -5,6 +5,7 @@ import type {
   TimelineTurnSource,
   TimelineTurnSnapshot,
 } from '../../TimelineAdapter';
+import { enterprisePromptBody } from '../../enterprisePromptBody';
 import type { TimelineMarker } from '../../types';
 import { createCatalogTimelineStoragePolicy } from './CatalogTimelineStorage';
 import { CatalogTurnOwnership } from './CatalogTurnOwnership';
@@ -185,10 +186,13 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
       ? mountedTurnsWithLaterReplies(container, selector, replySelector, renderedCheck())
       : Array.from(container.querySelectorAll<HTMLElement>(selector))
           .filter(renderedCheck())
-          .map((element) => ({
-            element,
-            summary: turnSummary(element),
-          }));
+          .map((element) => {
+            const identityText = turnSummary(element);
+            const body = enterprisePromptBody(element);
+            return body
+              ? { element, summary: turnSummary(body), identityText }
+              : { element, summary: identityText };
+          });
     for (const turn of mounted)
       if (!this.originalStamps.has(turn.element))
         this.originalStamps.set(turn.element, turn.element.getAttribute('data-gv-turn-id'));

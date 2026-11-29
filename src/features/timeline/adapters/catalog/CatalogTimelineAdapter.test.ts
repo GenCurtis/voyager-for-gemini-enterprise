@@ -5,6 +5,7 @@ import { type MemoryStorage, createMemoryStorage, settle } from '@/tests/memoryS
 import { TimelineHierarchyGeometry } from '../../TimelineHierarchyGeometry';
 import { TimelineState } from '../../TimelineState';
 import { routeCatalogOutlineWrites } from '../../__tests__/catalogOutlineBackground';
+import { userTurnText } from '../../userTurnText';
 import { CatalogTimelineAdapter } from './CatalogTimelineAdapter';
 import { CatalogTurnOwnership } from './CatalogTurnOwnership';
 import type { CatalogTimelineConfig } from './config';
@@ -57,6 +58,35 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+it('updates an Enterprise marker with the rendered prompt and keeps its pre-render star ID', () => {
+  const turn = document.createElement('div');
+  turn.className = 'question-wrapper';
+  turn.innerHTML = '<button>chevron_left</button><ucs-fast-markdown></ucs-fast-markdown>';
+  document.body.append(turn);
+  const ownership = new CatalogTurnOwnership({ routeId: () => location.href, starId: () => null });
+  const adapter = new CatalogTimelineAdapter(
+    {
+      siteId: 'gemini-enterprise',
+      siteLabel: 'Gemini Enterprise',
+      position: 'right',
+      turnSelector: '.question-wrapper',
+      pluginId: 'voyager.gemini-enterprise-timeline',
+      coachmarkId: 'test',
+    },
+    ownership,
+  );
+  const previous = adapter.turns.read([]).markers;
+  const renderer = turn.querySelector('ucs-fast-markdown')!.attachShadow({ mode: 'open' });
+  renderer.innerHTML =
+    '<div class="markdown-document"><p>First line</p><p>Next line</p></div><span>Other UI</span>';
+  const [marker] = adapter.turns.read(previous).markers;
+  expect(marker.id).toBe(previous[0].id);
+  expect(marker.summary).toContain('First line');
+  expect(marker.summary).not.toContain('chevron');
+  expect(userTurnText(turn)).toBe('First line\nNext line');
+  adapter.turns.stop();
+});
 
 for (const fixture of fixtures) {
   describe(`${fixture.siteId} shared timeline adapter`, () => {

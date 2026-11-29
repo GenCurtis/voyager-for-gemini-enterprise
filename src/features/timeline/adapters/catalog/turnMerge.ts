@@ -47,6 +47,8 @@ export interface Marker {
 }
 
 export interface MountedTurn {
+  /** Preserve existing star IDs when the displayed text lives in a separate shadow tree. */
+  readonly identityText?: string;
   readonly element: HTMLElement;
   readonly summary: string;
   readonly reply?: true;
@@ -63,7 +65,7 @@ export function buildTurnId(text: string): string {
 
 /** A reply hashes apart from prompts, so it never shifts a prompt's id or matches a prompt's star. */
 export function mountedHash(turn: MountedTurn): string {
-  return hashString(turn.reply ? `reply\n${turn.summary}` : turn.summary);
+  return hashString(turn.reply ? `reply\n${turn.summary}` : (turn.identityText ?? turn.summary));
 }
 
 /**
