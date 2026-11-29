@@ -185,6 +185,23 @@ describe('persistentExportToolbar', () => {
     expect(handle.root.style.getPropertyValue('--gv-persistent-export-right')).toBe('372px');
   });
 
+  it('leaves a gap beside the Enterprise native conversation menu', async () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1280);
+    const menu = document.createElement('md-icon-button');
+    menu.className = 'conversation-action-menu-btn';
+    document.body.append(menu);
+    mockRect(menu, { top: 17, bottom: 57, left: 1160, right: 1200, height: 40, width: 40 });
+    const handle = mountPersistentExportToolbar({
+      siteId: 'gemini-enterprise',
+      label: 'Export',
+      tooltip: 'Export',
+      onClick: vi.fn(),
+    });
+    await nextFrame();
+    expect(handle.root.style.getPropertyValue('--gv-persistent-export-right')).toBe('132px');
+    menu.remove();
+  });
+
   it('moves left to avoid ChatGPT header share actions', async () => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1280);
     const headerActions = document.createElement('div');

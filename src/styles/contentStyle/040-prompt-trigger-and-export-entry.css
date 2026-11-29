@@ -282,6 +282,17 @@
   white-space: nowrap;
 }
 
+/* The Enterprise app loads its typeface inside its shadow root. This button lives on body. */
+.gv-persistent-export-toolbar[data-gv-platform='gemini-enterprise'] {
+  top: 17px;
+  right: var(--gv-persistent-export-right, 110px);
+  font-family: var(--ucs-sans-font, 'Google Sans Flex', 'Google Sans', Roboto, sans-serif);
+}
+
+.gv-persistent-export-toolbar[data-gv-platform='gemini-enterprise'] .gv-persistent-export-btn {
+  height: 40px;
+}
+
 /* Claude's header buttons (Share, the activity panel) are 28px tall at top 8px. */
 .gv-persistent-export-toolbar[data-gv-platform='claude'] {
   top: 8px;

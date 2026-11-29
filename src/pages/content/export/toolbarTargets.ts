@@ -5,6 +5,7 @@ import aistudio from '@/features/plugins/catalog/sites/aistudio/selector-data/ex
 import chatgpt from '@/features/plugins/catalog/sites/chatgpt/selector-data/export-layout-packaged.json';
 import claude from '@/features/plugins/catalog/sites/claude/selector-data/export-layout-packaged.json';
 import deepseek from '@/features/plugins/catalog/sites/deepseek/selector-data/export-layout-packaged.json';
+import enterpriseSite from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import gemini from '@/features/plugins/catalog/sites/gemini/selector-data/export-layout-packaged.json';
 import kimi from '@/features/plugins/catalog/sites/kimi/selector-data/export-layout-packaged.json';
 import type { SiteAdapter } from '@/features/plugins/types';
@@ -12,6 +13,13 @@ import type { SiteAdapter } from '@/features/plugins/types';
 import generic from './generic-layout.json';
 
 export type ExportLayout = typeof gemini;
+
+// Enterprise ships its layout locally and has no remote locator contract.
+const enterpriseLayout: ExportLayout = {
+  ...generic,
+  controls: ['.conversation-action-menu-btn'],
+  broadControls: ['.buttons-for-conversation'],
+};
 
 const LAYOUTS: Readonly<Record<string, ExportLayout>> = {
   gemini,
@@ -26,6 +34,7 @@ const LAYOUTS: Readonly<Record<string, ExportLayout>> = {
 export function bundledExportLayoutData(root?: HTMLElement): ExportLayout {
   const siteId =
     root?.dataset.gvPlatform || getPageSelectorSiteId(root?.ownerDocument) || 'generic';
+  if (siteId === enterpriseSite.id) return enterpriseLayout;
   return Object.hasOwn(LAYOUTS, siteId) ? LAYOUTS[siteId] : generic;
 }
 
