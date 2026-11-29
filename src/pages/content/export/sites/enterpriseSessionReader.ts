@@ -18,6 +18,7 @@ import {
   catalogMessageIdentity,
   createCatalogSnapshot,
 } from './catalogSnapshot';
+import { hasMountedEnterpriseStatus } from './enterpriseResponseStatus';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 
 interface ApiPair {
@@ -199,6 +200,8 @@ export async function readEnterpriseSessionSnapshots(
   signal?: AbortSignal,
 ): Promise<CatalogSnapshot[] | null> {
   if (site.id !== enterpriseSite.id) return null;
+  // The host's final stopped/withdrawn presentation takes precedence over a session snapshot.
+  if (hasMountedEnterpriseStatus(site.id)) return null;
 
   const pathname = location.pathname;
   const currentId = site.conversationIdPattern
@@ -249,5 +252,5 @@ export async function readEnterpriseSessionSnapshots(
     }
   }
 
-  return snapshots.length > 0 ? snapshots : null;
+  return snapshots.length > 0 && !hasMountedEnterpriseStatus(site.id) ? snapshots : null;
 }

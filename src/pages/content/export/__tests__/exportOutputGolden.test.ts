@@ -221,7 +221,7 @@ describe('Gemini conversation export output', () => {
 
       ---
 
-      *Exported from [Voyager](https://github.com/voyager-crew/voyager)*<br2>
+      *Exported from [Voyager](https://github.com/GenCurtis/voyager-for-gemini-enterprise)*<br2>
       *Generated on <date>"
     `);
   });
@@ -275,7 +275,7 @@ describe('Gemini conversation export output', () => {
 
       ---
 
-      *Exported from [Voyager](https://github.com/voyager-crew/voyager)*<br2>
+      *Exported from [Voyager](https://github.com/GenCurtis/voyager-for-gemini-enterprise)*<br2>
       *Generated on <date>"
     `);
   });
@@ -415,7 +415,7 @@ describe('ChatGPT earlier-DOM conversation export output', () => {
 
       ---
 
-      *Exported from [Voyager](https://github.com/voyager-crew/voyager)*<br2>
+      *Exported from [Voyager](https://github.com/GenCurtis/voyager-for-gemini-enterprise)*<br2>
       *Generated on <date>"
     `);
   });

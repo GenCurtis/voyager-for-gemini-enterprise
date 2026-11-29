@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 
 import { buildCatalogExportAdapter } from '../adapter/platform/catalog';
+import { captureCatalogWindow } from './catalogMountedSnapshots';
 import { readCatalogConversation } from './catalogReader';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 import { readEnterpriseSessionSnapshots } from './enterpriseSessionReader';
@@ -63,4 +64,22 @@ it('stops a catalog export whose account changes while the request is pending', 
   });
   const result = await readCatalogConversation(site, buildCatalogExportAdapter(site), {});
   expect(result).toEqual({ snapshots: [], completeness: 'unknown', reason: 'route' });
+});
+
+it('exports the host stop indicator as a quotation and leaves authored status text alone', async () => {
+  const turn = document.createElement('ucs-summary');
+  document.body.append(turn);
+  try {
+    const root = turn.attachShadow({ mode: 'open' });
+    root.innerHTML =
+      '<div class="summary"><p>You stopped this response.</p><div class="cancelled-indicator"><span>You stopped this response.</span></div></div>';
+    await expect(readEnterpriseSessionSnapshots(site)).resolves.toBeNull();
+    const [answer] = captureCatalogWindow(site, buildCatalogExportAdapter(site));
+    expect(answer.content.text.trim()).toMatch(
+      /^You stopped this response\.\s+> You stopped this response\.$/,
+    );
+    expect(answer.content.html).toContain('<blockquote>');
+  } finally {
+    turn.remove();
+  }
 });

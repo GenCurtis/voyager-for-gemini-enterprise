@@ -1,4 +1,5 @@
 import type { ChatTurn, ConversationMetadata, ExportSpeakerLabels } from '../types/export';
+import { exportRepositoryUrl } from './exportAttribution';
 import { resolvePDFPrintTitle } from './pdfPrintTitles';
 
 export const PDF_PRINT_CONTAINER_ID = 'gv-pdf-print-container';
@@ -165,7 +166,7 @@ function formatContent(content: string): string {
 function renderFooter(metadata: ConversationMetadata): string {
   return `
       <div class="gv-print-footer">
-        <p>Exported from <a href="https://github.com/voyager-crew/voyager">Voyager</a> • ${metadata.count} conversation turns</p>
+        <p>Exported from <a href="${exportRepositoryUrl}">Voyager</a> • ${metadata.count} conversation turns</p>
         <p>Generated on ${formatDate(metadata.exportedAt)}</p>
       </div>
     `;

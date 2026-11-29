@@ -9,6 +9,7 @@ import {
   DEFAULT_EXPORT_SPEAKER_LABELS,
   type MarkdownFormatOptions,
 } from '../types/export';
+import { exportRepositoryUrl } from './exportAttribution';
 import { separateMarkdownLists } from './markdownListSpacing';
 
 /**
@@ -275,7 +276,7 @@ export class MarkdownFormatter {
    */
   private static formatFooter(metadata: ConversationMetadata): string {
     return [
-      `*Exported from [Voyager](https://github.com/voyager-crew/voyager)*`,
+      `*Exported from [Voyager](${exportRepositoryUrl})*`,
       `*Generated on ${this.formatDate(metadata.exportedAt)}*`,
     ].join('  \n'); // Two spaces for line break
   }

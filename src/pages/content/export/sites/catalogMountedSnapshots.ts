@@ -4,6 +4,7 @@ import {
   createContentExtractor,
 } from '@/features/export/services/DOMContentExtractor';
 import { stripExportArtifacts } from '@/features/export/services/exportDomPolicy';
+import enterpriseSite from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import type { SiteAdapter } from '@/features/plugins/types';
 import {
   DIAGRAM_OWNER_ATTR,
@@ -18,6 +19,7 @@ import {
   catalogMessageIdentity,
   createCatalogSnapshot,
 } from './catalogSnapshot';
+import { formatEnterpriseStopIndicator } from './enterpriseResponseStatus';
 
 /** Block containers whose boundary must survive a textContent read of user turns. */
 const USER_BLOCK_TAGS = new Set([
@@ -249,6 +251,8 @@ export function mountedSnapshots(
         hostElement,
         role === 'user' && site.export?.userBlockBreaks === true,
       );
+      if (site.id === enterpriseSite.id && role === 'assistant')
+        formatEnterpriseStopIndicator(element);
       rewriteEnterpriseCitationChips(element);
       const liveBlocks = Array.from(hostElement.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
       const clonedBlocks = Array.from(element.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
