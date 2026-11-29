@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { PLATFORM_LOGOS, type PlatformLogo } from '@/core/icons/platformLogos';
 import { isRTLLanguage } from '@/core/utils/rtl';
+import { NATIVE_SITE_IDS } from '@/features/plugins/sites/registry';
 import { type AccessSite, BUILT_IN_SITES } from '@/features/plugins/sites/siteAccessSites';
 import type { TranslationKey } from '@/utils/translations';
 
@@ -147,7 +148,7 @@ export function SiteAccessCard({ access, coverage, language, t }: SiteAccessCard
               key={site.id}
               site={site}
               pill="builtIn"
-              detail={t('siteAccessAllFeatures')}
+              detail={NATIVE_SITE_IDS.has(site.id) ? t('siteAccessAllFeatures') : ''}
               t={t}
             />
           ))}

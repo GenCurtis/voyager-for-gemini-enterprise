@@ -1,7 +1,11 @@
 import { type ChangeEvent, useEffect, useState } from 'react';
 
-import { Input } from '../../../components/ui/input';
-import { sliderValueChipClass } from '../../../components/ui/slider-row';
+import { Input } from './input';
+import { sliderValueChipClass } from './slider-row';
+
+export function needsExactNumberInput(min: number, max: number): boolean {
+  return max - min >= 1000;
+}
 
 interface NumberSettingProps {
   readonly label: string;

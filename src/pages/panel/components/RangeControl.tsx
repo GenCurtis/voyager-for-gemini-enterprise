@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { FontSizeValue } from '@/components/ui/font-size-value';
+import { needsExactNumberInput, NumberSetting } from '@/components/ui/number-setting';
 import { PANEL_SHELL_MESSAGE } from '@/features/panel/protocol';
 
 import type { PanelSlider } from '../features/featureRows';
@@ -137,6 +138,19 @@ export function RangeControl({ slider, disabled, previewPluginId, shell }: Range
           max={max}
           disabled={disabled}
           onCommit={(next) => {
+            setDraft(next);
+            latest.current = next;
+            slider.commit(next);
+          }}
+        />
+      ) : needsExactNumberInput(min, max) ? (
+        <NumberSetting
+          label={slider.label}
+          value={draft}
+          min={min}
+          max={max}
+          disabled={disabled}
+          onChange={(next) => {
             setDraft(next);
             latest.current = next;
             slider.commit(next);

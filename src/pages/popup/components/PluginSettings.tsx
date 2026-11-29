@@ -1,4 +1,5 @@
 import { FontSizeValue } from '@/components/ui/font-size-value';
+import { needsExactNumberInput, NumberSetting } from '@/components/ui/number-setting';
 import { isFontSizeSetting } from '@/features/plugins/runtime/fontSizeSetting';
 import {
   compatibleSettingWrite,
@@ -13,17 +14,7 @@ import { SliderRow } from '../../../components/ui/slider-row';
 import { Switch } from '../../../components/ui/switch';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { ExperimentalBadge } from './ExperimentalBadge';
-import { NumberSetting } from './NumberSetting';
 import { pickLocalized, pickLocalizedSetting } from './PluginIdentity';
-
-/**
- * A popup slider track is a few hundred pixels wide, so a span up to 1,000 still
- * lands on the value people want — reading width (600–1,600) keeps its
- * original display. Font size always has a number input. Wider spans
- * also need a number input (the Pro weekly allowance is 0–10,000 but useful
- * values are 50/100/200).
- */
-const PRECISE_NUMBER_MIN_RANGE = 1000;
 
 interface PluginSettingsProps {
   readonly plugin: PluginManifest;
@@ -127,7 +118,7 @@ export function PluginSettings({
         const min = field.min ?? 0;
         const max = field.max ?? 100;
         const fontSize = isFontSizeSetting(plugin, key);
-        const needsPreciseInput = max - min > PRECISE_NUMBER_MIN_RANGE;
+        const needsPreciseInput = needsExactNumberInput(min, max);
         return (
           <SliderRow
             key={key}

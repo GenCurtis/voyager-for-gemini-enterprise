@@ -238,6 +238,13 @@ label.rn {
   white-space: nowrap;
 }
 
+.rng ~ input[type='number'] {
+  width: 5em;
+  color: var(--ink-2);
+  background: transparent;
+  text-align: end;
+}
+
 .row.off .rng,
 .row.off .val {
   opacity: 0.4;

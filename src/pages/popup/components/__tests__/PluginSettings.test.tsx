@@ -267,7 +267,7 @@ describe('PluginSettings setting slider', () => {
     const toggle = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     expect(slider.disabled).toBe(true);
     expect(slider.value).toBe('900');
-    expect(container.textContent).toContain('900');
+    expect(container.querySelector<HTMLInputElement>('input[type=number]')?.value).toBe('900');
     slider.focus();
     expect(document.activeElement).not.toBe(slider);
     expect(setPluginSettings).not.toHaveBeenCalled();
@@ -279,7 +279,7 @@ describe('PluginSettings setting slider', () => {
     act(() => toggle.click());
     expect(slider.disabled).toBe(true);
     expect(slider.value).toBe('900');
-    expect(container.textContent).toContain('900');
+    expect(container.querySelector<HTMLInputElement>('input[type=number]')?.value).toBe('900');
     expect(setPluginSettings).toHaveBeenLastCalledWith(plugin.id, { enabled: false });
   });
 
@@ -383,8 +383,7 @@ describe('PluginSettings setting slider', () => {
     await render();
 
     expect(container.textContent).toContain('阅读宽度（px）');
-    expect(container.textContent).toContain('768');
-    expect(container.querySelector('input[type="number"]')).toBeNull();
+    expect(container.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('768');
     expect(container.textContent).toContain('更窄');
     expect(container.textContent).toContain('更宽');
     expect(container.textContent).not.toContain('Reading width (px)');

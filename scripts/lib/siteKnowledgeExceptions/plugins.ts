@@ -2,6 +2,12 @@ import type { SiteKnowledgeException } from '../siteKnowledgeTypes';
 
 export const PLUGINS_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[] = [
   {
+    kind: 'presentation',
+    file: 'src/features/plugins/sites/siteAccessSites.ts',
+    values: { gemini: 1, 'gemini-enterprise': 1, aistudio: 1 },
+    reason: 'Keep the two Gemini editions together in the built-in site list.',
+  },
+  {
     file: 'src/features/plugins/builtin/chatgptActionTargets.ts',
     kind: 'site-owned-module',
     values: {

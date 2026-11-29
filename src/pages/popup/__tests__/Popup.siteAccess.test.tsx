@@ -25,6 +25,17 @@ const READING_WIDTH = 'Claude · Comfortable Reading Width';
 const CLAUDE_COVERAGE = coverageGrants('claude.ai');
 
 describe('Popup site access', () => {
+  it('shows Enterprise directly after Gemini with its mark and built-in access', async () => {
+    await mount();
+    const enterprise = siteRow('gemini-enterprise');
+    expect(siteRow('gemini').nextElementSibling).toBe(enterprise);
+    expect(enterprise.textContent).toContain(en.siteAccessBuiltIn);
+    expect(enterprise.querySelector('svg path')?.getAttribute('d')).toBe(
+      siteRow('gemini').querySelector('svg path')!.getAttribute('d'),
+    );
+    expect(enterprise.querySelector('button')).toBeNull();
+  });
+
   describe('on Claude', () => {
     beforeEach(() => {
       extensionApi.tabs.query.mockResolvedValue([{ id: 9, url: CLAUDE_URL }]);

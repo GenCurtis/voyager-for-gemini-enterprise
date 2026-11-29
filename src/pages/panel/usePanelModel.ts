@@ -11,6 +11,7 @@ import { compatibleSettingWrite } from '@/features/plugins/runtime/resolvePlugin
 import { isScriptedManifest } from '@/features/plugins/scripted/types';
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
 import { matchesAnyPattern } from '@/features/plugins/sites/matchPattern';
+import { requestPluginSetting } from '@/features/plugins/storage/pluginSettingRequest';
 import type { PluginManifest } from '@/features/plugins/types';
 import { isScriptedOn, runStateText } from '@/pages/popup/components/scripted/ScriptedRowControls';
 import { usePluginAccess } from '@/pages/popup/components/usePluginAccess';
@@ -276,11 +277,20 @@ export function usePanelModel({
               if (refusal) toast({ message: t(COVERAGE_REFUSAL_MESSAGES[refusal]), tone: 'error' });
             })
         : (next) => void access.handleToggle(plugin, next),
-      save: (key, value) =>
+      save: (key, value) => {
+        // Brave can deny Web Locks to this embedded frame. The background owns the
+        // same storage lock and validates settings against the sending tab's site.
+        if (viewingPage) {
+          void requestPluginSetting(plugin.id, key, value).then((saved) => {
+            if (!saved) toast({ message: t('watermarkNotice_error'), tone: 'error' });
+          });
+          return;
+        }
         preferences.handleImmediateSettings(
           plugin.id,
           compatibleSettingWrite(plugin, { key, value }).stored,
-        ),
+        );
+      },
     });
     // The popup's undo for Prompt Manager hands focus back to the switch with this id.
     if (prompt) rows.push({ ...row, switchId: PROMPT_SWITCH_ID });

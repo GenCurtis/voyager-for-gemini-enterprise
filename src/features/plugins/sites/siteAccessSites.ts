@@ -7,7 +7,8 @@ import {
   partitionPluginOriginPatterns,
   pluginsToOriginPatterns,
 } from '@/features/plugins/runtime/siteRegistration';
-import { matchesAnyPattern } from '@/features/plugins/sites/matchPattern';
+import { STATIC_CONTENT_MATCHES } from '@/features/plugins/runtime/staticContentMatches';
+import { matchesAnyPattern, patternWithinAny } from '@/features/plugins/sites/matchPattern';
 import { DEFAULT_ADAPTERS, NATIVE_SITE_IDS, SiteRegistry } from '@/features/plugins/sites/registry';
 import { promptCoverageBindingForUrl } from '@/features/plugins/storage/promptCoverageBinding';
 import type { PluginManifest, SiteAdapter } from '@/features/plugins/types';
@@ -47,14 +48,22 @@ function toAccessSite(adapter: SiteAdapter): AccessSite {
   };
 }
 
-/** Gemini and AI Studio: the manifest injects Voyager there, so access is never asked for. */
-export const BUILT_IN_SITES: readonly AccessSite[] = DEFAULT_ADAPTERS.filter((adapter) =>
-  NATIVE_SITE_IDS.has(adapter.id),
-).map(toAccessSite);
+// A packaged plugin site has built-in access without inheriting native Gemini features.
+function hasBuiltInAccess(adapter: SiteAdapter): boolean {
+  return (
+    NATIVE_SITE_IDS.has(adapter.id) ||
+    (adapter.matches.length > 0 &&
+      adapter.matches.every((pattern) => patternWithinAny(pattern, STATIC_CONTENT_MATCHES)))
+  );
+}
 
-/** The supported catalog sites, in the registry's order. */
+const builtInOrder = ['gemini', 'gemini-enterprise', 'aistudio'];
+export const BUILT_IN_SITES: readonly AccessSite[] = DEFAULT_ADAPTERS.filter(hasBuiltInAccess)
+  .sort((a, b) => builtInOrder.indexOf(a.id) - builtInOrder.indexOf(b.id))
+  .map(toAccessSite);
+
 export const CATALOG_SITES: readonly AccessSite[] = DEFAULT_ADAPTERS.filter(
-  (adapter) => !NATIVE_SITE_IDS.has(adapter.id),
+  (adapter) => !hasBuiltInAccess(adapter),
 ).map(toAccessSite);
 
 /**

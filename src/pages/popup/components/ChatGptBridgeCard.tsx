@@ -1,5 +1,6 @@
 import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from 'react';
 
+import { NumberSetting } from '@/components/ui/number-setting';
 import { askConfirm } from '@/core/ui/confirm';
 import { getVoyagerBuildTarget, supportsOptionalHostPermissions } from '@/core/utils/browser';
 import { MAX_PARALLEL_JOBS, MIN_PARALLEL_JOBS } from '@/features/bridge/parallelJobs';
@@ -23,7 +24,6 @@ import {
   useBridgePluginEnabled,
   useBridgeStatus,
 } from '../hooks/useBridgeStatus';
-import { NumberSetting } from './NumberSetting';
 
 const INPUT_CLASS = `${fieldVariants({ size: 'lg' })} w-full tabular-nums`;
 
