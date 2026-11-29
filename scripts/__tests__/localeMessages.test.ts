@@ -179,7 +179,9 @@ describe('locale message modules', () => {
 
   it('preserves URL imports of primitive fragments', () => {
     const code = transformedCode(`${FRAGMENT_PATH}?url`);
-    expect(defaultExport(code)).toBe(`/${FRAGMENT_PATH}`);
+    // Vite uses its filesystem URL when the fixture lives on a different Windows drive.
+    const absolutePath = join(root, FRAGMENT_PATH).replaceAll('\\', '/');
+    expect([`/${FRAGMENT_PATH}`, `/@fs/${absolutePath}`]).toContain(defaultExport(code));
     expect(localeMessagesChunk(join(root, `${FRAGMENT_PATH}?url`))).toBeUndefined();
   });
 
