@@ -58,6 +58,9 @@ describe('issue validator', () => {
   });
 
   it('keeps empty-title generation behavior', () => {
+    expect(generateIssueTitle('[Feature]', '### 使用场景 | Use case\n\nFind a prompt.')).toBe(
+      '[Feature] Find a prompt',
+    );
     expect(generateIssueTitle('[Bug]', bodyWithVersion('1.4.3'))).toBe('[Bug] 时间戳重复显示');
   });
 

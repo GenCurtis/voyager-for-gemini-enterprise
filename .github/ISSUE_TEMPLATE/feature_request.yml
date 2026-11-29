@@ -1,0 +1,29 @@
+﻿name: 功能建议 | Feature request
+description: Suggest an improvement to Voyager for Gemini Enterprise.
+title: '[Feature] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是 Voyager for Gemini Enterprise 的公开建议表单。请用通用示例描述需求。
+        Use a generic example. Omit private conversation links and organization information.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: 使用场景 | Use case
+      description: 你想完成什么，现在哪里不方便？What are you trying to do and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望的改进 | Desired behavior
+      description: 怎样才算解决了这个问题？What would a successful change look like?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息 | Additional context
+      description: 可补充目前的替代方法、示例或脱敏截图。Optionally add a workaround, example or redacted screenshot.
