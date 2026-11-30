@@ -15,6 +15,7 @@
  * Every listener and timer is registered on the plugin's scope; disposing it
  * stops the session and leaves stored drafts in place.
  */
+import { composedEventTarget } from '@/core/utils/composedTarget';
 import { isUserEvent } from '@/core/utils/userEvent';
 import type { Dispose, PluginScope } from '@/features/plugins/runtime/pluginScope';
 import type { Machine } from '@/features/plugins/runtime/stateMachine';
@@ -24,7 +25,7 @@ import { startGeminiDraftSendDetection } from '@/pages/content/draftSave/geminiD
 import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 
 import { composerEnterIsOwned } from '../composerEnterOwner';
-import { NEW_CHAT_DRAFT } from './draftKey';
+import { opensDraftConversation } from './draftKey';
 import { type DraftPolicy, sanitizeDraftAt } from './draftPolicy';
 import {
   type DraftRestoreEvent,
@@ -147,7 +148,7 @@ export function startSiteDraftSave(scope: PluginScope, policy: DraftPolicy, doc:
   };
 
   const checkSent = (): void => {
-    if (!sendIntent || sendIntent.key !== currentKey) return;
+    if (!sendIntent || sendIntent.key !== currentKey || keyHere() !== currentKey) return;
     const field = composer();
     if (field && policy.isEmpty(field)) dropSentDraft(sendIntent.key);
   };
@@ -169,7 +170,7 @@ export function startSiteDraftSave(scope: PluginScope, policy: DraftPolicy, doc:
 
   const onInput = (event: Event): void => {
     if (scope.isDisposed) return;
-    const field = ownComposer(event.target);
+    const field = ownComposer(composedEventTarget(event));
     if (!field) return;
     // Catalog hosts fire their own input while mounting the composer; only a person's outdates a restore.
     if (!writingDraft && (detection.kind === 'gemini' || isUserEvent(event))) touch();
@@ -179,7 +180,7 @@ export function startSiteDraftSave(scope: PluginScope, policy: DraftPolicy, doc:
   /** Lexical (Kimi) applies Backspace, cut and undo itself and cancels the key: no `input` follows. */
   let stopEditWatch: Dispose | null = null;
   const watchKeyEdit = (event: Event): void => {
-    const field = ownComposer(event.target);
+    const field = ownComposer(composedEventTarget(event));
     if (scope.isDisposed || !field || !isUserEvent(event)) return;
     void stopEditWatch?.();
     const observer = new MutationObserver(() => {
@@ -203,7 +204,11 @@ export function startSiteDraftSave(scope: PluginScope, policy: DraftPolicy, doc:
     if (key === null) return;
     const content = sanitizeDraftAt(policy, 'input', policy.readText(field)).trim();
     if (!content && detection.kind === 'gemini' && key !== currentKey) return;
-    if (!content && sendIntent) {
+    if (
+      !content &&
+      sendIntent &&
+      (sendIntent.key === key || opensDraftConversation(sendIntent.key, key))
+    ) {
       dropSentDraft(sendIntent.key);
       return;
     }
@@ -221,12 +226,13 @@ export function startSiteDraftSave(scope: PluginScope, policy: DraftPolicy, doc:
     const previous = currentKey;
     // Only a first send changes the route; leaving a conversation within the send window
     // (the host ignored that Enter) must keep its draft. Send intents are catalog-only.
-    const firstSend =
-      detection.kind === 'catalog' &&
-      previous === NEW_CHAT_DRAFT &&
-      next !== null &&
-      next !== NEW_CHAT_DRAFT;
-    if (firstSend && sendIntent?.key === previous && currentIdentity === nextIdentity) {
+    const firstSend = detection.kind === 'catalog' && opensDraftConversation(previous, next);
+    if (
+      previous !== null &&
+      firstSend &&
+      sendIntent?.key === previous &&
+      currentIdentity === nextIdentity
+    ) {
       // A first send moves the new-chat page to the conversation's route: the
       // still-debounced text was just sent and must not be saved back.
       dropSentDraft(previous);
@@ -269,7 +275,7 @@ export function startSiteDraftSave(scope: PluginScope, policy: DraftPolicy, doc:
           return;
         // A send shortcut may see this Enter after us and make it a newline; its sends are button clicks.
         if (composerEnterIsOwned(doc)) return;
-        const field = ownComposer(event.target);
+        const field = ownComposer(composedEventTarget(event));
         if (field) markSendIntent(field);
       },
       { capture: true },
@@ -279,10 +285,11 @@ export function startSiteDraftSave(scope: PluginScope, policy: DraftPolicy, doc:
       'click',
       (event) => {
         const sendButton = detection.sendButton;
-        if (!sendButton || !(event.target instanceof Element)) return;
+        const target = composedEventTarget(event);
+        if (!sendButton || !(target instanceof Element)) return;
         let button: Element | null = null;
         try {
-          button = event.target.closest(sendButton);
+          button = target.closest(sendButton);
         } catch {
           return;
         }

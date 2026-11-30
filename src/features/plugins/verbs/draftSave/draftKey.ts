@@ -25,9 +25,30 @@ export function siteDraftPrefix(siteId: string): string {
  */
 export function draftKeyFor(site: DraftSite, href: string): string | null {
   if (isEphemeralChat(site.id)) return null;
+  if (site.id === 'gemini-enterprise') {
+    // A session id alone cannot distinguish accounts or Enterprise organizations.
+    let url: URL;
+    try {
+      url = new URL(href);
+    } catch {
+      return null;
+    }
+    if (url.origin !== 'https://vertexaisearch.cloud.google.com') return null;
+    const path = url.pathname.replace(/\/$/, '');
+    const route = /^(\/u\/\d+\/[^/]+\/home\/cid\/[^/]+)(?:\/r\/session\/([^/]+))?$/.exec(path);
+    if (!route) return null;
+    return route[2] ? `conv:${path}` : `new:${path}`;
+  }
   const conversation = parseSiteConversation(
     { siteId: site.id, conversationIdPattern: site.conversationIdPattern },
     href,
   );
   return conversation ? `conv:${conversation.id}` : NEW_CHAT_DRAFT;
+}
+
+/** A confirmed first send may retire only the home draft of the same account and organization. */
+export function opensDraftConversation(previous: string | null, next: string | null): boolean {
+  if (!previous || !next) return false;
+  if (previous === NEW_CHAT_DRAFT) return next.startsWith('conv:');
+  return previous.startsWith('new:') && next.startsWith(`conv:${previous.slice(4)}/r/session/`);
 }
