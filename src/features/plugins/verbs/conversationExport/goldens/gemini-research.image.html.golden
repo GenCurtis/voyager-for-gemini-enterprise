@@ -2,7 +2,7 @@
       <header class="gv-image-export-header">
         <h1 class="gv-image-export-title">Solar Report</h1>
         <div class="gv-image-export-meta">
-          <div>January 2, 2026 at 03:04 AM</div>
+          <div>January 2, 2026 at 03:04 AM UTC+0</div>
           <div><a href="https://gemini.google.com/u/3/app/abc">https://gemini.google.com/u/3/app/abc</a></div>
         </div>
       </header>
@@ -15,7 +15,7 @@
 <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1kAAAAASUVORK5CYII=" alt="Solar cell diagram">
 <p><a href="https://example.test/solar">Research source</a></p></main>
       <footer class="gv-image-export-footer">
-        <div>Exported from Voyager</div>
-        <div>Generated on January 2, 2026 at 03:04 AM</div>
+        <div>Exported from Voyager for Gemini Enterprise</div>
+        <div>Generated on January 2, 2026 at 03:04 AM UTC+0</div>
       </footer>
     </div>

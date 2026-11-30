@@ -5,7 +5,7 @@
         <div class="gv-print-cover-content">
           <h1 class="gv-print-cover-title">Voyager 测试</h1>
           <div class="gv-print-meta">
-            <p>January 2, 2026 at 03:04 AM</p>
+            <p>January 2, 2026 at 03:04 AM UTC+0</p>
             <p><a href="https://gemini.google.com/u/3/app/abc">Gemini Conversation abc</a></p>
             <p>2 conversation turns</p>
           </div>
@@ -88,8 +88,8 @@ result = 1 / 2
     
         
       <div class="gv-print-footer">
-        <p>Exported from <a href="https://github.com/GenCurtis/voyager-for-gemini-enterprise">Voyager</a> • 2 conversation turns</p>
-        <p>Generated on January 2, 2026 at 03:04 AM</p>
+        <p>Exported from <a href="https://github.com/GenCurtis/voyager-for-gemini-enterprise">Voyager for Gemini Enterprise</a> • 2 conversation turns</p>
+        <p>Generated on January 2, 2026 at 03:04 AM UTC+0</p>
       </div>
     
       </div>

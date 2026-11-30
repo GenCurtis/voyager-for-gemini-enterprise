@@ -9,7 +9,8 @@ import {
   DEFAULT_EXPORT_SPEAKER_LABELS,
   type MarkdownFormatOptions,
 } from '../types/export';
-import { exportRepositoryUrl } from './exportAttribution';
+import { exportProductName, exportRepositoryUrl } from './exportAttribution';
+import { formatExportDate } from './formatExportDate';
 import { separateMarkdownLists } from './markdownListSpacing';
 
 /**
@@ -120,7 +121,7 @@ export class MarkdownFormatter {
     lines.push('');
 
     // Metadata table
-    lines.push(`**Date**: ${this.formatDate(metadata.exportedAt)}`);
+    lines.push(`**Date**: ${formatExportDate(metadata.exportedAt)}`);
     lines.push(`**Turns**: ${metadata.count}`);
     const platformName = metadata.platform || 'Gemini';
     lines.push(`**Source**: [${platformName} Chat](${metadata.url})`);
@@ -276,8 +277,8 @@ export class MarkdownFormatter {
    */
   private static formatFooter(metadata: ConversationMetadata): string {
     return [
-      `*Exported from [Voyager](${exportRepositoryUrl})*`,
-      `*Generated on ${this.formatDate(metadata.exportedAt)}*`,
+      `*Exported from [${exportProductName}](${exportRepositoryUrl})*`,
+      `*Generated on ${formatExportDate(metadata.exportedAt)}*`,
     ].join('  \n'); // Two spaces for line break
   }
 
@@ -299,24 +300,6 @@ export class MarkdownFormatter {
       return `${name} Conversation`;
     } catch {
       return `${name} Conversation`;
-    }
-  }
-
-  /**
-   * Format date in readable format
-   */
-  private static formatDate(isoString: string): string {
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return isoString;
     }
   }
 

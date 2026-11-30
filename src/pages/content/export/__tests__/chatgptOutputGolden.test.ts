@@ -113,7 +113,7 @@ describe('ChatGPT crawled conversation export output', () => {
 
       ---
 
-      *Exported from [Voyager](https://github.com/GenCurtis/voyager-for-gemini-enterprise)*<br2>
+      *Exported from [Voyager for Gemini Enterprise](https://github.com/GenCurtis/voyager-for-gemini-enterprise)*<br2>
       *Generated on <date>"
     `);
   });

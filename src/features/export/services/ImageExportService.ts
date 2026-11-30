@@ -22,6 +22,8 @@ import {
   fetchBoundedExportImage,
   mapWithConcurrency,
 } from './boundedImageFetch';
+import { exportProductName } from './exportAttribution';
+import { formatExportDate } from './formatExportDate';
 import { buildKatexExportStyles } from './katexExportStyles';
 import { buildListExportStyles } from './listExportStyles';
 import { buildMermaidExportStyles } from './mermaidExportStyles';
@@ -129,7 +131,7 @@ export class ImageExportService {
     } as Partial<CSSStyleDeclaration>);
 
     const title = metadata.title || 'Conversation';
-    const date = this.formatDate(metadata.exportedAt);
+    const date = formatExportDate(metadata.exportedAt);
     const headerHtml = `
       <header class="gv-image-export-header">
         <h1 class="gv-image-export-title">${this.escapeHTML(title)}</h1>
@@ -202,7 +204,7 @@ export class ImageExportService {
 
     const footerHtml = `
       <footer class="gv-image-export-footer">
-        <div>Exported from Voyager</div>
+        <div>Exported from ${exportProductName}</div>
         <div>Generated on ${this.escapeHTML(date)}</div>
       </footer>
     `;
@@ -378,7 +380,7 @@ export class ImageExportService {
       fontSize: `${baseFontSize}px`,
     } as Partial<CSSStyleDeclaration>);
 
-    const date = this.formatDate(content.exportedAt);
+    const date = formatExportDate(content.exportedAt);
     const bodyHtml = content.html.trim() || this.formatPlainTextAsHtml(content.markdown);
     const headerHtml = `
       <header class="gv-image-export-header">
@@ -392,7 +394,7 @@ export class ImageExportService {
 
     const footerHtml = `
       <footer class="gv-image-export-footer">
-        <div>Exported from Voyager</div>
+        <div>Exported from ${exportProductName}</div>
         <div>Generated on ${this.escapeHTML(date)}</div>
       </footer>
     `;
@@ -643,20 +645,5 @@ export class ImageExportService {
       .map((p) => p.replace(/\n/g, '<br>'))
       .map((p) => `<p>${p}</p>`);
     return paras.join('');
-  }
-
-  private static formatDate(iso: string): string {
-    try {
-      const d = new Date(iso);
-      return d.toLocaleString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return iso;
-    }
   }
 }

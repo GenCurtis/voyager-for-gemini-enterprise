@@ -1,5 +1,6 @@
 import type { ChatTurn, ConversationMetadata, ExportSpeakerLabels } from '../types/export';
-import { exportRepositoryUrl } from './exportAttribution';
+import { exportProductName, exportRepositoryUrl } from './exportAttribution';
+import { formatExportDate } from './formatExportDate';
 import { resolvePDFPrintTitle } from './pdfPrintTitles';
 
 export const PDF_PRINT_CONTAINER_ID = 'gv-pdf-print-container';
@@ -40,7 +41,7 @@ function renderHeader(metadata: ConversationMetadata): string {
   // For PDF, avoid repeating the same title in smaller text under the H1.
   // Always derive a neutral "source" label from the URL instead of using metadata.title.
   const urlTitle = extractTitleFromURL(metadata.url, metadata.platform);
-  const date = formatDate(metadata.exportedAt);
+  const date = formatExportDate(metadata.exportedAt);
   const turnsCount = metadata.count;
 
   return `
@@ -166,8 +167,8 @@ function formatContent(content: string): string {
 function renderFooter(metadata: ConversationMetadata): string {
   return `
       <div class="gv-print-footer">
-        <p>Exported from <a href="${exportRepositoryUrl}">Voyager</a> • ${metadata.count} conversation turns</p>
-        <p>Generated on ${formatDate(metadata.exportedAt)}</p>
+        <p>Exported from <a href="${exportRepositoryUrl}">${exportProductName}</a> • ${metadata.count} conversation turns</p>
+        <p>Generated on ${formatExportDate(metadata.exportedAt)}</p>
       </div>
     `;
 }
@@ -188,24 +189,6 @@ function extractTitleFromURL(url: string, platform?: string): string {
     return `${name} Conversation`;
   } catch {
     return `${name} Conversation`;
-  }
-}
-
-/**
- * Helper: Format date
- */
-function formatDate(isoString: string): string {
-  try {
-    const date = new Date(isoString);
-    return date.toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return isoString;
   }
 }
 

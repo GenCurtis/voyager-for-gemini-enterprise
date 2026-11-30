@@ -1,4 +1,5 @@
-import { exportRepositoryUrl } from './exportAttribution';
+import { exportProductName, exportRepositoryUrl } from './exportAttribution';
+import { formatExportDate } from './formatExportDate';
 import { isolateMermaidSvgImages } from './mermaidSvgImage';
 
 export interface PrintableDocumentContent {
@@ -21,7 +22,7 @@ export function createReportPrintContainer(
   const sanitizedHtml = sanitizePrintableHtml(content.html);
   const fallbackText = extractPlainTextFromHtml(content.html) || content.markdown.trim();
   const bodyHtml = sanitizedHtml || formatPlainTextAsHtml(fallbackText || 'No content');
-  const date = formatDate(content.exportedAt);
+  const date = formatExportDate(content.exportedAt);
 
   // prettier-ignore -- Print snapshots preserve the whitespace of the generated document.
   container.innerHTML = `
@@ -40,7 +41,7 @@ export function createReportPrintContainer(
           <div class="gv-dr-print-report">${bodyHtml}</div>
         </div>
         <div class="gv-dr-print-footer">
-          <p>Exported from <a href="${exportRepositoryUrl}">Voyager</a></p>
+          <p>Exported from <a href="${exportRepositoryUrl}">${exportProductName}</a></p>
           <p>Generated on ${escapeHTML(date)}</p>
         </div>
       </div>
@@ -95,21 +96,6 @@ function formatPlainTextAsHtml(text: string): string {
     .split('\n\n')
     .map((paragraph) => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
     .join('\n');
-}
-
-function formatDate(isoString: string): string {
-  try {
-    const date = new Date(isoString);
-    return date.toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return isoString;
-  }
 }
 
 function escapeHTML(text: string): string {
