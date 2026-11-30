@@ -185,6 +185,7 @@ describe('bundled plugin lifecycle (parametric)', async () => {
         '<p>Formula <span class="katex">x</span></p>' +
         '<table><thead><tr><th>Head</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>' +
         '</div></div>' +
+        '<ucs-fast-markdown><div class="markdown-document"><p>First</p><p>Second</p></div></ucs-fast-markdown>' +
         '<textarea class="ds-scroll-area">composer</textarea>';
       const before = {
         head: headWithoutBaseStyle(),
