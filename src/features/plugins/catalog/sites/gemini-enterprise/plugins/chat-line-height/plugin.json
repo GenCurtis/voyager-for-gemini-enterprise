@@ -1,0 +1,198 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-chat-line-height",
+  "name": "Gemini Enterprise · Chat Spacing",
+  "version": "1.0.0",
+  "description": "Set the line height and the paragraph spacing of Gemini Enterprise's chat messages.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 对话间距",
+      "description": "调整 Gemini Enterprise 对话消息的行高和段落间距。",
+      "settings": {
+        "lineHeight": {
+          "label": "行高（%）",
+          "minLabel": "紧凑",
+          "maxLabel": "宽松"
+        },
+        "paragraphSpacing": {
+          "label": "段落间距（px）",
+          "minLabel": "紧凑",
+          "maxLabel": "宽松"
+        }
+      }
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 對話間距",
+      "description": "調整 Gemini Enterprise 對話訊息的行高和段落間距。",
+      "settings": {
+        "lineHeight": {
+          "label": "行高（%）",
+          "minLabel": "緊湊",
+          "maxLabel": "寬鬆"
+        },
+        "paragraphSpacing": {
+          "label": "段落間距（px）",
+          "minLabel": "緊湊",
+          "maxLabel": "寬鬆"
+        }
+      }
+    },
+    "ja": {
+      "name": "Gemini Enterprise · チャットの間隔",
+      "description": "Gemini Enterprise のチャットメッセージの行間と段落間隔を調整します。",
+      "settings": {
+        "lineHeight": {
+          "label": "行間（%）",
+          "minLabel": "狭め",
+          "maxLabel": "広め"
+        },
+        "paragraphSpacing": {
+          "label": "段落間隔（px）",
+          "minLabel": "狭め",
+          "maxLabel": "広め"
+        }
+      }
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 대화 간격",
+      "description": "Gemini Enterprise 대화 메시지의 줄 높이와 문단 간격을 조절합니다.",
+      "settings": {
+        "lineHeight": {
+          "label": "줄 높이(%)",
+          "minLabel": "좁게",
+          "maxLabel": "넓게"
+        },
+        "paragraphSpacing": {
+          "label": "문단 간격(px)",
+          "minLabel": "좁게",
+          "maxLabel": "넓게"
+        }
+      }
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Espacement du chat",
+      "description": "Règle l'interligne et l'espacement des paragraphes des messages du chat Gemini Enterprise.",
+      "settings": {
+        "lineHeight": {
+          "label": "Interligne (%)",
+          "minLabel": "Serré",
+          "maxLabel": "Aéré"
+        },
+        "paragraphSpacing": {
+          "label": "Espacement des paragraphes (px)",
+          "minLabel": "Serré",
+          "maxLabel": "Aéré"
+        }
+      }
+    },
+    "es": {
+      "name": "Gemini Enterprise · Espaciado del chat",
+      "description": "Ajusta el interlineado y el espacio entre párrafos de los mensajes del chat de Gemini Enterprise.",
+      "settings": {
+        "lineHeight": {
+          "label": "Interlineado (%)",
+          "minLabel": "Ajustado",
+          "maxLabel": "Amplio"
+        },
+        "paragraphSpacing": {
+          "label": "Espacio entre párrafos (px)",
+          "minLabel": "Ajustado",
+          "maxLabel": "Amplio"
+        }
+      }
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Espaçamento do chat",
+      "description": "Ajusta a altura da linha e o espaço entre parágrafos das mensagens do chat do Gemini Enterprise.",
+      "settings": {
+        "lineHeight": {
+          "label": "Altura da linha (%)",
+          "minLabel": "Compacto",
+          "maxLabel": "Espaçoso"
+        },
+        "paragraphSpacing": {
+          "label": "Espaço entre parágrafos (px)",
+          "minLabel": "Compacto",
+          "maxLabel": "Espaçoso"
+        }
+      }
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Интервалы чата",
+      "description": "Задаёт межстрочный интервал и интервал между абзацами в сообщениях чата Gemini Enterprise.",
+      "settings": {
+        "lineHeight": {
+          "label": "Межстрочный интервал (%)",
+          "minLabel": "Плотный",
+          "maxLabel": "Свободный"
+        },
+        "paragraphSpacing": {
+          "label": "Интервал между абзацами (px)",
+          "minLabel": "Плотный",
+          "maxLabel": "Свободный"
+        }
+      }
+    },
+    "ar": {
+      "name": "Gemini Enterprise · تباعد الدردشة",
+      "description": "يضبط ارتفاع السطر وتباعد الفقرات في رسائل دردشة Gemini Enterprise.",
+      "settings": {
+        "lineHeight": {
+          "label": "ارتفاع السطر (%)",
+          "minLabel": "ضيق",
+          "maxLabel": "واسع"
+        },
+        "paragraphSpacing": {
+          "label": "تباعد الفقرات (px)",
+          "minLabel": "ضيق",
+          "maxLabel": "واسع"
+        }
+      }
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=1.9.0",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "contributes": {
+    "settings": {
+      "lineHeight": {
+        "type": "number",
+        "label": "Line height (%)",
+        "minLabel": "Tight",
+        "maxLabel": "Loose",
+        "default": 160,
+        "min": 120,
+        "max": 220
+      },
+      "paragraphSpacing": {
+        "type": "number",
+        "label": "Paragraph spacing (px)",
+        "minLabel": "Tight",
+        "maxLabel": "Loose",
+        "default": 12,
+        "min": 0,
+        "max": 24
+      }
+    },
+    "domOps": [
+      {
+        "op": "setStyle",
+        "target": ".markdown-document, .markdown-document :is(p, li, td, th, pre)",
+        "styles": {
+          "line-height": "{{lineHeight}}% !important"
+        }
+      },
+      {
+        "op": "setStyle",
+        "target": ".markdown-document p + p",
+        "styles": {
+          "margin-block-start": "{{paragraphSpacing}}px !important"
+        }
+      }
+    ]
+  }
+}

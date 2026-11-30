@@ -352,6 +352,16 @@
       "name": "gemini-enterprise-timeline",
       "source": "sites/gemini-enterprise/plugins/timeline/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-chat-font-size",
+      "source": "sites/gemini-enterprise/plugins/chat-font-size/plugin.json",
+      "official": true
+    },
+    {
+      "name": "gemini-enterprise-chat-line-height",
+      "source": "sites/gemini-enterprise/plugins/chat-line-height/plugin.json",
+      "official": true
     }
   ]
 }
