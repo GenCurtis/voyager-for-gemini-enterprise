@@ -104,6 +104,11 @@
 
 Markdown、PDF 和图片导出统一使用 Voyager for Gemini Enterprise 页脚及导出时刻的本地 UTC 偏移。
 
+## Enterprise 输入与排版移植
+
+- 字号和行距独立开关。Brave 正文样式探针覆盖 12 个 Markdown 段落，已还原。
+- 发送快捷键复用共享处理器。嵌套 Shadow DOM 回归测试验证 Ctrl+Enter 只触发发送控件，生成中的停止控件不会被点击。
+
 ## 继续执行
 
 剩余实测包括 Prompt 原位插入和新装挂载、实际 PDF、账号切换与另一个会话。较大治理批次包括全局 Shadow DOM 补丁的逐个调用方迁移，以及跨目录 UI 复用边界。验证缺口、待产品决策和治理闭环条件在任务池中维护。[任务池](BACKLOG.md)

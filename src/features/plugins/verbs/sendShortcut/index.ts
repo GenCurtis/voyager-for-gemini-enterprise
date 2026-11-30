@@ -6,6 +6,7 @@ import { isImeKeyEvent, type SendKeyMode } from '@/core/services/composer/sendKe
 import { SEND_SITE_POLICIES } from '@/core/services/composer/sendKeys/sendSitePolicies';
 import { resolveComposerOperation } from '@/core/services/composer/siteComposerOperation';
 import { nativeSiteComposerRoot } from '@/core/services/composer/siteInputReads';
+import { composedEventTarget } from '@/core/utils/composedTarget';
 import { isGeminiEnterpriseEnvironment } from '@/core/utils/gemini';
 
 import { packagedSiteForUrl } from '../../sites/hostPolicy';
@@ -37,7 +38,11 @@ function isEnabledSendControl(control: HTMLElement): boolean {
 
 function insertEditorNewline(field: HTMLElement): void {
   const doc = field.ownerDocument;
-  const selection = doc.getSelection();
+  const tree = field.getRootNode();
+  const selection =
+    tree instanceof ShadowRoot && 'getSelection' in tree && typeof tree.getSelection === 'function'
+      ? (tree.getSelection() as Selection | null)
+      : doc.getSelection();
   const current = selection?.rangeCount ? selection.getRangeAt(0) : null;
   const inside = current && field.contains(current.commonAncestorContainer);
   const range = inside ? current.cloneRange() : doc.createRange();
@@ -130,7 +135,8 @@ export const sendShortcutPrimitive: Primitive<SendShortcutParams> = {
         if (event.defaultPrevented || event.key !== 'Enter' || isImeKeyEvent(event)) return;
         // Shift+Enter belongs to the host, including the synthetic newline transaction below.
         if (event.shiftKey || event.altKey) return;
-        const target = event.target;
+        const target =
+          adapter.id === 'gemini-enterprise' ? composedEventTarget(event) : event.target;
         if (!(target instanceof Element)) return;
         // Ownership may become valid only after a native composer remount; prove at the event.
         const current = readAdapter();

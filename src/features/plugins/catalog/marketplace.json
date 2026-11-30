@@ -362,6 +362,11 @@
       "name": "gemini-enterprise-chat-line-height",
       "source": "sites/gemini-enterprise/plugins/chat-line-height/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-ctrl-enter-send",
+      "source": "sites/gemini-enterprise/plugins/ctrl-enter-send/plugin.json",
+      "official": true
     }
   ]
 }
