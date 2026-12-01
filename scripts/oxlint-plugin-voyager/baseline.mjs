@@ -14,7 +14,7 @@ export const REPOSITORY_ROOT = realpathSync(path.resolve(pluginDirectory, '../..
 export const BASELINE_PATH = path.join(pluginDirectory, 'baseline.json');
 
 export function isTestFile(filename) {
-  return /(?:^|\/)__tests__\//.test(filename) || /\.test\.tsx?$/.test(filename);
+  return /(?:^|\/)__tests__\//.test(filename) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(filename);
 }
 
 /** Test files plus the shared helpers in `src/tests/`, which run in the same realm. */
@@ -25,10 +25,7 @@ export function isTestCode(filename) {
 export function isProductionFile(filename) {
   const relative = relativeFilename(filename);
   return (
-    /^src\/.*\.tsx?$/.test(relative) &&
-    !isTestFile(relative) &&
-    !/\.spec\.tsx?$/.test(relative) &&
-    !relative.startsWith('src/tests/')
+    /^src\/.*\.tsx?$/.test(relative) && !isTestFile(relative) && !relative.startsWith('src/tests/')
   );
 }
 

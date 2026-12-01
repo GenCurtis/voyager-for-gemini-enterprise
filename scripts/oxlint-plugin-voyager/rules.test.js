@@ -368,6 +368,24 @@ describe('test-only enforcement', () => {
     },
   );
 
+  it.each([
+    'feature.test.js',
+    'feature.spec.ts',
+    'feature.spec.tsx',
+    'feature.test.mjs',
+    'feature.spec.cts',
+  ])('enforces test hygiene in %s through the repository config', (filename) => {
+    const result = lintSource(
+      "it.skip('waits', async () => { await new Promise(r => setTimeout(r, 25)); }, 10000);",
+      filename,
+    );
+    expect(result.status).toBe(1);
+    expect(result.diagnostics.map(({ code }) => code).sort()).toEqual([
+      'voyager(no-per-test-timeout)',
+      'voyager(no-real-sleep-in-tests)',
+      'voyager(no-unlinked-skip)',
+    ]);
+  });
   it('leaves production code outside these rules', () => {
     expect(
       lintSource(

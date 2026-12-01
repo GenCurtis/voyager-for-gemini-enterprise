@@ -13,8 +13,7 @@ their real entry points. The architecture lint test runs the actual config on
 fixtures with alias imports, relative imports, and cycles.
 
 `baselinedRule` accepts `targetsFile` in its fourth-argument options. Its default,
-`isTestFile`, preserves the three test rules' scope: `**/*.test.ts`,
-`**/*.test.tsx`, and `**/__tests__/**`. The production rule selects
+`isTestFile`, selects `.test` and `.spec` files across JavaScript and TypeScript extensions, including module variants, and files under `__tests__/`. The production rule selects
 `isProductionFile`, which checks canonical repository-relative `src/**/*.ts` and
 `src/**/*.tsx` paths, excluding `.test.ts(x)`, `.spec.ts(x)`, `__tests__/`, and
 `src/tests/`. A nested `src/` directory outside the repository root is not

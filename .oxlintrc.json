@@ -25,6 +25,10 @@
     "safari/Models/dmg_source/**"
   ],
   "rules": {
+    // File scope is shared with the baseline checker in baseline.mjs.
+    "voyager/no-real-sleep-in-tests": "error",
+    "voyager/no-per-test-timeout": "error",
+    "voyager/no-unlinked-skip": "error",
     "voyager/no-double-cast": "error",
     // Test files and src/tests/; scoped by the rule itself, like no-double-cast.
     "voyager/no-unforgeable-global-stub": "error",
@@ -97,14 +101,6 @@
             ]
           }
         ]
-      }
-    },
-    {
-      "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**"],
-      "rules": {
-        "voyager/no-real-sleep-in-tests": "error",
-        "voyager/no-per-test-timeout": "error",
-        "voyager/no-unlinked-skip": "error"
       }
     },
     {
