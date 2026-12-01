@@ -30,16 +30,25 @@ function walk(dir) {
   });
 }
 
-/** Test files that name any of the given changed `public/*.js` scripts. */
-export function testsReadingPublicScripts(changed) {
+/** Extra Vitest filters for inputs that tests load from disk or through a child CLI. */
+export function testsReadingDiskInputs(changed) {
   const scripts = changed
     .filter((file) => /^public\/[^/]+\.js$/.test(file))
     .map((file) => basename(file));
-  if (scripts.length === 0) return [];
-  return ['src', 'scripts'].flatMap(walk).filter((file) => {
-    const source = readFileSync(join(root, file), 'utf8');
-    return scripts.some((name) => source.includes(name));
-  });
+  const lintChanged = changed.some(
+    (file) =>
+      file === '.oxlintrc.json' || /^scripts\/oxlint-plugin-voyager\/[^/]+\.(mjs|json)$/.test(file),
+  );
+  const extra = lintChanged
+    ? ['scripts/__tests__/architecture-lint.test.ts', 'scripts/oxlint-plugin-voyager']
+    : [];
+  if (scripts.length === 0) return extra;
+  return extra.concat(
+    ['src', 'scripts'].flatMap(walk).filter((file) => {
+      const source = readFileSync(join(root, file), 'utf8');
+      return scripts.some((name) => source.includes(name));
+    }),
+  );
 }
 
 if (process.argv[1] && basename(process.argv[1]) === 'test-changed.mjs') {
@@ -47,7 +56,7 @@ if (process.argv[1] && basename(process.argv[1]) === 'test-changed.mjs') {
     ...git('diff', '--name-only', 'main').split('\n'),
     ...git('ls-files', '--others', '--exclude-standard').split('\n'),
   ].filter(Boolean);
-  const extra = testsReadingPublicScripts(changed);
+  const extra = testsReadingDiskInputs(changed);
 
   let status = vitest('--changed', 'main');
   if (status === 0 && extra.length > 0) status = vitest(...extra);

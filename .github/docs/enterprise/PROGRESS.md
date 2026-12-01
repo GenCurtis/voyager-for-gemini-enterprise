@@ -116,3 +116,7 @@ Markdown、PDF 和图片导出统一使用 Voyager for Gemini Enterprise 页脚�
 ## 2026-11-30 · Enterprise 提示词输入
 
 - 在已启用站点覆盖的隔离 Brave 中加载 Chrome 标准包。嵌套编辑器输入 `Prefix /Rev`，选择 `Review` 并按 Enter 得到 `Prefix Review the patch.`；同一测试会话刷新后恢复了相同草稿。真实组织页面的完整输入流程仍待验证。
+
+## 2026-12-01 · Lint 基线与压力测试
+
+Windows 上整库基线命令曾在启动 Oxlint 时因路径总长度失败。256 个带空格的长路径用例检查每个文件的诊断数量，另一个用例检查局部更新只收紧已测文件的配额。仓库级扫描覆盖生产和测试规则；规则实现、基线或根配置变化时，`test:changed` 会显式运行使用真实 CLI 的规则及架构边界测试。复验命令见 [Lint 说明](../../../scripts/oxlint-plugin-voyager/README.md)。
