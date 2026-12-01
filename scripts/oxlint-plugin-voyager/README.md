@@ -88,3 +88,13 @@ exit codes, zero-delay exceptions, baseline isolation/shrinking, and recursive
 or repeated helper branches. Production-scope fixtures copy the plugin and config
 into a temporary repository, so no fixture writes into this checkout's `src/`.
 Existing repository tests are not edited or used as permanent lint fixtures.
+
+## Reproduce a baseline check
+
+Run `bunx vitest run scripts/oxlint-plugin-voyager/baseline.test.js` to exercise
+the installed CLI with 256 long paths, including spaces and clean files. The
+test compares every reported file and count. A partial update must preserve
+allowances outside its input, even when the measured file has become clean.
+Run `bun scripts/oxlint-plugin-voyager/check-baseline.mjs` to check the actual
+checkout. Record the command, commit, exit code and output on both revisions
+when changing this contract. After merge, repeat the same command on main.
