@@ -112,3 +112,7 @@ Markdown、PDF 和图片导出统一使用 Voyager for Gemini Enterprise 页脚�
 ## 继续执行
 
 剩余实测包括 Prompt 原位插入和新装挂载、实际 PDF、账号切换与另一个会话。较大治理批次包括全局 Shadow DOM 补丁的逐个调用方迁移，以及跨目录 UI 复用边界。验证缺口、待产品决策和治理闭环条件在任务池中维护。[任务池](BACKLOG.md)
+
+## 2026-11-30 · Enterprise 提示词输入
+
+- 在已启用站点覆盖的隔离 Brave 中加载 Chrome 标准包。嵌套编辑器输入 `Prefix /Rev`，选择 `Review` 并按 Enter 得到 `Prefix Review the patch.`；同一测试会话刷新后恢复了相同草稿。真实组织页面的完整输入流程仍待验证。

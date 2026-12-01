@@ -6,7 +6,7 @@ import { isImeKeyEvent, type SendKeyMode } from '@/core/services/composer/sendKe
 import { SEND_SITE_POLICIES } from '@/core/services/composer/sendKeys/sendSitePolicies';
 import { resolveComposerOperation } from '@/core/services/composer/siteComposerOperation';
 import { nativeSiteComposerRoot } from '@/core/services/composer/siteInputReads';
-import { composedEventTarget } from '@/core/utils/composedTarget';
+import { composedEventTarget, editorSelection } from '@/core/utils/composedTarget';
 import { isGeminiEnterpriseEnvironment } from '@/core/utils/gemini';
 
 import { packagedSiteForUrl } from '../../sites/hostPolicy';
@@ -38,11 +38,7 @@ function isEnabledSendControl(control: HTMLElement): boolean {
 
 function insertEditorNewline(field: HTMLElement): void {
   const doc = field.ownerDocument;
-  const tree = field.getRootNode();
-  const selection =
-    tree instanceof ShadowRoot && 'getSelection' in tree && typeof tree.getSelection === 'function'
-      ? (tree.getSelection() as Selection | null)
-      : doc.getSelection();
+  const selection = editorSelection(field);
   const current = selection?.rangeCount ? selection.getRangeAt(0) : null;
   const inside = current && field.contains(current.commonAncestorContainer);
   const range = inside ? current.cloneRange() : doc.createRange();

@@ -1,6 +1,7 @@
 import { createPackageIcon } from '@/core/icons/promptManagerIcons';
 import type { PromptScheme } from '@/features/prompt/PromptSiteAdapter';
 
+import { insertTextIntoChatInput } from '../chatInput/index';
 import {
   type PromptQuery,
   type TokenPrompt,
@@ -102,4 +103,21 @@ export function isTextareaPromptOnlyValue(
     selected[0].start === 0 &&
     inputText === `${selected[0].name}${TOKEN_SPACER}`
   );
+}
+
+export function replaceRangeWithPromptBody(
+  input: HTMLElement,
+  range: Range,
+  body: string,
+): boolean {
+  if (!body.includes('\n')) {
+    range.deleteContents();
+    if (body.length > 0) range.insertNode(document.createTextNode(body));
+    return true;
+  }
+  const selection = window.getSelection();
+  if (!selection) return false;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return insertTextIntoChatInput(body, input);
 }

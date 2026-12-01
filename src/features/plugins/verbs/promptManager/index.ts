@@ -48,6 +48,7 @@ export const promptManagerPrimitive: Primitive<Readonly<Record<string, never>>> 
                 scope.signal,
               );
               await engine.startPanel();
+              if (!stay.signal.aborted) await engine.startComposerFeatures();
               const stop = () => cleanup.executeCleanups();
               // Only the mounted state adopts a successful start. A cancelled
               // start remains owned here, including its late-arriving teardown.

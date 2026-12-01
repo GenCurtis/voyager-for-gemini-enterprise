@@ -1,12 +1,23 @@
 import { readChatInput } from '@/core/gemini/composer/inputs';
+import enterpriseSite from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 
 import packaged from './prompt-input-protocol.json';
 import { resolvePromptInputRead } from './selectorInput';
 const SEND_COMPOSER_SELECTOR = packaged['slash.sendOwner'];
 
+const enterpriseHost = new URL(enterpriseSite.matches[0]).hostname;
+
+function isEnterprisePromptHost(doc: Document): boolean {
+  return doc.location?.hostname === enterpriseHost;
+}
+
 export function inputFromTarget(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof Element)) return null;
   if (target.closest('.gv-pm-panel, .gv-pm-slash-root, .gv-pm-slash-tooltip')) return null;
+  if (isEnterprisePromptHost(target.ownerDocument)) {
+    const field = target.closest<HTMLElement>(enterpriseSite.selectors.composer);
+    return field?.closest(enterpriseSite.selectors.composerRoot) ? field : null;
+  }
   return resolvePromptInputRead('slash.candidates', (selectors) => {
     const input = target.closest<HTMLElement>(selectors.join(', '));
     if (!input) return null;
@@ -54,4 +65,11 @@ export function findSlashTokenInput(token: HTMLElement): HTMLElement | null {
   return resolvePromptInputRead('slash.candidates', (selectors) =>
     token.closest<HTMLElement>(selectors.join(', ')),
   );
+}
+
+/** Run before the Enterprise send shortcut while completion owns the editor key. */
+export function listenForSlashKeys(listener: (event: KeyboardEvent) => void): () => void {
+  const target = isEnterprisePromptHost(document) ? window : document;
+  target.addEventListener('keydown', listener as EventListener, true);
+  return () => target.removeEventListener('keydown', listener as EventListener, true);
 }

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { setPageUrl, resetPageUrl } from '@/tests/pageUrl';
 
 import { startPromptSlashCommand } from '../slashPrompt';
 import {
@@ -16,6 +18,26 @@ describe('slashPromptEditing', () => {
   useSlashTestHarness(() => {
     destroy?.();
     destroy = null;
+  });
+
+  it('gives the open Enterprise menu Enter before an already installed send shortcut', () => {
+    setPageUrl('https://vertexaisearch.cloud.google.com/');
+    onTestFinished(resetPageUrl);
+    const input = createContentEditable('/review');
+    input.classList.add('ProseMirror');
+    const searchBar = document.body.appendChild(document.createElement('ucs-search-bar'));
+    searchBar.append(input);
+    const send = vi.fn();
+    document.addEventListener('keydown', send, true);
+    onTestFinished(() => document.removeEventListener('keydown', send, true));
+    destroy = startPromptSlashCommand({ scheme: () => 'light', initialItems: prompts }).destroy;
+    typeInto(input);
+    expect(document.querySelector('.gv-pm-slash-option-name')?.textContent).toBe('Code Review');
+    press(input, 'Enter');
+    expect(send).not.toHaveBeenCalled();
+    press(input, 'Escape');
+    press(input, 'Enter');
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the caret visible at the input start when Home is pressed after selection', () => {

@@ -1,3 +1,4 @@
+import { type PromptItem } from '@/core/types/sync';
 /**
  * The chat composer read as one string, whether it is a `<textarea>` or a
  * contenteditable editor.
@@ -8,7 +9,7 @@
  * a placed token's DOM text is its whole prompt body, so slash parsing only
  * reads what was typed after the last token.
  */
-import { type PromptItem } from '@/core/types/sync';
+import { editorSelection, deepActiveElement } from '@/core/utils/composedTarget';
 
 export const TOKEN_CLASS = 'gv-pm-slash-token';
 export const TOKEN_SPACER = '\u00a0';
@@ -51,7 +52,7 @@ function getCaretOffset(input: HTMLElement): {
     return { prefix: input.value.slice(0, end), range: null, baseOffset: 0 };
   }
 
-  const selection = window.getSelection();
+  const selection = editorSelection(input);
   if (!selection || selection.rangeCount === 0) {
     return { prefix: readText(input), range: null, baseOffset: 0 };
   }
@@ -139,7 +140,7 @@ function placeCaretAtTextOffset(input: HTMLElement, offset: number): void {
     range.selectNodeContents(input);
     range.collapse(true);
   }
-  const selection = window.getSelection();
+  const selection = editorSelection(input);
   if (!selection) return;
   input.focus();
   selection.removeAllRanges();
@@ -172,7 +173,7 @@ export function placeCaretAtInputStart(input: HTMLElement): void {
   }
   range.collapse(true);
 
-  const selection = window.getSelection();
+  const selection = editorSelection(input);
   if (!selection) return;
   input.focus();
   selection.removeAllRanges();
@@ -189,7 +190,7 @@ export function restoreCaretAfterInput(input: HTMLElement, offset: number): void
   queueMicrotask(() => {
     if (
       input.isConnected &&
-      document.activeElement === input &&
+      deepActiveElement() === input &&
       readText(input).slice(0, offset) === prefix
     ) {
       placeCaretAtTextOffset(input, offset);
@@ -209,7 +210,7 @@ export function restoreCaretAfterPrompt(
       const range = document.createRange();
       range.setStartAfter(token);
       range.collapse(true);
-      const selection = window.getSelection();
+      const selection = editorSelection(input);
       if (!selection) return;
       input.focus();
       selection.removeAllRanges();
@@ -220,7 +221,7 @@ export function restoreCaretAfterPrompt(
   };
   place();
   queueMicrotask(() => {
-    if (document.activeElement === input && readText(input).slice(0, offset) === prefix) place();
+    if (deepActiveElement() === input && readText(input).slice(0, offset) === prefix) place();
   });
 }
 
@@ -235,6 +236,23 @@ export function createQueryRange(query: PromptQuery): Range | null {
   range.setStart(start.node, start.offset);
   range.setEnd(end.node, end.offset);
   return range;
+}
+
+// ProseMirror owns the document model. Use its native text edit so selected
+// prompts survive reconciliation, preserve undo and remain visible before sending.
+export function replaceEnterpriseSlashQuery(query: PromptQuery, text: string): boolean | null {
+  const { input } = query;
+  const tree = input.getRootNode();
+  if (!(tree instanceof ShadowRoot) || tree.host.localName !== 'ucs-prosemirror-editor')
+    return null;
+  const range = createQueryRange(query);
+  const selection = editorSelection(input);
+  if (!input.isConnected || !selection || !range || range.toString() !== `/${query.query}`)
+    return false;
+  input.focus();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return input.ownerDocument.execCommand('insertText', false, text);
 }
 
 export function getQueryAnchorRect(query: PromptQuery, inputRect: DOMRect): DOMRect {
@@ -259,6 +277,8 @@ export function getQueryAnchorRect(query: PromptQuery, inputRect: DOMRect): DOMR
  */
 export function completeQuery(query: PromptQuery, name: string): boolean {
   const completed = `/${name.trim()}`;
+  const nativeEdit = replaceEnterpriseSlashQuery(query, completed);
+  if (nativeEdit !== null) return nativeEdit;
   if (query.input instanceof HTMLTextAreaElement) {
     query.input.focus();
     query.input.setRangeText(completed, query.start, query.end, 'end');
@@ -279,7 +299,7 @@ export function setCaretAfter(input: HTMLElement, node: Node): void {
   const range = document.createRange();
   range.selectNodeContents(node);
   range.collapse(false);
-  const selection = window.getSelection();
+  const selection = editorSelection(input);
   if (!selection) return;
   input.focus();
   selection.removeAllRanges();
@@ -330,7 +350,7 @@ export function getInputSelectionOffsets(
     return start === null || end === null ? null : { start, end };
   }
 
-  const selection = window.getSelection();
+  const selection = editorSelection(input);
   if (!selection || selection.rangeCount === 0) return null;
   const range = selection.getRangeAt(0);
   if (!input.contains(range.startContainer) || !input.contains(range.endContainer)) return null;

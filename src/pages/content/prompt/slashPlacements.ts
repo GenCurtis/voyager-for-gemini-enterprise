@@ -14,7 +14,6 @@
  */
 import type { PromptScheme } from '@/features/prompt/PromptSiteAdapter';
 
-import { insertTextIntoChatInput } from '../chatInput/index';
 import {
   type PromptQuery,
   TOKEN_CLASS,
@@ -25,6 +24,7 @@ import {
   getInputSelectionOffsets,
   getPromptAnchor,
   readText,
+  replaceEnterpriseSlashQuery,
   restoreCaretAfterInput,
   restoreCaretAfterPrompt,
 } from './slashComposerText';
@@ -39,6 +39,7 @@ import {
 } from './slashMarkers';
 import {
   replaceContentEditableQuery,
+  replaceRangeWithPromptBody,
   replaceTextareaQuery,
   isTextareaPromptOnlyValue,
   getAtomicPromptGap,
@@ -202,6 +203,8 @@ export function createPromptPlacements({
 
   return {
     place: (query, prompt, hideInputValue) => {
+      const nativeEdit = replaceEnterpriseSlashQuery(query, prompt.text);
+      if (nativeEdit !== null) return nativeEdit;
       const inserted =
         query.input instanceof HTMLTextAreaElement
           ? replaceTextareaQuery(query, prompt)
@@ -296,19 +299,6 @@ export function syncEditedPromptText(previous: string, next: string): void {
       if (record.text === previous) record.text = next;
     }
   }
-}
-
-function replaceRangeWithPromptBody(input: HTMLElement, range: Range, body: string): boolean {
-  if (!body.includes('\n')) {
-    range.deleteContents();
-    if (body.length > 0) range.insertNode(document.createTextNode(body));
-    return true;
-  }
-  const selection = window.getSelection();
-  if (!selection) return false;
-  selection.removeAllRanges();
-  selection.addRange(range);
-  return insertTextIntoChatInput(body, input);
 }
 
 function expandPromptTokens(input?: HTMLElement | null): void {

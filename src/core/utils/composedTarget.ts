@@ -26,3 +26,13 @@ export function composedTargetElement(event: Event): HTMLElement | null {
   const active = deepActiveElement();
   return active instanceof HTMLElement ? active : null;
 }
+
+/** The editor's selection can live inside a nested shadow root. */
+export function editorSelection(field: HTMLElement): Selection | null {
+  const tree = field.getRootNode();
+  return tree instanceof ShadowRoot &&
+    'getSelection' in tree &&
+    typeof tree.getSelection === 'function'
+    ? (tree.getSelection() as Selection | null)
+    : field.ownerDocument.getSelection();
+}

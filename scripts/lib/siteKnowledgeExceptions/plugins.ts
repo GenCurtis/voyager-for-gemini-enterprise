@@ -178,6 +178,12 @@ export const PLUGINS_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
     reason: 'select Gemini native draft persistence policy.',
   },
   {
+    file: 'src/features/plugins/verbs/draftSave/draftKey.ts',
+    kind: 'platform-branch',
+    values: { 'gemini-enterprise': 1 },
+    reason: 'scope Enterprise drafts by account route, region, organization and session.',
+  },
+  {
     file: 'src/features/plugins/verbs/draftSave/session.ts',
     kind: 'platform-branch',
     values: {
@@ -199,8 +205,10 @@ export const PLUGINS_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
     kind: 'platform-branch',
     values: {
       gemini: 1,
+      'gemini-enterprise': 1,
     },
-    reason: 'refuse native send shortcuts on Gemini Enterprise.',
+    reason:
+      'guard the legacy native Gemini route and read the Enterprise shadow editor event target.',
   },
   {
     file: 'src/features/plugins/verbs/turnNavigator/index.ts',

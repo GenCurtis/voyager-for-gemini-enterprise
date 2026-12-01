@@ -23,7 +23,7 @@
   "conversationIdPattern": "^/u/[0-9]+/[^/]+/home/cid/[^/]+/r/session/([^/?#]+)",
   "routeWords": ["home", "cid", "r", "session"],
   "prompt": {
-    "slash": false,
+    "slash": true,
     "triggerSpot": "fab",
     "scheme": "page"
   },

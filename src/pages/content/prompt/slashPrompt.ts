@@ -13,6 +13,7 @@ import { promptStorageService } from '@/core/services/StorageService';
 import { isImeKeyEvent } from '@/core/services/composer/sendKeys/sendKeyIntent';
 import { StorageKeys } from '@/core/types/common';
 import { type PromptItem } from '@/core/types/sync';
+import { composedEventTarget } from '@/core/utils/composedTarget';
 import { isUserEvent } from '@/core/utils/userEvent';
 import type { PromptScheme } from '@/features/prompt/PromptSiteAdapter';
 import { isPromptTemplate } from '@/features/prompt/model/promptTemplate';
@@ -41,6 +42,7 @@ import {
   inputFromTarget,
   findPromptInputForSendButton,
   findSlashFormInput,
+  listenForSlashKeys,
   isInsideSlashInput,
 } from './slashInputTargets';
 import { ghostSuffix, isPromptItem, matchSlashPrompts } from './slashMatch';
@@ -293,9 +295,7 @@ export function startPromptSlashCommand(options: SlashPromptOptions): SlashPromp
     showGhost(activeQuery, prompt.name, scheme());
   }
 
-  function refresh(target: EventTarget | null): void {
-    const input = inputFromTarget(target);
-    if (!input) return;
+  function refresh(input: HTMLElement): void {
     const query = getPromptQuery(input);
     if (!query) {
       close();
@@ -308,15 +308,15 @@ export function startPromptSlashCommand(options: SlashPromptOptions): SlashPromp
   }
 
   function onInput(event: Event): void {
-    const input = inputFromTarget(event.target);
+    const input = inputFromTarget(composedEventTarget(event));
     if (!input) return;
     if (slashRefreshSuppressedInputs.has(input)) return;
     placements.afterInput(input);
-    refresh(event.target);
+    refresh(input);
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    const input = inputFromTarget(event.target);
+    const input = inputFromTarget(composedEventTarget(event));
     if (!input) return;
     if (isImeKeyEvent(event)) return;
 
@@ -420,7 +420,7 @@ export function startPromptSlashCommand(options: SlashPromptOptions): SlashPromp
   }
 
   function onBeforeInput(event: InputEvent): void {
-    const input = inputFromTarget(event.target);
+    const input = inputFromTarget(composedEventTarget(event));
     if (!input) return;
     placements.noteEdit(input);
     if (!event.inputType.startsWith('delete')) return;
@@ -497,7 +497,7 @@ export function startPromptSlashCommand(options: SlashPromptOptions): SlashPromp
   const onScrollOrResize = () => position();
   document.addEventListener('input', onInput, true);
   document.addEventListener('beforeinput', onBeforeInput, true);
-  document.addEventListener('keydown', onKeydown, true);
+  const stopKeys = listenForSlashKeys(onKeydown);
   document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('click', onClick, true);
   document.addEventListener('submit', onSubmit, true);
@@ -516,7 +516,7 @@ export function startPromptSlashCommand(options: SlashPromptOptions): SlashPromp
       templateFill = null;
       document.removeEventListener('input', onInput, true);
       document.removeEventListener('beforeinput', onBeforeInput, true);
-      document.removeEventListener('keydown', onKeydown, true);
+      stopKeys();
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('submit', onSubmit, true);
