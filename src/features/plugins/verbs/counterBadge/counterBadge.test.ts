@@ -109,6 +109,26 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
+it('renders the composer badge inside its shadow host and removes its scoped styles on disable', async () => {
+  const adapter = requireBundledSiteAdapter('gemini-enterprise');
+  const host = document.body.appendChild(document.createElement('ucs-search-bar'));
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = '<slot></slot>';
+  host.innerHTML = '<div class="ProseMirror" contenteditable="true"><p>draft</p></div>';
+  const scope = activate(adapter, { target: 'composer', metric: 'chars' });
+  const badge = root.querySelector<HTMLElement>('[data-gv-counter-badge]')!;
+  expect(badgeLabel(badge)).toBe('5 chars');
+  expect(root.querySelector('style')?.textContent).toContain('::before');
+  const field = host.querySelector<HTMLElement>('.ProseMirror')!;
+  field.innerHTML =
+    '<p><span class="placeholder ProseMirror-widget" contenteditable="false">Ask Gemini Enterprise</span><br class="ProseMirror-trailingBreak"></p>';
+  field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  await vi.advanceTimersByTimeAsync(20);
+  expect(badge.hidden).toBe(true);
+  await scope.dispose();
+  expect(root.querySelector('style, [data-gv-counter-badge]')).toBeNull();
+});
+
 describe('counterBadge metrics', () => {
   it('counts code points without line breaks, so an astral emoji is one character', () => {
     expect(countText('a😀b', 'chars')).toBe(3);

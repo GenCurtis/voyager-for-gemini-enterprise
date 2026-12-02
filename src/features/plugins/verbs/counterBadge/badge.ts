@@ -67,6 +67,7 @@ html[data-gv-scheme='dark'] .${COUNTER_BADGE_CLASS} {
 }
 body.gv-rtl .${COUNTER_BADGE_CLASS} { direction: rtl; }
 .${COUNTER_ANCHOR_CLASS} { position: relative !important; }
+:host(.${COUNTER_ANCHOR_CLASS}) { position: relative !important; }
 .gv-counter-badge-composer {
   position: absolute;
   bottom: calc(100% + 4px);

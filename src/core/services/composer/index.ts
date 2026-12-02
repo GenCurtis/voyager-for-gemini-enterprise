@@ -13,7 +13,12 @@ const NON_TEXT_ELEMENTS = new Set(['style', 'script', 'svg', 'template']);
 
 function domText(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? '';
-  if (node instanceof Element && NON_TEXT_ELEMENTS.has(node.localName)) return '';
+  if (
+    node instanceof Element &&
+    (NON_TEXT_ELEMENTS.has(node.localName) ||
+      node.matches('.placeholder.ProseMirror-widget[contenteditable="false"]'))
+  )
+    return '';
   if (
     node instanceof Element &&
     /^(P|DIV)$/.test(node.tagName) &&

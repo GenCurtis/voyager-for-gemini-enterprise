@@ -15,10 +15,12 @@ import {
   positionAnchor,
   unclippedAnchor,
 } from '@/core/services/composer/composerAnchor';
+import { composedEventTarget } from '@/core/utils/composedTarget';
 import { onCachedLanguageChange } from '@/utils/i18n';
 
 import {
   COUNTER_ANCHOR_CLASS,
+  COUNTER_BADGE_CSS,
   counterLabel,
   createBadge,
   isCounterBadge,
@@ -45,6 +47,7 @@ export function startComposerBadge(options: ComposerBadgeOptions): () => void {
   const badge = createBadge(doc, 'composer');
   let field: HTMLElement | null = null;
   let anchor: HTMLElement | null = null;
+  let shadowStyle: HTMLStyleElement | undefined;
   let anchorPosition: AnchorPosition | undefined;
   let count = 0;
   let frame = 0;
@@ -72,6 +75,8 @@ export function startComposerBadge(options: ComposerBadgeOptions): () => void {
 
   const releaseAnchor = (): void => {
     badge.remove();
+    shadowStyle?.remove();
+    shadowStyle = undefined;
     anchorPosition?.release();
     anchor = null;
     anchorPosition = undefined;
@@ -102,11 +107,20 @@ export function startComposerBadge(options: ComposerBadgeOptions): () => void {
           options.resolveSelectors ? badge : null,
         );
     }
-    if (anchor && badge.parentElement !== anchor) anchor.append(badge);
+    if (!anchor) return;
+    // An unslotted light-DOM child of a shadow host has no rendered box.
+    const mount = anchor.shadowRoot ?? anchor;
+    const tree = mount.getRootNode();
+    if (tree instanceof ShadowRoot && !shadowStyle) {
+      shadowStyle = doc.createElement('style');
+      shadowStyle.textContent = COUNTER_BADGE_CSS;
+      tree.append(shadowStyle);
+    }
+    if (badge.parentNode !== mount) mount.append(badge);
   };
 
   const onInput = (event: Event): void => {
-    const target = event.target;
+    const target = composedEventTarget(event);
     if (!(target instanceof Element)) return;
     const current = options.resolveSelectors?.() ?? { composer, composerRoot };
     if (options.resolveSelectors) bind(current);

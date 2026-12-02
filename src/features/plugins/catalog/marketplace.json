@@ -369,6 +369,11 @@
       "official": true
     },
     {
+      "name": "gemini-enterprise-composer-counter",
+      "source": "sites/gemini-enterprise/plugins/composer-counter/plugin.json",
+      "official": true
+    },
+    {
       "name": "gemini-enterprise-draft-save",
       "source": "sites/gemini-enterprise/plugins/draft-save/plugin.json",
       "official": true
