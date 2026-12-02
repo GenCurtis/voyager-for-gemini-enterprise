@@ -402,6 +402,11 @@ export const NON_SETTINGS_BACKUP_POLICIES = {
     reason:
       'Prompt history is a device-local record of sent/edited prompts and is intentionally not backed up.',
   },
+  [StorageKeys.ENTERPRISE_DEFAULT_MODEL_PREFIX]: {
+    storage: 'local',
+    disposition: 'device-local',
+    reason: 'The model menu depends on the local Enterprise account route and organization.',
+  },
   [StorageKeys.SITE_DRAFT_PREFIX]: {
     storage: 'local',
     disposition: 'device-local',

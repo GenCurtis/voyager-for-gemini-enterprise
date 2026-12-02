@@ -15,6 +15,8 @@ A browser extension for the standalone Gemini Enterprise app. Save prompts, jump
 | Reading width         | Sets an adjustable maximum width for reading and composing. Turning the feature off restores the host layout.                                                                                           |
 | Conversation export   | Supports whole conversations and selected messages or turns. JSON, Markdown, and PNG were generated in Brave. The PDF option uses browser printing and still needs end-to-end verification.             |
 
+In the development build, open the Enterprise model menu and star a model to use it for new chats. Click the star again to clear the preference. Preferences are local to each account, region and organization.
+
 The composer also supports saved-prompt completion, send shortcuts, local drafts scoped to the account and organization, and an optional live draft counter.
 
 If the prompt panel is missing, check that `vertexaisearch.cloud.google.com` is included in Prompt Manager’s website coverage. See the [feature matrix](.github/docs/enterprise/FEATURE_PARITY.md) for browser evidence and the differences from upstream Voyager.

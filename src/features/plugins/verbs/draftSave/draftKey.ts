@@ -4,6 +4,7 @@
  * composer. The `gvDraft:` namespace never overlaps Gemini's `gvDraft_<path>`
  * entries, and each site prunes only its own keys.
  */
+import { enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import { isEphemeralChat } from '@/features/plugins/sends/trackUserSends';
 import { parseSiteConversation } from '@/features/plugins/sites/siteConversation';
@@ -35,9 +36,9 @@ export function draftKeyFor(site: DraftSite, href: string): string | null {
     }
     if (url.origin !== 'https://vertexaisearch.cloud.google.com') return null;
     const path = url.pathname.replace(/\/$/, '');
-    const route = /^(\/u\/\d+\/[^/]+\/home\/cid\/[^/]+)(?:\/r\/session\/([^/]+))?$/.exec(path);
+    const route = enterpriseChatRoute(path);
     if (!route) return null;
-    return route[2] ? `conv:${path}` : `new:${path}`;
+    return route.session ? `conv:${path}` : `new:${path}`;
   }
   const conversation = parseSiteConversation(
     { siteId: site.id, conversationIdPattern: site.conversationIdPattern },

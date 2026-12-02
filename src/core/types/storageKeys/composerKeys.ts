@@ -42,6 +42,7 @@ export const COMPOSER_STORAGE_KEYS = {
   PROMPT_HISTORY_ITEMS: 'gvPromptHistoryItems',
 
   // Default Model
+  ENTERPRISE_DEFAULT_MODEL_PREFIX: 'gvEnterpriseDefaultModel:',
   DEFAULT_MODEL: 'gvDefaultModel',
   DEFAULT_THINKING_LEVEL: 'gvDefaultThinkingLevel',
   // Master switch for auto-applying the stored default model / thinking level

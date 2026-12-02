@@ -5,6 +5,7 @@ import { startChatGptJump } from './chatGptJump';
 import { startCreateMode } from './createMode/index';
 import { startDefaultModelStarCleanupPageService } from './defaultModel/starCleanupPageService';
 import { startEdgeFinalVersionNotice } from './edgeFinalVersionNotice';
+import { startEnterpriseDefaultModel } from './enterpriseDefaultModel';
 import { startEnterpriseTurnInfo } from './enterpriseTurnInfo';
 import type { NativeFeature } from './featureLifecycle';
 import { startForkLinkFinisher } from './fork/linkFinisher';
@@ -23,6 +24,12 @@ import { startWatermarkImageHealth } from './watermarkRemover';
 
 /** Permanent page services and unmigrated native features; optional migrated features belong to PluginHost. */
 export const NATIVE_FEATURES = {
+  enterpriseDefaultModel: {
+    id: 'enterprise-default-model',
+    position: CleanupPositions.CleanupEnterpriseDefaultModel,
+    start: startEnterpriseDefaultModel,
+    inertReason: 'Only the Enterprise model picker can apply the organization preference.',
+  },
   enterpriseTurnInfo: {
     id: 'enterprise-turn-info',
     position: CleanupPositions.CleanupEnterpriseTurnInfo,

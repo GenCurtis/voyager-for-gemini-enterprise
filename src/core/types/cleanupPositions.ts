@@ -37,6 +37,7 @@ export enum CleanupPositions {
   CleanupAccountContextBridge,
   CleanupChatGptJump,
   CleanupEnterpriseTurnInfo,
+  CleanupEnterpriseDefaultModel,
   /** Before the renderers it starts: no late start may mount once teardown began. */
   CleanupRendererStartup,
   CleanupDefaultModel,
