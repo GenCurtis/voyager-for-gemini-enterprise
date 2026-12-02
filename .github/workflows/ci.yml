@@ -230,7 +230,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        browser: ${{ fromJSON((needs.changes.outputs.app == 'true' || needs.changes.outputs.core == 'true') && '["chrome","edge","firefox","safari"]' || '["safari"]') }}
+        browser: [chrome, edge, firefox, safari]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
