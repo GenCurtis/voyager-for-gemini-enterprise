@@ -4,7 +4,7 @@ A browser extension for the standalone Gemini Enterprise app. Save prompts, jump
 
 [简体中文](.github/README_ZH.md) · [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases) · [Contributing](.github/CONTRIBUTING.md)
 
-> **Chromium preview.** [Download the 2.3.6 ZIP](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/download/enterprise-v2.3.6/voyager-enterprise-chromium-2.3.6-preview.zip) · [Release notes and installation](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/tag/enterprise-v2.3.6). Verified on Brave with one Enterprise deployment.
+> **Chromium release.** Get the browser-ready ZIP and installation instructions from the [latest release](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/latest). Verified in Brave on one Enterprise deployment.
 
 ## What you get
 
@@ -15,13 +15,17 @@ A browser extension for the standalone Gemini Enterprise app. Save prompts, jump
 | Reading width         | Sets an adjustable maximum width for reading and composing. Turning the feature off restores the host layout.                                                                                           |
 | Conversation export   | Supports whole conversations and selected messages or turns. JSON, Markdown, and PNG were generated in Brave. The PDF option uses browser printing and still needs end-to-end verification.             |
 
+The composer also supports saved-prompt completion, send shortcuts, local drafts scoped to the account and organization, and an optional live draft counter.
+
 If the prompt panel is missing, check that `vertexaisearch.cloud.google.com` is included in Prompt Manager’s website coverage. See the [feature matrix](.github/docs/enterprise/FEATURE_PARITY.md) for browser evidence and the differences from upstream Voyager.
 
 ## Compatibility
 
 The verified deployment uses `vertexaisearch.cloud.google.com` and organization routes shaped like `/u/<account>/<region>/home/cid/<organization>`. Browser verification covers Brave and one Enterprise deployment. Other browsers and Enterprise deployments have their own verification status in the [feature matrix](.github/docs/enterprise/FEATURE_PARITY.md).
 
-Folders, bulk deletion, Gems, Deep Research export, and Google Drive sync are outside the current Enterprise preview.
+The release loads its main content script on Enterprise by default. The development build also loads it on standard Gemini and AI Studio. ChatGPT access is optional in both builds. Supported sites share editor improvements, and Markdown exports on Gemini and ChatGPT use this fork’s footer and include the local UTC offset.
+
+Folders, bulk deletion, Gems, Deep Research export, and Google Drive sync are outside the current Enterprise release.
 
 ## Install
 
@@ -29,7 +33,7 @@ For a published build, open [GitHub Releases](https://github.com/GenCurtis/voyag
 
 To test a GitHub build, download the `voyager-enterprise-chromium-*` artifact from a [CI run](https://github.com/GenCurtis/voyager-for-gemini-enterprise/actions/workflows/ci.yml). Extract it and load the directory containing `manifest.json` in Chrome or Brave.
 
-To build a preview from source, first install Bun. Then run the commands below.
+To build from source, first install Bun. Then run the commands below.
 
 ```sh
 git clone https://github.com/GenCurtis/voyager-for-gemini-enterprise.git

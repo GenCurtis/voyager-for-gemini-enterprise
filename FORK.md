@@ -31,13 +31,15 @@ git merge --no-ff upstream/main
 
 Review any conflicts around permissions, Enterprise catalog data, and packaging. Run the lint, type, plugin catalog, and affected test checks, then open the sync PR in the Enterprise repository. Keep the merge commit when landing the sync so the next comparison starts at the new upstream commit.
 
-## First release
+## Publish a Chromium release
 
-The initial distribution target is a browser-ready Chromium package in this repository’s [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases). CI uploads a Chromium preview for test installation after checking the production package. Use the [release template](.github/RELEASE_TEMPLATE.md) to describe the asset, verified browser, and deployment scope.
+Upstream Voyager publishes from a `v*` tag. Its [release workflow](https://github.com/voyager-crew/voyager/blob/v2.3.7/.github/workflows/release.yml) coordinates Safari signing and notarization, browser packaging, GitHub Releases and store submissions.
 
-Before publishing, verify the packaged extension on a clean browser profile and an Enterprise test conversation. Reconcile the remaining test failures and verify the browser-facing description, permissions, and upgrade behavior. Existing Firefox and Safari build checks provide development coverage. Native installation, extension/store identities, signing, Google Drive OAuth, GitHub Pages, and store publication need decisions and credentials owned by the Enterprise project.
+Enterprise publishes a browser-ready Chromium ZIP in [this repository’s releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases). For a stable release:
 
-The inherited store, Pages, and npm publishing workflows run under the upstream repository identity. Enterprise release assets are attached to a GitHub Release in this repository. Enterprise release tags use the `enterprise-v` prefix to keep the host extension version aligned with its upstream engine.
+1. Verify the version in the production manifest and run `bun run plugin:release:check` and `bun run verify:pr`.
+2. Run CI on the Enterprise default branch. Download the Chromium artifact named for the passing commit. Check the archive has a root-level `manifest.json` with the intended version, run the privacy scan and load the extracted ZIP in a clean browser profile.
+3. Tag that commit `enterprise-v<version>`. Attach the verified ZIP as `voyager-enterprise-chromium-<version>.zip`, include its SHA-256 and publish a stable GitHub Release marked Latest. The [release template](.github/RELEASE_TEMPLATE.md) covers installation, verified scope and known limitations.
 
 ## Integration boundaries
 
