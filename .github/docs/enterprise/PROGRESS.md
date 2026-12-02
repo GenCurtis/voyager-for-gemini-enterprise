@@ -120,3 +120,7 @@ Markdown、PDF 和图片导出统一使用 Voyager for Gemini Enterprise 页脚�
 ## 2026-12-01 · Lint 基线与压力测试
 
 Windows 上整库基线命令曾在启动 Oxlint 时因路径总长度失败。256 个带空格的长路径用例检查每个文件的诊断数量，另一个用例检查局部更新只收紧已测文件的配额。仓库级扫描覆盖生产和测试规则；规则实现、基线或根配置变化时，`test:changed` 会显式运行使用真实 CLI 的规则及架构边界测试。复验命令见 [Lint 说明](../../../scripts/oxlint-plugin-voyager/README.md)。
+
+## 2026-12-01 · 同步 Voyager 2.3.7
+
+从 fork 的 `0a7ce7a00` 纳入上游 `35d94196d..b7a9a43a9` 的八个提交。共享改动覆盖 ChatGPT 长回复跳转、图片导出、桥接和 Gemini React 版阅读宽度。保留 Enterprise 产品描述、扩展身份和已发布下载入口。
