@@ -83,3 +83,40 @@ it('exports the host stop indicator as a quotation and leaves authored status te
     turn.remove();
   }
 });
+
+it('keeps cited external links from the separate grounding reply at UTF-8 segment boundaries', async () => {
+  const text = '  前🚀后。正文结束';
+  const reference = (uri: string) => ({ documentMetadata: { uri } });
+  const response = {
+    detailedAssistAnswer: {
+      replies: [
+        { groundedContent: { content: { text } } },
+        {
+          groundedContent: {
+            textGroundingMetadata: {
+              references: [
+                reference('https://example.org/ref(a)'),
+                reference('javascript:alert(1)'),
+                reference('https://example.net/second'),
+              ],
+              segments: [
+                { startIndex: '5', endIndex: '12', text: '🚀后', referenceIndices: [0, 0, 1] },
+                { endIndex: '9999', text: 'stale segment', referenceIndices: [2] },
+              ],
+            },
+          },
+        },
+      ],
+    },
+  };
+  vi.mocked(requestEnterpriseSession).mockResolvedValue({
+    ...capture,
+    session: { turns: [response] },
+  });
+  const [answer] = (await readEnterpriseSessionSnapshots(site))!;
+  expect(answer.text).toContain('前🚀后 [example.org](<https://example.org/ref(a)>)。');
+  expect(answer.text.match(/example\.org\/ref/g)).toHaveLength(1);
+  expect(answer.text).toContain('https://example.net/second');
+  expect(answer.content.html).toContain('href="https://example.org/ref(a)"');
+  expect(answer.text).not.toContain('javascript:');
+});

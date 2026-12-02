@@ -18,6 +18,7 @@ import {
   catalogMessageIdentity,
   createCatalogSnapshot,
 } from './catalogSnapshot';
+import { withEnterpriseCitations } from './enterpriseGroundedAnswer';
 import { hasMountedEnterpriseStatus } from './enterpriseResponseStatus';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 
@@ -56,14 +57,18 @@ function answerText(rawReplies: unknown): string | null {
   if (rawReplies == null) return '';
   if (!Array.isArray(rawReplies)) return null;
   let answer = '';
+  let metadata: unknown;
   for (const rawReply of rawReplies) {
     const reply = asRecord(rawReply);
     if (!reply) return null;
-    const content = asRecord(asRecord(reply.groundedContent)?.content);
+    const grounded = asRecord(reply.groundedContent);
+    const content = asRecord(grounded?.content);
+    if (!content?.thought && grounded?.textGroundingMetadata)
+      metadata = grounded.textGroundingMetadata;
     if (!content?.thought && typeof content?.text === 'string')
-      answer = content.text.trim() || answer;
+      answer = content.text.trim() ? content.text : answer;
   }
-  return answer;
+  return withEnterpriseCitations(answer, metadata);
 }
 
 function readTurns(raw: unknown): ApiTurn[] | null {
