@@ -38,6 +38,7 @@ let bridge: Harness;
 let input: HTMLInputElement;
 let pageFiles: File[] = [];
 let changes = 0;
+let uploadStarted: Promise<Event>;
 let behavior: UploadBehavior = {};
 let stored: Map<string, Uint8Array>;
 
@@ -128,6 +129,9 @@ beforeEach(() => {
     },
   });
   input.addEventListener('change', renderUpload);
+  uploadStarted = new Promise((resolve) =>
+    input.addEventListener('change', resolve, { once: true }),
+  );
   bridge = createHarness(background);
 });
 
@@ -142,7 +146,7 @@ describe('Local Bridge composer.attach', () => {
   it('hands the verified file to the composer and succeeds once its card has settled', async () => {
     const bytes = bytesOf(BLOB_CHUNK_BYTES * 2 + 1234);
     bridge.start('composer.attach', { blobs: [blobOf('b1', 'gemini-voyager.zip', bytes)] });
-    await untilSettled(() => changes > 0);
+    await uploadStarted;
     expect(changes).toBe(1);
     expect(pageFiles.map((file) => [file.name, file.type, file.size])).toEqual([
       ['gemini-voyager.zip', 'application/zip', bytes.length],
@@ -169,7 +173,7 @@ describe('Local Bridge composer.attach', () => {
 
   it('lets composer.send go out with the attachment it expects', async () => {
     bridge.start('composer.attach', { blobs: [blobOf('b1', 'proj.zip', bytesOf(4096))] });
-    await untilSettled(() => changes > 0);
+    await uploadStarted;
     await vi.advanceTimersByTimeAsync(5_000);
     expect(bridge.outcome()?.ok).toBe(true);
 
@@ -183,7 +187,7 @@ describe('Local Bridge composer.attach', () => {
     // Measured 2026-10-18: a second note.txt shows as note(2).txt once it has uploaded.
     behavior = { uploadedName: (name) => name.replace(/\.txt$/, '(2).txt') };
     bridge.start('composer.attach', { blobs: [blobOf('b1', 'note.txt', bytesOf(64))] });
-    await untilSettled(() => changes > 0);
+    await uploadStarted;
     await vi.advanceTimersByTimeAsync(5_000);
     expect(bridge.outcome()?.ok).toBe(true);
 
@@ -213,7 +217,7 @@ describe('Local Bridge composer.attach', () => {
   it('reports attachment-rejected when no card ever shows the file', async () => {
     behavior = { previewAfterMs: null };
     bridge.start('composer.attach', { blobs: [blobOf('b1', 'proj.zip', bytesOf(4096))] });
-    await untilSettled(() => changes > 0);
+    await uploadStarted;
     await vi.advanceTimersByTimeAsync(26_000);
     const outcome = bridge.outcome();
     expect(errorCode(outcome)).toBe('attachment-rejected');
@@ -229,7 +233,7 @@ describe('Local Bridge composer.attach', () => {
       { blobs: [blobOf('b1', 'proj.zip', bytesOf(4096))] },
       { deadline: Date.now() + 20_000 },
     );
-    await untilSettled(() => changes > 0);
+    await uploadStarted;
     await vi.advanceTimersByTimeAsync(21_000);
     const outcome = bridge.outcome();
     expect(errorCode(outcome)).toBe('unverified');
@@ -246,7 +250,7 @@ describe('Local Bridge composer.attach', () => {
       { blobs: [blobOf('b1', 'proj.zip', bytesOf(4096))] },
       { deadline: Date.now() + 20_000 },
     );
-    await untilSettled(() => changes > 0);
+    await uploadStarted;
     await vi.advanceTimersByTimeAsync(21_000);
     expect(errorCode(bridge.outcome())).toBe('timeout');
   });
