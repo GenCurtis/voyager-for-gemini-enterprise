@@ -31,15 +31,13 @@ git merge --no-ff upstream/main
 
 Review any conflicts around permissions, Enterprise catalog data, and packaging. Run the lint, type, plugin catalog, and affected test checks, then open the sync PR in the Enterprise repository. Keep the merge commit when landing the sync so the next comparison starts at the new upstream commit.
 
-## Publish a Chromium release
+## Publish an Enterprise release
 
-Upstream Voyager publishes from a `v*` tag. Its [release workflow](https://github.com/voyager-crew/voyager/blob/v2.3.7/.github/workflows/release.yml) coordinates Safari signing and notarization, browser packaging, GitHub Releases and store submissions.
+The upstream plugin engine and data formats use the three-part package version. Browser builds append the fork's numeric `enterpriseRevision` from `package.json`. Engine 2.3.7 with revision 1 installs as 2.3.7.1.
 
-Enterprise publishes a browser-ready Chromium ZIP in [this repository’s releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases). For a stable release:
-
-1. Verify the version in the production manifest and run `bun run plugin:release:check` and `bun run verify:pr`.
-2. Run CI on the Enterprise default branch. Download the Chromium artifact named for the passing commit. Check the archive has a root-level `manifest.json` with the intended version, run the privacy scan and load the extracted ZIP in a clean browser profile.
-3. Tag that commit `enterprise-v<version>`. Attach the verified ZIP as `voyager-enterprise-chromium-<version>.zip`, include its SHA-256 and publish a stable GitHub Release marked Latest. The [release template](.github/RELEASE_TEMPLATE.md) covers installation, verified scope and known limitations.
+1. Set the revision and add release notes in `.github/releases/<version>.md`. Run `bun run plugin:release:check` and `bun run verify:pr`.
+2. Push the release commit to the Enterprise default branch and wait for CI. Its browser jobs build, privacy-check and package the Chromium ZIP, Firefox unsigned test XPI and macOS Safari web test ZIP. Each filename starts with `voyager-enterprise-<version>-<platform>`.
+3. Tag the passing commit `enterprise-v<version>` and push the tag to this repository. The [Enterprise release workflow](.github/workflows/enterprise-release.yml) downloads those three packages from that commit's successful main CI run. It verifies the filenames and embedded versions, then publishes a stable GitHub Release with SHA-256 checksums.
 
 ## Integration boundaries
 

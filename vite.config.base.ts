@@ -23,10 +23,12 @@ const buildTarget = process.env.VOYAGER_BUILD_TARGET === 'edge' ? 'edge' : 'chro
 // set this flag to true, if you want localization support
 const localize = true;
 
+export const enterpriseVersion = [pkg.version, pkg.enterpriseRevision].join('.');
+
 export const baseManifest = {
   ...manifest,
-  version: pkg.version,
   ...(isDev ? devManifest : ({} as ManifestV3Export)),
+  version: enterpriseVersion,
   ...(localize
     ? {
         name: '__MSG_extName__',

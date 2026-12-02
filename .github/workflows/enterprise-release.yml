@@ -1,0 +1,48 @@
+name: Publish Enterprise release
+
+on:
+  push:
+    tags: ['enterprise-v*']
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: enterprise-release-${{ github.ref }}
+
+jobs:
+  publish:
+    if: github.repository == 'GenCurtis/voyager-for-gemini-enterprise'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download packages from passing main CI for the tagged commit
+        run: |
+          version=$(node -p 'const p=require("./package.json"); [p.version,p.enterpriseRevision].join(".")')
+          test "$TAG" = "enterprise-v$version"
+          run=$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$run"
+          gh run download "$run" --pattern "voyager-enterprise-$version-*" --dir ci-artifacts
+          mkdir release-assets
+          mv ci-artifacts/*/* release-assets/
+          python3 scripts/package-enterprise.py --verify-set release-assets
+          echo "Verified source CI: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish release and checksums
+        run: |
+          version=${TAG#enterprise-v}
+          cp ".github/releases/$version.md" "$RUNNER_TEMP/release.md"
+          (
+            cd release-assets
+            printf '\n## SHA-256\n\n```text\n' >> "$RUNNER_TEMP/release.md"
+            sha256sum * >> "$RUNNER_TEMP/release.md"
+            printf '```\n' >> "$RUNNER_TEMP/release.md"
+          )
+          gh release create "$TAG" release-assets/* --verify-tag --latest \
+            --title "Voyager for Gemini Enterprise $version" --notes-file "$RUNNER_TEMP/release.md"

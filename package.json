@@ -1,6 +1,7 @@
 {
   "name": "voyager",
   "version": "2.3.7",
+  "enterpriseRevision": 1,
   "description": "Browser extension for Gemini Enterprise with a prompt library, conversation timeline, adjustable reading width, and export tools.",
   "packageManager": "bun@1.3.12",
   "license": "GPL-3.0",

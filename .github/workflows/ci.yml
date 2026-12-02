@@ -234,18 +234,23 @@ jobs:
           bun-version: '1.3.12'
       - run: bun install --frozen-lockfile
       - run: bun run build:${{ matrix.browser }}
-      - name: Verify the Enterprise Chromium preview
-        if: github.repository == 'GenCurtis/voyager-for-gemini-enterprise' && matrix.browser == 'chrome'
+      - name: Package the Enterprise web extension
+        id: enterprise
+        if: github.repository == 'GenCurtis/voyager-for-gemini-enterprise' && matrix.browser != 'edge'
+        env:
+          TARGET: ${{ matrix.browser }}
         run: |
-          test -f dist_chrome/manifest.json
-          test -f dist_chrome/_locales/en/messages.json
-          node scripts/verify-release-privacy.mjs dist_chrome
-      - name: Upload the Enterprise Chromium preview
-        if: github.repository == 'GenCurtis/voyager-for-gemini-enterprise' && matrix.browser == 'chrome'
+          python3 scripts/package-enterprise.py "$TARGET" release-assets
+          for archive in release-assets/*; do
+            filename=$(basename "$archive")
+            echo "name=${filename%.*}" >> "$GITHUB_OUTPUT"
+          done
+      - name: Upload the Enterprise package
+        if: steps.enterprise.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: voyager-enterprise-chromium-${{ github.sha }}
-          path: dist_chrome/
+          name: ${{ steps.enterprise.outputs.name }}
+          path: release-assets/
           if-no-files-found: error
 
   # ── Docs build ────────────────────────────────────────────────────────

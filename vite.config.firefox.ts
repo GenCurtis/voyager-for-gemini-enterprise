@@ -2,8 +2,7 @@ import { ManifestV3Export, crx } from '@crxjs/vite-plugin';
 import { resolve } from 'path';
 import { defineConfig, loadEnv, mergeConfig } from 'vite';
 
-import pkg from './package.json';
-import baseConfig, { baseBuildOptions, baseManifest } from './vite.config.base';
+import baseConfig, { baseBuildOptions, baseManifest, enterpriseVersion } from './vite.config.base';
 
 const outDir = resolve(__dirname, 'dist_firefox');
 const firefoxVersionOverride = process.env.VOYAGER_FIREFOX_VERSION?.trim();
@@ -60,7 +59,7 @@ function appendFirefoxChangelogResources<
 
 export const firefoxManifest = appendFirefoxChangelogResources({
   ...baseManifest,
-  version: firefoxVersionOverride ?? pkg.version,
+  version: firefoxVersionOverride ?? enterpriseVersion,
   // Firefox models unlimitedStorage as a required no-prompt permission,
   // rather than an optional permission requested at runtime.
   permissions: Array.from(

@@ -11,8 +11,13 @@ import browser from 'webextension-polyfill';
 
 import { logger } from '@/core/services/LoggerService';
 import { isSafari, shouldShowSafariUpdateReminder } from '@/core/utils/browser';
+import {
+  browserReleaseVersion,
+  latestReleaseApi,
+  newerBrowserRelease,
+  releasesUrl,
+} from '@/core/utils/enterpriseRelease';
 import { shouldShowUpdateReminderForCurrentVersion } from '@/core/utils/updateReminder';
-import { compareVersions } from '@/core/utils/version';
 import type { TranslationKey } from '@/utils/translations';
 
 import { openChangelog } from '../changelog/index';
@@ -21,7 +26,6 @@ import type { PromptTrigger } from './promptTrigger';
 const LATEST_VERSION_CACHE_KEY = 'gvLatestVersionCache';
 const LATEST_VERSION_MAX_AGE = 1000 * 60 * 60 * 6; // 6 hours
 const MARKED_CLASS = 'gv-pm-version-outdated';
-const RELEASES_URL = 'https://github.com/voyager-crew/voyager/releases';
 
 const pmLogger = logger.createChild('PromptManager');
 
@@ -40,7 +44,7 @@ export interface VersionBadgeOptions {
 
 export function createVersionBadge({ t, trigger, beforeOpen }: VersionBadgeOptions): VersionBadge {
   const manifestVersion = chrome?.runtime?.getManifest?.()?.version;
-  const currentVersionNormalized = normalizeVersionString(manifestVersion);
+  const currentVersionNormalized = browserReleaseVersion(manifestVersion);
   const badge = document.createElement('span');
   badge.className = 'gv-pm-version';
   badge.style.cursor = 'pointer';
@@ -63,7 +67,7 @@ export function createVersionBadge({ t, trigger, beforeOpen }: VersionBadgeOptio
     } catch (error) {
       logger.error('Changelog modal failed to open', { error: String(error) });
     }
-    if (!shown) window.open(RELEASES_URL, '_blank', 'noopener');
+    if (!shown) window.open(releasesUrl, '_blank', 'noopener');
   });
 
   if (trigger.hasAttention) {
@@ -85,10 +89,10 @@ export function createVersionBadge({ t, trigger, beforeOpen }: VersionBadgeOptio
     if (!shouldShowUpdateNotification) return;
 
     const latest = await getLatestVersionCached();
-    const latestNormalized = normalizeVersionString(latest);
+    const latestNormalized = browserReleaseVersion(latest);
     const hasUpdate =
       currentVersionNormalized && latestNormalized
-        ? compareVersions(latestNormalized, currentVersionNormalized) > 0
+        ? newerBrowserRelease(latestNormalized, currentVersionNormalized)
         : false;
 
     if (!hasUpdate || !latestNormalized) return;
@@ -105,12 +109,6 @@ export function createVersionBadge({ t, trigger, beforeOpen }: VersionBadgeOptio
   };
 }
 
-function normalizeVersionString(version?: string | null): string | null {
-  if (!version) return null;
-  const trimmed = version.trim();
-  return trimmed ? trimmed.replace(/^v/i, '') : null;
-}
-
 async function getLatestVersionCached(): Promise<string | null> {
   try {
     if (!browser.runtime?.id) return null;
@@ -122,14 +120,14 @@ async function getLatestVersionCached(): Promise<string | null> {
       | undefined;
     if (
       cached &&
-      cached.version &&
+      browserReleaseVersion(cached.version) &&
       cached.fetchedAt &&
       now - cached.fetchedAt < LATEST_VERSION_MAX_AGE
     ) {
-      return cached.version;
+      return cached.version ?? null;
     }
 
-    const resp = await fetch('https://api.github.com/repos/voyager-crew/voyager/releases/latest', {
+    const resp = await fetch(latestReleaseApi, {
       headers: { Accept: 'application/vnd.github+json' },
     });
     if (!resp.ok) {
@@ -144,7 +142,7 @@ async function getLatestVersionCached(): Promise<string | null> {
           ? data.name
           : null;
 
-    if (candidate) {
+    if (candidate && browserReleaseVersion(candidate)) {
       await browser.storage.local.set({
         [LATEST_VERSION_CACHE_KEY]: { version: candidate, fetchedAt: now },
       });

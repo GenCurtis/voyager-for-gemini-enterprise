@@ -56,7 +56,7 @@ describe('release artifacts', () => {
     expect(workflow).toContain('gh release upload "v${BASE_VERSION}" "$RELEASE_ASSET"');
     expect(workflow).toContain('--clobber');
     expect(firefoxConfig).toContain('process.env.VOYAGER_FIREFOX_VERSION');
-    expect(firefoxConfig).toContain('version: firefoxVersionOverride ?? pkg.version');
+    expect(firefoxConfig).toContain('version: firefoxVersionOverride ?? enterpriseVersion');
   });
 
   it('keeps full Safari support guidance collapsed without restoring obsolete limitations', () => {

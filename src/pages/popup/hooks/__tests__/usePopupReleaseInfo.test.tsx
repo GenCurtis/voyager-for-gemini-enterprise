@@ -30,7 +30,8 @@ describe('usePopupReleaseInfo', () => {
   const cacheKey = 'gvLatestVersionCache';
   const now = Date.UTC(2026, 8, 8, 12);
   const minute = 60_000;
-  const dmgUrl = 'https://github.com/voyager-crew/voyager/releases/download/v1.9.1/Voyager.dmg';
+  const dmgUrl =
+    'https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/download/enterprise-v2.3.7.10/Voyager.dmg';
   let container: HTMLDivElement;
   let root: Root;
   let info: ReleaseInfo;
@@ -45,7 +46,7 @@ describe('usePopupReleaseInfo', () => {
     vi.stubEnv('ENABLE_SAFARI_UPDATE_CHECK', 'false');
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Chrome/140.0.0.0 Safari/537.36');
     vi.spyOn(navigator, 'vendor', 'get').mockReturnValue('Google Inc.');
-    manifest = { manifest_version: 3, name: 'Voyager', version: '1.8.3' };
+    manifest = { manifest_version: 3, name: 'Voyager', version: '2.3.7.1' };
     vi.stubGlobal('chrome', {
       ...chrome,
       runtime: { ...chrome.runtime, getManifest: vi.fn(() => manifest) },
@@ -54,7 +55,7 @@ describe('usePopupReleaseInfo', () => {
     fetchRelease.mockResolvedValue(
       new Response(
         JSON.stringify({
-          tag_name: 'v1.9.1',
+          tag_name: 'enterprise-v2.3.7.10',
           assets: [{ name: 'Voyager.dmg', browser_download_url: dmgUrl }],
         }),
         { status: 200 },
@@ -89,8 +90,10 @@ describe('usePopupReleaseInfo', () => {
   it('leaves store installations to automatic updates without reading cache or fetching', async () => {
     manifest = { ...manifest, update_url: 'https://clients2.google.com/service/update2/crx' };
     await render();
-    expect(info.extVersion).toBe('1.8.3');
-    expect(info.releaseUrl).toBe('https://github.com/voyager-crew/voyager/releases/tag/v1.8.3');
+    expect(info.extVersion).toBe('2.3.7.1');
+    expect(info.releaseUrl).toBe(
+      'https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/tag/enterprise-v2.3.7.1',
+    );
     expect(info.hasUpdate).toBe(false);
     expect(browser.storage.local.get).not.toHaveBeenCalled();
     expect(fetchRelease).not.toHaveBeenCalled();
@@ -98,12 +101,12 @@ describe('usePopupReleaseInfo', () => {
 
   it('uses a fresh cached version without fetching or rewriting it', async () => {
     vi.mocked(browser.storage.local.get).mockResolvedValue({
-      [cacheKey]: { version: 'v1.9.0', fetchedAt: now - 60 * minute },
+      [cacheKey]: { version: 'enterprise-v2.3.7.2', fetchedAt: now - 60 * minute },
     });
     await render();
-    expect(info.normalizedLatestVersion).toBe('1.9.0');
+    expect(info.normalizedLatestVersion).toBe('2.3.7.2');
     expect(info.latestReleaseUrl).toBe(
-      'https://github.com/voyager-crew/voyager/releases/tag/v1.9.0',
+      'https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases/tag/enterprise-v2.3.7.2',
     );
     expect(fetchRelease).not.toHaveBeenCalled();
     expect(browser.storage.local.set).not.toHaveBeenCalled();
@@ -111,17 +114,29 @@ describe('usePopupReleaseInfo', () => {
 
   it('fetches a replacement when the six-hour version cache expires', async () => {
     vi.mocked(browser.storage.local.get).mockResolvedValue({
-      [cacheKey]: { version: 'v1.9.0', fetchedAt: now - 360 * minute },
+      [cacheKey]: { version: 'enterprise-v2.3.7.2', fetchedAt: now - 360 * minute },
     });
     await render();
     expect(fetchRelease).toHaveBeenCalledExactlyOnceWith(
-      'https://api.github.com/repos/voyager-crew/voyager/releases/latest',
+      'https://api.github.com/repos/GenCurtis/voyager-for-gemini-enterprise/releases/latest',
       { headers: { Accept: 'application/vnd.github+json' } },
     );
-    expect(info.normalizedLatestVersion).toBe('1.9.1');
+    expect(info.normalizedLatestVersion).toBe('2.3.7.10');
     expect(browser.storage.local.set).toHaveBeenCalledExactlyOnceWith({
-      [cacheKey]: { version: 'v1.9.1', fetchedAt: now },
+      [cacheKey]: { version: 'enterprise-v2.3.7.10', fetchedAt: now },
     });
+  });
+
+  it('compares Enterprise revisions numerically and ignores the old upstream cache', async () => {
+    manifest.version = '2.3.7.2';
+    vi.stubEnv('ENABLE_SAFARI_UPDATE_CHECK', 'true');
+    vi.mocked(browser.storage.local.get).mockResolvedValue({
+      [cacheKey]: { version: 'v9.0.0', fetchedAt: now, dmgUrl: 'https://example.org/old.dmg' },
+    });
+    await render(true);
+    expect(info.hasUpdate).toBe(true);
+    expect(info.normalizedLatestVersion).toBe('2.3.7.10');
+    expect(info.safariDmgUrl).toBe(dmgUrl);
   });
 
   it('does not check Safari releases when its build flag is disabled', async () => {
@@ -134,10 +149,10 @@ describe('usePopupReleaseInfo', () => {
   it('waits thirty minutes before retrying a Safari release without a DMG', async () => {
     vi.stubEnv('ENABLE_SAFARI_UPDATE_CHECK', 'true');
     vi.mocked(browser.storage.local.get).mockResolvedValue({
-      [cacheKey]: { version: 'v1.9.0', fetchedAt: now - 29 * minute, dmgUrl: null },
+      [cacheKey]: { version: 'enterprise-v2.3.7.2', fetchedAt: now - 29 * minute, dmgUrl: null },
     });
     await render(true);
-    expect(info.normalizedLatestVersion).toBe('1.9.0');
+    expect(info.normalizedLatestVersion).toBe('2.3.7.2');
     expect(info.safariDmgUrl).toBeNull();
     expect(info.hasUpdate).toBe(true);
     expect(fetchRelease).not.toHaveBeenCalled();
@@ -147,15 +162,15 @@ describe('usePopupReleaseInfo', () => {
   it('refreshes and caches the Safari DMG after the thirty-minute retry interval', async () => {
     vi.stubEnv('ENABLE_SAFARI_UPDATE_CHECK', 'true');
     vi.mocked(browser.storage.local.get).mockResolvedValue({
-      [cacheKey]: { version: 'v1.9.0', fetchedAt: now - 30 * minute, dmgUrl: null },
+      [cacheKey]: { version: 'enterprise-v2.3.7.2', fetchedAt: now - 30 * minute, dmgUrl: null },
     });
     await render(true);
     expect(fetchRelease).toHaveBeenCalledOnce();
-    expect(info.normalizedLatestVersion).toBe('1.9.1');
+    expect(info.normalizedLatestVersion).toBe('2.3.7.10');
     expect(info.safariDmgUrl).toBe(dmgUrl);
     expect(info.hasUpdate).toBe(true);
     expect(browser.storage.local.set).toHaveBeenCalledExactlyOnceWith({
-      [cacheKey]: { version: 'v1.9.1', fetchedAt: now, dmgUrl },
+      [cacheKey]: { version: 'enterprise-v2.3.7.10', fetchedAt: now, dmgUrl },
     });
   });
 });

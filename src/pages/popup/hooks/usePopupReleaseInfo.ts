@@ -3,8 +3,14 @@ import { useEffect, useState } from 'react';
 import browser from 'webextension-polyfill';
 
 import { isSafari, shouldShowSafariUpdateReminder } from '@/core/utils/browser';
+import {
+  browserReleaseVersion,
+  browserReleaseUrl,
+  latestReleaseApi,
+  newerBrowserRelease,
+  releasesUrl,
+} from '@/core/utils/enterpriseRelease';
 import { shouldShowUpdateReminderForCurrentVersion } from '@/core/utils/updateReminder';
-import { compareVersions } from '@/core/utils/version';
 
 import {
   extractDmgDownloadUrl,
@@ -16,19 +22,6 @@ import {
 const LATEST_VERSION_CACHE_KEY = 'gvLatestVersionCache';
 const LATEST_VERSION_MAX_AGE = 1000 * 60 * 60 * 6; // 6 hours
 const SAFARI_DMG_RETRY_AGE = 1000 * 60 * 30; // 30 min — re-check for DMG if missing
-
-const normalizeVersionString = (version?: string | null): string | null => {
-  if (!version) return null;
-  const trimmed = version.trim();
-  return trimmed ? trimmed.replace(/^v/i, '') : null;
-};
-
-const toReleaseTag = (version?: string | null): string | null => {
-  if (!version) return null;
-  const trimmed = version.trim();
-  if (!trimmed) return null;
-  return trimmed.startsWith('v') ? trimmed : `v${trimmed}`;
-};
 
 export function usePopupReleaseInfo(isSafariBrowser: boolean) {
   const [extVersion, setExtVersion] = useState<string | null>(null);
@@ -74,6 +67,7 @@ export function usePopupReleaseInfo(isSafariBrowser: boolean) {
 
         const cachedEntry = cache?.[LATEST_VERSION_CACHE_KEY];
         let latest = getCachedLatestVersion(cachedEntry, now, LATEST_VERSION_MAX_AGE);
+        if (!browserReleaseVersion(latest)) latest = null;
         let dmgUrl: string | null = null;
 
         if (latest && isSafari()) {
@@ -102,12 +96,9 @@ export function usePopupReleaseInfo(isSafariBrowser: boolean) {
         }
 
         if (!latest) {
-          const resp = await fetch(
-            'https://api.github.com/repos/voyager-crew/voyager/releases/latest',
-            {
-              headers: { Accept: 'application/vnd.github+json' },
-            },
-          );
+          const resp = await fetch(latestReleaseApi, {
+            headers: { Accept: 'application/vnd.github+json' },
+          });
 
           if (!resp.ok) {
             throw new Error(`HTTP ${resp.status}`);
@@ -116,7 +107,7 @@ export function usePopupReleaseInfo(isSafariBrowser: boolean) {
           const data: unknown = await resp.json();
           const candidate = extractLatestReleaseVersion(data);
 
-          if (candidate) {
+          if (candidate && browserReleaseVersion(candidate)) {
             latest = candidate;
             const isSafariFetch = isSafari();
             if (isSafariFetch) {
@@ -152,8 +143,8 @@ export function usePopupReleaseInfo(isSafariBrowser: boolean) {
     };
   }, [extVersion]);
 
-  const normalizedCurrentVersion = normalizeVersionString(extVersion);
-  const normalizedLatestVersion = normalizeVersionString(latestVersion);
+  const normalizedCurrentVersion = browserReleaseVersion(extVersion);
+  const normalizedLatestVersion = browserReleaseVersion(latestVersion);
   const safariUpdateReminderEnabled = isSafariBrowser && shouldShowSafariUpdateReminder();
   const shouldShowUpdateNotification = shouldShowUpdateReminderForCurrentVersion({
     currentVersion: normalizedCurrentVersion,
@@ -162,16 +153,12 @@ export function usePopupReleaseInfo(isSafariBrowser: boolean) {
   });
   const hasUpdate =
     shouldShowUpdateNotification && normalizedCurrentVersion && normalizedLatestVersion
-      ? compareVersions(normalizedLatestVersion, normalizedCurrentVersion) > 0
+      ? newerBrowserRelease(normalizedLatestVersion, normalizedCurrentVersion)
       : false;
-  const latestReleaseTag = toReleaseTag(latestVersion ?? normalizedLatestVersion ?? undefined);
-  const latestReleaseUrl = latestReleaseTag
-    ? `https://github.com/voyager-crew/voyager/releases/tag/${latestReleaseTag}`
-    : 'https://github.com/voyager-crew/voyager/releases/latest';
-  const currentReleaseTag = toReleaseTag(extVersion);
-  const releaseUrl = extVersion
-    ? `https://github.com/voyager-crew/voyager/releases/tag/${currentReleaseTag ?? `v${extVersion}`}`
-    : 'https://github.com/voyager-crew/voyager/releases';
+  const latestReleaseUrl = normalizedLatestVersion
+    ? browserReleaseUrl(normalizedLatestVersion)
+    : `${releasesUrl}/latest`;
+  const releaseUrl = browserReleaseUrl(normalizedCurrentVersion);
 
   return {
     extVersion,
