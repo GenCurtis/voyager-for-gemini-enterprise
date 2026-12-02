@@ -29,6 +29,12 @@ The release loads its main content script on Enterprise by default. The developm
 
 Folders, bulk deletion, Gems, Deep Research export, and Google Drive sync are outside the current Enterprise release.
 
+## Feature settings and privacy
+
+Enterprise enables its timeline, reading width and export controls by default. Turn on the draft counter in the popup if you want a live count as you type. For other sites, the [upstream availability table](https://github.com/voyager-crew/voyager/blob/de09596e81d4d48ecb61930eb5d78bb337213ffb/README.md#what-you-get) marks supported features with a check. Check the popup for enabled features and site access on your installation.
+
+When online plugin updates are enabled, Voyager requests the current site's catalog from `voyager.nagi.fun` without cookies or conversation content. Remote announcements use a separately configurable public feed from upstream Voyager on GitHub. The optional CLI bridge connects to the local computer at `127.0.0.1`. See the [upstream privacy policy](https://voyager.nagi.fun/en/privacy) for the shared extension's network behavior.
+
 ## Install
 
 For a published build, open [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases) and follow the installation instructions for that version. The release’s browser-ready package will be listed under **Assets**.
