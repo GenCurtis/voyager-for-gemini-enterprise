@@ -1,6 +1,7 @@
 import enterprise from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 
-export const ENTERPRISE_SITE_ID = enterprise.id;
+// JSON imports widen string literals. The persisted platform discriminator must stay stable.
+export const ENTERPRISE_SITE_ID = enterprise.id as 'gemini-enterprise';
 export const ENTERPRISE_CONVERSATION_PREFIX = `${ENTERPRISE_SITE_ID}:conv:`;
 export const ENTERPRISE_ORIGIN = new URL(enterprise.matches[0]).origin;
 

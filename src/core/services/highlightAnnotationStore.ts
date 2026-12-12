@@ -10,6 +10,8 @@ import {
   HIGHLIGHT_DEVICE_ID_KEY,
   HIGHLIGHT_BUCKET_KEY_PREFIX,
   HIGHLIGHT_INDEX_KEY_PREFIX,
+  HIGHLIGHT_PLATFORMS,
+  isHighlightPlatform,
 } from '@/core/types/highlight';
 
 import type {
@@ -153,6 +155,30 @@ function createDefaultStorageAdapter(): HighlightStorageAdapter {
   };
 }
 
+/** Global reads have no trusted index. Verify each bucket against its physical key. */
+function* storedBuckets(
+  all: Record<string, unknown>,
+  now: number,
+): Iterable<HighlightConversationBucketV1> {
+  for (const [key, value] of Object.entries(all)) {
+    if (!key.startsWith(HIGHLIGHT_BUCKET_KEY_PREFIX) || !isObject(value)) continue;
+    const { platform, accountHash, conversationId } = value;
+    if (
+      !isHighlightPlatform(platform) ||
+      typeof accountHash !== 'string' ||
+      typeof conversationId !== 'string'
+    )
+      continue;
+    const scope = { platform, accountHash };
+    try {
+      if (key !== getHighlightBucketStorageKey(scope, conversationId)) continue;
+      yield parseBucket(value, scope, conversationId, now);
+    } catch {
+      // Skip corrupt data while listing. Explicit global cleanup still removes the raw key.
+    }
+  }
+}
+
 /** Owns storage boundaries and keeps admission plus writes in the same budget step. */
 export class HighlightAnnotationStore {
   constructor(private readonly dependencies: HighlightAnnotationServiceDependencies) {}
@@ -292,7 +318,7 @@ export class HighlightAnnotationStore {
       const accountHash = key.slice(HIGHLIGHT_INDEX_KEY_PREFIX.length);
       try {
         const index = parseIndex(value, accountHash, this.now);
-        for (const platform of ['gemini', 'aistudio'] as const) {
+        for (const platform of HIGHLIGHT_PLATFORMS) {
           const marker = index.clearMarkers?.[platform];
           if (marker) clearMarkers.set(`${accountHash}:${platform}`, marker);
         }
@@ -301,26 +327,8 @@ export class HighlightAnnotationStore {
       }
     }
     const records: HighlightRecordV1[] = [];
-    for (const [key, value] of Object.entries(all)) {
-      if (!key.startsWith(HIGHLIGHT_BUCKET_KEY_PREFIX) || !isObject(value)) continue;
-      if (
-        (value.platform !== 'gemini' && value.platform !== 'aistudio') ||
-        typeof value.accountHash !== 'string' ||
-        typeof value.conversationId !== 'string'
-      ) {
-        continue;
-      }
-      try {
-        const bucket = parseBucket(
-          value,
-          { platform: value.platform, accountHash: value.accountHash },
-          value.conversationId,
-          this.now,
-        );
-        records.push(...Object.values(bucket.records));
-      } catch {
-        // One corrupt account must not make the global read unusable.
-      }
+    for (const bucket of storedBuckets(all, this.now)) {
+      records.push(...Object.values(bucket.records));
     }
     return records
       .filter(
@@ -356,7 +364,7 @@ export class HighlightAnnotationStore {
         const index = parseIndex(value, accountHash, now);
         const platforms = new Set<HighlightStoredAccountScope['platform']>();
         Object.values(index.conversations).forEach((entry) => platforms.add(entry.platform));
-        for (const platform of ['gemini', 'aistudio'] as const) {
+        for (const platform of HIGHLIGHT_PLATFORMS) {
           if (index.clearMarkers?.[platform]) platforms.add(platform);
         }
         accountStates.set(accountHash, { index, platforms, records: [] });
@@ -367,32 +375,15 @@ export class HighlightAnnotationStore {
       }
     }
 
-    for (const [key, value] of Object.entries(all)) {
-      if (!key.startsWith(HIGHLIGHT_BUCKET_KEY_PREFIX) || !isObject(value)) continue;
-      if (
-        (value.platform !== 'gemini' && value.platform !== 'aistudio') ||
-        typeof value.accountHash !== 'string' ||
-        typeof value.conversationId !== 'string'
-      ) {
-        continue;
-      }
-      try {
-        const scope: HighlightStoredAccountScope = {
-          platform: value.platform,
-          accountHash: value.accountHash,
-        };
-        const bucket = parseBucket(value, scope, value.conversationId, now);
-        const state = accountStates.get(scope.accountHash) ?? {
-          index: createEmptyIndex(scope.accountHash, now),
-          platforms: new Set<HighlightStoredAccountScope['platform']>(),
-          records: [],
-        };
-        state.platforms.add(scope.platform);
-        state.records.push(...Object.values(bucket.records));
-        accountStates.set(scope.accountHash, state);
-      } catch {
-        // The raw key remains in bucketKeys and is removed below.
-      }
+    for (const bucket of storedBuckets(all, now)) {
+      const state = accountStates.get(bucket.accountHash) ?? {
+        index: createEmptyIndex(bucket.accountHash, now),
+        platforms: new Set<HighlightStoredAccountScope['platform']>(),
+        records: [],
+      };
+      state.platforms.add(bucket.platform);
+      state.records.push(...Object.values(bucket.records));
+      accountStates.set(bucket.accountHash, state);
     }
 
     const setItems: Record<string, unknown> = device.needsWrite

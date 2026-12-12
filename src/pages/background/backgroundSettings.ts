@@ -1,5 +1,6 @@
 import { highlightAnnotationService } from '@/core/services/HighlightAnnotationService';
 import { StorageKeys } from '@/core/types/common';
+import { LEGACY_HIGHLIGHT_PLATFORMS } from '@/core/types/highlight';
 
 import { resolveOptionalHighlightSetting } from './highlightOptionalSetting';
 
@@ -28,7 +29,9 @@ export async function migrateOptionalHighlightSetting(): Promise<void> {
     const storedValue = stored[StorageKeys.HIGHLIGHT_ENABLED];
     if (typeof storedValue === 'boolean') return;
 
-    const hasExistingHighlights = (await highlightAnnotationService.getAllAccounts()).length > 0;
+    const hasExistingHighlights = (await highlightAnnotationService.getAllAccounts()).some(
+      (record) => LEGACY_HIGHLIGHT_PLATFORMS.some((platform) => record.platform === platform),
+    );
     const resolution = resolveOptionalHighlightSetting(storedValue, hasExistingHighlights);
     if (!resolution.shouldPersist) return;
     await chrome.storage.sync.set({

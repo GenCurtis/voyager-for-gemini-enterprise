@@ -13,10 +13,7 @@ export const BACKGROUND_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeExcepti
   {
     file: 'src/pages/background/highlightMessages.ts',
     kind: 'platform-branch',
-    values: {
-      gemini: 4,
-      aistudio: 1,
-    },
+    values: { gemini: 3 },
     reason:
       'Validate highlight platforms, keep the Gemini scope fallback, and select its tombstone and Drive-sync handling.',
   },

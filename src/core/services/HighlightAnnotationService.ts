@@ -13,6 +13,8 @@ import { HIGHLIGHT_DEVICE_ID_KEY, HIGHLIGHT_SCHEMA_VERSION } from '@/core/types/
 import { type StorageBudget, storageBudget } from '@/features/storage/storageBudget';
 
 import { registerCloudSyncUndoOwner } from './CloudSyncUndoOwners';
+import { ENTERPRISE_SITE_ID } from './enterpriseChatRoute';
+import { matchesEnterpriseHighlight } from './enterpriseHighlightScope';
 import {
   HighlightAnnotationError,
   anchorIdentity,
@@ -182,7 +184,7 @@ export class HighlightAnnotationService {
    * account, then clear only the matching platform from the legacy bucket.
    */
   async claimLegacyDefaultHighlights(scope: HighlightAccountScope): Promise<number> {
-    if (scope.accountKey === 'default') return 0;
+    if (scope.platform === ENTERPRISE_SITE_ID || scope.accountKey === 'default') return 0;
 
     const legacyScope: HighlightAccountScope = {
       platform: scope.platform,
@@ -211,6 +213,16 @@ export class HighlightAnnotationService {
       const scope = storedScope(scopeInput);
       if (!input.conversationId.trim()) {
         throw new HighlightAnnotationError('VALIDATION_FAILED', 'Conversation id is required');
+      }
+      // Validate Enterprise identity before a duplicate anchor could return a previous record.
+      if (
+        scope.platform === ENTERPRISE_SITE_ID &&
+        !matchesEnterpriseHighlight(input.conversationUrl, input.conversationId, scope.accountHash)
+      ) {
+        throw new HighlightAnnotationError(
+          'VALIDATION_FAILED',
+          'Invalid Enterprise highlight target',
+        );
       }
 
       const [index, bucket] = await Promise.all([

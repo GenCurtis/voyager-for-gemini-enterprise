@@ -1,6 +1,9 @@
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { accountIsolationService } from '@/core/services/AccountIsolationService';
+import { highlightAnnotationService } from '@/core/services/HighlightAnnotationService';
+import { ENTERPRISE_ORIGIN, enterpriseSession } from '@/core/services/enterpriseChatRoute';
+import { enterpriseHighlightScope } from '@/core/services/enterpriseHighlightScope';
 import { getHighlightBucketStorageKey } from '@/core/services/highlightAnnotationData';
 import type {
   HighlightAccountScope,
@@ -9,6 +12,7 @@ import type {
 } from '@/core/types/highlight';
 
 import { handleHighlightRuntimeMessage } from '../highlightMessages';
+import * as panelTrust from '../panelTrust';
 
 const storage = vi.hoisted(() => ({ items: {} as Record<string, unknown> }));
 vi.mock('@/core/services/HighlightAnnotationService', async (importOriginal) => {
@@ -222,5 +226,249 @@ describe('highlight runtime operations', () => {
     release();
     await operation;
     expect(settled).toBe(true);
+  });
+});
+
+describe('Enterprise local highlight messages', () => {
+  const href = ENTERPRISE_ORIGIN + '/u/1/us/home/cid/acme/r/session/123';
+  const otherOrg = href.replace('/acme/', '/example/');
+  const scope = enterpriseHighlightScope(href)!;
+  const key = enterpriseSession(href)!.key;
+  const entry = { ...input, conversationId: key, conversationUrl: href };
+  const sender: chrome.runtime.MessageSender = {
+    id: contentSender.id,
+    frameId: 0,
+    tab: { id: 7, url: href + '?hl=en_US' } as chrome.tabs.Tab,
+    url: href,
+    origin: ENTERPRISE_ORIGIN,
+  };
+
+  function send(operation: string, payload: object, from = sender) {
+    return handleHighlightRuntimeMessage({ type: 'gv.highlight.' + operation, payload }, from);
+  }
+
+  function watchTabs(urls: string[]) {
+    vi.mocked(chrome.tabs.query).mockImplementation(async () =>
+      urls.map((url, index) => ({ id: index + 7, url }) as chrome.tabs.Tab),
+    );
+    return vi.mocked(chrome.tabs.sendMessage).mockReset();
+  }
+
+  async function add() {
+    const response = await send('create', { scope, input: entry });
+    expect(response).toMatchObject({
+      ok: true,
+      record: { platform: scope.platform, conversationId: key },
+    });
+    return response?.record as HighlightRecordV1;
+  }
+
+  it('binds CRUD to the sender session, skips legacy claims and sends only an invalidation to that top frame', async () => {
+    const claim = vi.spyOn(highlightAnnotationService, 'claimLegacyDefaultHighlights');
+    const resolve = vi.spyOn(accountIsolationService, 'resolveAccountScope');
+    const sendMessage = watchTabs([
+      href + '?hl=zh',
+      otherOrg,
+      href + '4',
+      input.conversationUrl,
+      href.replace('/1/', '/2/'),
+    ]);
+    const record = await add();
+    const target = { scope, conversationId: key, id: record.id };
+    expect(await send('update', { ...target, patch: { note: 'Private update' } })).toMatchObject({
+      ok: true,
+    });
+    expect(await send('list', { scope, conversationId: key })).toMatchObject({
+      records: [{ id: record.id, note: 'Private update' }],
+    });
+    expect(await send('delete', { ...target, tombstone: true })).toMatchObject({
+      ok: true,
+      removed: true,
+      tombstone: false,
+    });
+    expect(await send('list', { scope, conversationId: key, includeDeleted: true })).toEqual({
+      ok: true,
+      records: [],
+    });
+    expect(claim).not.toHaveBeenCalled();
+    expect(resolve).not.toHaveBeenCalled();
+    const invalidation = {
+      type: 'gv.highlight.changed',
+      payload: { platform: scope.platform, accountHash: record.accountHash, conversationId: key },
+    };
+    expect(sendMessage.mock.calls).toEqual(Array(3).fill([7, invalidation, { frameId: 0 }]));
+  });
+
+  it('rejects missing, stale, foreign and framed senders before storage or account fallback', async () => {
+    const resolve = vi.spyOn(accountIsolationService, 'resolveAccountScope');
+    const denied = { ok: false, code: 'INVALID_SCOPE' };
+    for (const from of [
+      popupSender,
+      contentSender,
+      { ...sender, id: 'other-extension' },
+      { ...sender, frameId: 1 },
+      { ...sender, origin: 'https://example.com' },
+      { ...sender, url: otherOrg },
+      { ...sender, tab: undefined },
+      { ...sender, tab: { ...sender.tab!, url: href.split('/r/')[0] } },
+    ]) {
+      expect(await send('list', { scope, conversationId: key }, from)).toMatchObject(denied);
+    }
+    for (const payload of [
+      { scope },
+      { conversationId: key },
+      { scope: accountA, conversationId },
+      { scope: { ...scope, accountHash: 'injected' }, conversationId: key },
+      { scope: { ...scope, accountId: 0 }, conversationId: key },
+      { scope: { ...scope, routeUserId: '0' }, conversationId: key },
+      { scope: enterpriseHighlightScope(otherOrg), conversationId: key },
+      { scope, conversationId: key + '4' },
+    ]) {
+      expect(await send('list', payload)).toMatchObject(denied);
+    }
+    for (const operation of ['export', 'import', 'clearAll', 'clearAllAccounts', 'listAll']) {
+      expect(await send(operation, { scope, conversationId: key })).toMatchObject(denied);
+    }
+    expect(resolve).not.toHaveBeenCalled();
+    expect(storage.items).toEqual({});
+  });
+
+  it('rejects a mismatched input or patch URL and cross-session writes even within one organization', async () => {
+    const record = await add();
+    const before = structuredClone(storage.items);
+    const target = { scope, conversationId: key, id: record.id };
+    const denied = { ok: false, code: 'INVALID_SCOPE' };
+    for (const url of [
+      otherOrg,
+      href + '4',
+      href.replace('/us/', '/eu/'),
+      href.replace('/1/', '/0/'),
+      input.conversationUrl,
+    ]) {
+      expect(
+        await send('create', { scope, input: { ...entry, conversationUrl: url } }),
+      ).toMatchObject(denied);
+      expect(await send('update', { ...target, patch: { conversationUrl: url } })).toMatchObject(
+        denied,
+      );
+      expect(
+        await send('delete', { ...target, conversationId: enterpriseSession(url)?.key }),
+      ).toMatchObject(denied);
+    }
+    expect(
+      await send('create', { scope, input: { ...entry, conversationId: key + '4' } }),
+    ).toMatchObject(denied);
+    expect(storage.items).toEqual(before);
+  });
+
+  it('does not write a new revision for malformed patch arrays', async () => {
+    const record = await add();
+    const before = structuredClone(storage.items);
+    const target = { id: record.id, conversationId: key, patch: [] };
+    const invalid = { ok: false, code: 'VALIDATION_FAILED' };
+    expect(await send('update', { ...target, scope })).toMatchObject(invalid);
+    expect(
+      await send(
+        'updateStored',
+        {
+          ...target,
+          platform: scope.platform,
+          accountHash: record.accountHash,
+        },
+        popupSender,
+      ),
+    ).toMatchObject(invalid);
+    expect(storage.items).toEqual(before);
+  });
+
+  it('limits global cleanup notifications to Enterprise tabs in the affected account, region and organization', async () => {
+    const record = await add();
+    const sendMessage = watchTabs([
+      href,
+      href + '4',
+      otherOrg,
+      href.replace('/us/', '/eu/'),
+      href.replace('/1/', '/0/'),
+      input.conversationUrl,
+    ]);
+    expect(await send('clearAllAccounts', {}, popupSender)).toEqual({ ok: true, removed: 1 });
+    expect(sendMessage.mock.calls).toEqual(
+      [7, 8].map((id) => [
+        id,
+        {
+          type: 'gv.highlight.changed',
+          payload: {
+            platform: scope.platform,
+            accountHash: record.accountHash,
+            conversationId: undefined,
+          },
+        },
+        { frameId: 0 },
+      ]),
+    );
+  });
+
+  it('keeps ordinary highlight text and notes out of invalidations and excludes Enterprise tabs', async () => {
+    const ordinary = await create(accountA);
+    const sendMessage = watchTabs([input.conversationUrl, href]);
+    expect(
+      await send('updateStored', { ...ordinary, patch: { note: 'Private update' } }, popupSender),
+    ).toMatchObject({ ok: true });
+    expect(sendMessage.mock.calls).toEqual([
+      [
+        7,
+        {
+          type: 'gv.highlight.changed',
+          payload: {
+            platform: accountA.platform,
+            accountHash: ordinary.accountHash,
+            conversationId,
+          },
+        },
+      ],
+    ]);
+  });
+
+  it('keeps Enterprise records in standalone Library and out of embedded panels, including global cleanup', async () => {
+    const ordinary = await create(accountA);
+    const record = await add();
+    const target = {
+      platform: scope.platform,
+      accountHash: record.accountHash,
+      conversationId: key,
+      id: record.id,
+    };
+    const panel = { ...popupSender, frameId: 3, tab: contentSender.tab };
+    vi.spyOn(panelTrust, 'isRedeemedPanelFrame').mockReturnValue(true);
+    expect(await send('listAll', {}, panel)).toEqual({ ok: true, records: [ordinary] });
+    const before = structuredClone(storage.items);
+    const denied = { ok: false, code: 'INVALID_SCOPE' };
+    for (const operation of ['updateStored', 'deleteStored', 'clearAllAccounts']) {
+      expect(await send(operation, { ...target, patch: { note: 'Hidden' } }, panel)).toMatchObject(
+        denied,
+      );
+    }
+    expect(
+      await send('updateStored', { ...target, patch: { conversationUrl: otherOrg } }, popupSender),
+    ).toMatchObject(denied);
+    expect(
+      await send('deleteStored', { ...target, accountHash: ordinary.accountHash }, popupSender),
+    ).toMatchObject(denied);
+    expect(storage.items).toEqual(before);
+    expect(await send('listAll', {}, popupSender)).toEqual({
+      ok: true,
+      records: expect.arrayContaining([record, ordinary]),
+    });
+    expect(
+      await send('updateStored', { ...target, patch: { note: 'Reviewed' } }, popupSender),
+    ).toMatchObject({
+      ok: true,
+      record: { note: 'Reviewed' },
+    });
+    expect(await send('deleteStored', target, popupSender)).toMatchObject({
+      ok: true,
+      removed: true,
+    });
+    expect(await send('listAll', {}, popupSender)).toEqual({ ok: true, records: [ordinary] });
   });
 });

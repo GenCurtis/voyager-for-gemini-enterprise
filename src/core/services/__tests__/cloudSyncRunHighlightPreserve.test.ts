@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type {
   HighlightExportPayloadV1,
-  HighlightPlatform,
+  LEGACY_HIGHLIGHT_PLATFORMS,
   HighlightRecordV1,
 } from '@/core/types/highlight';
 import { createMemoryStorage, type MemoryStorage } from '@/tests/memoryStorage';
@@ -22,6 +22,7 @@ import {
   getHighlightIndexStorageKey,
 } from '../highlightAnnotationData';
 
+type HighlightPlatform = (typeof LEGACY_HIGHLIGHT_PLATFORMS)[number];
 const ACCOUNT = { accountKey: 'email:shared-account', accountId: 0, routeUserId: '0' };
 const GEMINI = { ...ACCOUNT, platform: 'gemini' as const };
 const AISTUDIO = { ...ACCOUNT, platform: 'aistudio' as const };

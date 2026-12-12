@@ -3,17 +3,28 @@ import {
   detectAccountPlatformFromUrl,
 } from '@/core/services/AccountIsolationService';
 import { highlightAnnotationService } from '@/core/services/HighlightAnnotationService';
+import { ENTERPRISE_ORIGIN, ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
+import {
+  enterpriseHighlightScope,
+  matchesEnterpriseHighlight,
+} from '@/core/services/enterpriseHighlightScope';
 import {
   HighlightAnnotationError,
   getHighlightAccountHash,
+  isObject,
 } from '@/core/services/highlightAnnotationData';
 import { readHighlightCloudSyncEnabled } from '@/core/services/highlightCloudSyncSetting';
 import type {
   HighlightAccountScope,
   HighlightCreateInput,
+  HighlightMessage,
   HighlightPlatform,
   HighlightStoredAccountScope,
   HighlightUpdatePatch,
+} from '@/core/types/highlight';
+import {
+  LEGACY_HIGHLIGHT_PLATFORMS,
+  isHighlightPlatform as isStoredPlatform,
 } from '@/core/types/highlight';
 import type { SyncPlatform } from '@/core/types/sync';
 import {
@@ -22,16 +33,22 @@ import {
 } from '@/features/backup/services/HighlightImportExportService';
 import { nativeStartPointSiteForHost } from '@/features/plugins/sites/hostPolicy';
 
+import {
+  authorizeEnterpriseHighlight,
+  isStandaloneHighlightManager,
+} from './enterpriseHighlightMessages';
 import { isTrustedExtensionPageSender } from './runtimeMessageRouting';
 
-export function isHighlightPlatform(value: unknown): value is HighlightPlatform {
-  return value === 'gemini' || value === 'aistudio';
+// Used by the legacy account resolver and the cloud sync status reader only.
+export function isHighlightPlatform(
+  value: unknown,
+): value is (typeof LEGACY_HIGHLIGHT_PLATFORMS)[number] {
+  return LEGACY_HIGHLIGHT_PLATFORMS.some((platform) => platform === value);
 }
 
-function isHighlightAccountScope(value: unknown): value is HighlightAccountScope {
-  if (typeof value !== 'object' || value === null) return false;
-  const scope = value as Record<string, unknown>;
+function isHighlightAccountScope(scope: unknown): scope is HighlightAccountScope {
   return (
+    isObject(scope) &&
     isHighlightPlatform(scope.platform) &&
     typeof scope.accountKey === 'string' &&
     typeof scope.accountId === 'number' &&
@@ -40,10 +57,10 @@ function isHighlightAccountScope(value: unknown): value is HighlightAccountScope
   );
 }
 
-function isHighlightStoredAccountScope(value: unknown): value is HighlightStoredAccountScope {
-  if (typeof value !== 'object' || value === null) return false;
-  const scope = value as Record<string, unknown>;
-  return isHighlightPlatform(scope.platform) && typeof scope.accountHash === 'string';
+function isHighlightStoredAccountScope(scope: unknown): scope is HighlightStoredAccountScope {
+  return (
+    isObject(scope) && isStoredPlatform(scope.platform) && typeof scope.accountHash === 'string'
+  );
 }
 
 async function resolveHighlightAccountScope(
@@ -73,7 +90,7 @@ async function resolveHighlightAccountScope(
 function shouldKeepHighlightTombstones(platform: HighlightPlatform): boolean {
   // Gemini records may already exist in Drive even when the user temporarily
   // turns sync off. A compact tombstone prevents a later pull from reviving a
-  // deletion. AI Studio has no highlight Drive sync, so it can hard-delete.
+  // deletion. Local-only platforms can hard-delete.
   return platform === 'gemini';
 }
 
@@ -92,21 +109,32 @@ export async function notifyHighlightChanged(
 ): Promise<void> {
   try {
     const tabs = await chrome.tabs.query({});
-    const targets = tabs.filter((tab) => {
-      if (typeof tab.id !== 'number' || !tab.url) return false;
-      try {
-        return nativeStartPointSiteForHost(new URL(tab.url).hostname) !== null;
-      } catch {
-        return false;
-      }
-    });
+    const { platform, accountHash } = scope;
+    const message = {
+      type: 'gv.highlight.changed',
+      payload: { platform, accountHash, conversationId },
+    };
     await Promise.allSettled(
-      targets.map((tab) =>
-        chrome.tabs.sendMessage(tab.id as number, {
-          type: 'gv.highlight.changed',
-          payload: { ...scope, conversationId },
-        }),
-      ),
+      tabs.map(async ({ id, url }) => {
+        if (typeof id !== 'number' || !url) return;
+        if (platform === ENTERPRISE_SITE_ID) {
+          if (conversationId !== undefined) {
+            if (!matchesEnterpriseHighlight(url, conversationId, accountHash)) return;
+          } else {
+            const target = enterpriseHighlightScope(url);
+            if (!target || getHighlightAccountHash(target) !== accountHash) return;
+          }
+          await chrome.tabs.sendMessage(id, message, { frameId: 0 });
+          return;
+        }
+        const target = new URL(url);
+        if (
+          target.origin !== ENTERPRISE_ORIGIN &&
+          nativeStartPointSiteForHost(target.hostname) !== null
+        ) {
+          await chrome.tabs.sendMessage(id, message);
+        }
+      }),
     );
   } catch {
     // Storage listeners and route reloads remain safe fallbacks.
@@ -120,19 +148,6 @@ function highlightErrorResponse(error: unknown): { ok: false; error: string; cod
   return { ok: false, error: error instanceof Error ? error.message : String(error) };
 }
 
-type HighlightMessageType =
-  | 'gv.highlight.listAll'
-  | 'gv.highlight.list'
-  | 'gv.highlight.create'
-  | 'gv.highlight.update'
-  | 'gv.highlight.updateStored'
-  | 'gv.highlight.delete'
-  | 'gv.highlight.deleteStored'
-  | 'gv.highlight.export'
-  | 'gv.highlight.import'
-  | 'gv.highlight.clearAll'
-  | 'gv.highlight.clearAllAccounts';
-
 /**
  * Annotations stay account-scoped regardless of the legacy isolation setting.
  * Mutations notify tabs before resolving; other messages remain with the router.
@@ -141,8 +156,8 @@ export function handleHighlightRuntimeMessage(
   message: unknown,
   sender: chrome.runtime.MessageSender,
 ): Promise<Record<string, unknown>> | null {
-  if (typeof message !== 'object' || message === null) return null;
-  const { type, payload } = message as { type?: unknown; payload?: unknown };
+  if (!isObject(message)) return null;
+  const { type, payload } = message;
   switch (type) {
     case 'gv.highlight.listAll':
     case 'gv.highlight.list':
@@ -155,18 +170,19 @@ export function handleHighlightRuntimeMessage(
     case 'gv.highlight.import':
     case 'gv.highlight.clearAll':
     case 'gv.highlight.clearAllAccounts':
-      return handleHighlightMessage(type, (payload ?? {}) as Record<string, unknown>, sender);
+      return handleHighlightMessage(type, isObject(payload) ? payload : {}, sender);
     default:
       return null;
   }
 }
 
 async function handleHighlightMessage(
-  type: HighlightMessageType,
+  type: HighlightMessage['type'],
   payload: Record<string, unknown>,
   sender: chrome.runtime.MessageSender,
 ): Promise<Record<string, unknown>> {
   try {
+    const enterprise = authorizeEnterpriseHighlight(type, payload, sender);
     switch (type) {
       case 'gv.highlight.listAll': {
         if (!isTrustedExtensionPageSender(sender)) {
@@ -178,11 +194,16 @@ async function handleHighlightMessage(
         const records = await highlightAnnotationService.getAllAccounts({
           includeDeleted: payload.includeDeleted === true,
         });
-        return { ok: true, records };
+        return {
+          ok: true,
+          records: isStandaloneHighlightManager(sender)
+            ? records
+            : records.filter((record) => record.platform !== ENTERPRISE_SITE_ID),
+        };
       }
       case 'gv.highlight.list': {
-        const scope = await resolveHighlightAccountScope(sender, payload);
-        await highlightAnnotationService.claimLegacyDefaultHighlights(scope);
+        const scope = enterprise ?? (await resolveHighlightAccountScope(sender, payload));
+        if (!enterprise) await highlightAnnotationService.claimLegacyDefaultHighlights(scope);
         const records =
           typeof payload.conversationId === 'string'
             ? await highlightAnnotationService.getConversation(scope, payload.conversationId, {
@@ -194,7 +215,7 @@ async function handleHighlightMessage(
         return { ok: true, records };
       }
       case 'gv.highlight.create': {
-        const scope = await resolveHighlightAccountScope(sender, payload);
+        const scope = enterprise ?? (await resolveHighlightAccountScope(sender, payload));
         const input = (payload.input ?? payload) as HighlightCreateInput;
         const result = await highlightAnnotationService.add(scope, input);
         await notifyHighlightChanged(
@@ -207,15 +228,14 @@ async function handleHighlightMessage(
         if (
           typeof payload.conversationId !== 'string' ||
           typeof payload.id !== 'string' ||
-          !payload.patch ||
-          typeof payload.patch !== 'object'
+          !isObject(payload.patch)
         ) {
           throw new HighlightAnnotationError(
             'VALIDATION_FAILED',
             'Highlight update payload is invalid',
           );
         }
-        const scope = await resolveHighlightAccountScope(sender, payload);
+        const scope = enterprise ?? (await resolveHighlightAccountScope(sender, payload));
         const record = await highlightAnnotationService.update(
           scope,
           payload.conversationId,
@@ -236,8 +256,7 @@ async function handleHighlightMessage(
           !isHighlightStoredAccountScope(payload) ||
           typeof payload.conversationId !== 'string' ||
           typeof payload.id !== 'string' ||
-          !payload.patch ||
-          typeof payload.patch !== 'object'
+          !isObject(payload.patch)
         ) {
           throw new HighlightAnnotationError(
             'VALIDATION_FAILED',
@@ -260,7 +279,7 @@ async function handleHighlightMessage(
             'Highlight delete payload is invalid',
           );
         }
-        const scope = await resolveHighlightAccountScope(sender, payload);
+        const scope = enterprise ?? (await resolveHighlightAccountScope(sender, payload));
         const result = await highlightAnnotationService.remove(
           scope,
           payload.conversationId,
@@ -343,7 +362,7 @@ async function handleHighlightMessage(
         return { ok: true, removed: result.removed };
       }
       case 'gv.highlight.clearAllAccounts': {
-        if (!isTrustedExtensionPageSender(sender)) {
+        if (!isStandaloneHighlightManager(sender)) {
           throw new HighlightAnnotationError(
             'INVALID_SCOPE',
             'Global highlight cleanup is restricted to extension pages',

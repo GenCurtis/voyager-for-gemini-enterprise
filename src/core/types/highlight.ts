@@ -5,6 +5,12 @@
  * bounded user-authored notes. It never stores response HTML or a complete
  * response snapshot.
  */
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
+import {
+  enterpriseHighlightScope,
+  isEnterpriseHighlightHash,
+  matchesEnterpriseHighlight,
+} from '@/core/services/enterpriseHighlightScope';
 import { StorageKeys } from '@/core/types/common';
 import { packagedSiteForUrl } from '@/features/plugins/sites/hostPolicy';
 
@@ -25,7 +31,8 @@ export const HIGHLIGHT_LIMITS = {
   recordBytes: 32 * 1024,
 } as const;
 
-export const HIGHLIGHT_PLATFORMS = ['gemini', 'aistudio'] as const;
+export const LEGACY_HIGHLIGHT_PLATFORMS = ['gemini', 'aistudio'] as const;
+export const HIGHLIGHT_PLATFORMS = [...LEGACY_HIGHLIGHT_PLATFORMS, ENTERPRISE_SITE_ID] as const;
 export type HighlightPlatform = (typeof HIGHLIGHT_PLATFORMS)[number];
 export type HighlightRole = 'assistant' | 'user';
 export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink'] as const;
@@ -347,6 +354,7 @@ export function isHighlightColor(value: unknown): value is HighlightColor {
 }
 
 export function isHighlightConversationUrl(value: string, platform: HighlightPlatform): boolean {
+  if (platform === ENTERPRISE_SITE_ID) return enterpriseHighlightScope(value) !== null;
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:') return false;
@@ -415,7 +423,11 @@ export function isHighlightRecordV1(value: unknown): value is HighlightRecordV1 
     typeof value.conversationId !== 'string' ||
     value.conversationId.length === 0 ||
     typeof value.conversationUrl !== 'string' ||
-    !isHighlightConversationUrl(value.conversationUrl, value.platform) ||
+    (value.platform === ENTERPRISE_SITE_ID
+      ? value.id in Object.prototype ||
+        !matchesEnterpriseHighlight(value.conversationUrl, value.conversationId, value.accountHash)
+      : !isHighlightConversationUrl(value.conversationUrl, value.platform) ||
+        isEnterpriseHighlightHash(value.accountHash)) ||
     !optionalTitleIsValid ||
     typeof value.turnId !== 'string' ||
     value.turnId.length === 0 ||
@@ -455,16 +467,26 @@ export function isHighlightExportPayloadV1(value: unknown): value is HighlightEx
     return false;
   }
 
+  const scope = value.accountScope;
+  const enterprise = scope.platform === ENTERPRISE_SITE_ID;
   return (
     value.format === HIGHLIGHT_EXPORT_FORMAT &&
     typeof value.exportedAt === 'string' &&
     !Number.isNaN(Date.parse(value.exportedAt)) &&
     typeof value.version === 'string' &&
     value.version.length > 0 &&
-    isHighlightPlatform(value.accountScope.platform) &&
-    typeof value.accountScope.accountHash === 'string' &&
-    value.accountScope.accountHash.length > 0 &&
+    isHighlightPlatform(scope.platform) &&
+    typeof scope.accountHash === 'string' &&
+    scope.accountHash.length > 0 &&
+    isEnterpriseHighlightHash(scope.accountHash) === enterprise &&
     (value.clearMarker === undefined || isHighlightClearMarkerV1(value.clearMarker)) &&
-    value.items.every(isHighlightRecordV1)
+    value.items.every(
+      (item) =>
+        isHighlightRecordV1(item) &&
+        // Legacy Drive handlers report account mismatches separately from schema errors.
+        (enterprise
+          ? item.platform === scope.platform && item.accountHash === scope.accountHash
+          : item.platform !== ENTERPRISE_SITE_ID),
+    )
   );
 }

@@ -130,22 +130,10 @@ export const CORE_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[] =
     reason: 'ChatGPT repaired-root proof before composer operations.',
   },
   {
-    file: 'src/core/services/highlightAnnotationData.ts',
+    file: 'src/core/services/enterpriseChatRoute.ts',
     kind: 'serialized-value',
-    values: {
-      gemini: 2,
-      aistudio: 2,
-    },
-    reason: 'existing highlight index platform tags and clear-marker keys.',
-  },
-  {
-    file: 'src/core/services/highlightAnnotationStore.ts',
-    kind: 'serialized-value',
-    values: {
-      gemini: 4,
-      aistudio: 4,
-    },
-    reason: 'read and clear both existing highlight platform namespaces.',
+    values: { 'gemini-enterprise': 1 },
+    reason: 'Narrow the catalog ID to its persisted Enterprise platform discriminator.',
   },
   {
     file: 'src/core/types/highlight.ts',

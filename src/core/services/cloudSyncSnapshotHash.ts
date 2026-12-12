@@ -1,5 +1,5 @@
 import { StorageKeys } from '@/core/types/common';
-import { HIGHLIGHT_INDEX_KEY_PREFIX, HIGHLIGHT_PLATFORMS } from '@/core/types/highlight';
+import { HIGHLIGHT_INDEX_KEY_PREFIX, LEGACY_HIGHLIGHT_PLATFORMS } from '@/core/types/highlight';
 import { hashValue } from '@/core/utils/canonicalHash';
 import { normalizeTimelineHierarchyData } from '@/features/timeline/hierarchyTypes';
 
@@ -42,7 +42,7 @@ export async function hashSnapshotValue(
       ...target,
       hash,
       projections: await Promise.all(
-        HIGHLIGHT_PLATFORMS.map(async (platform) => ({
+        LEGACY_HIGHLIGHT_PLATFORMS.map(async (platform) => ({
           projection: `highlight-clear:${platform}`,
           hash: await hashValue(index.clearMarkers?.[platform]),
         })),

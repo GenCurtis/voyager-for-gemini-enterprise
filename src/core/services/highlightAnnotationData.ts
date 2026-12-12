@@ -11,13 +11,22 @@ import {
   HIGHLIGHT_BUCKET_KEY_PREFIX,
   HIGHLIGHT_INDEX_KEY_PREFIX,
   HIGHLIGHT_LIMITS,
+  HIGHLIGHT_PLATFORMS,
   HIGHLIGHT_SCHEMA_VERSION,
   isHighlightClearMarkerV1,
+  isHighlightPlatform,
   isHighlightRecordV1,
 } from '@/core/types/highlight';
 import { hashString } from '@/core/utils/hash';
 
 import type { HighlightQueryOptions } from './HighlightAnnotationService';
+import { ENTERPRISE_SITE_ID } from './enterpriseChatRoute';
+import {
+  enterpriseHighlightHash,
+  isEnterpriseHighlightHash,
+  isEnterpriseHighlightScope,
+  matchesEnterpriseHighlightKey,
+} from './enterpriseHighlightScope';
 import { utf8Bytes } from './highlightSoftCap';
 
 export type HighlightScope = HighlightAccountScope | HighlightStoredAccountScope;
@@ -140,11 +149,23 @@ export function createHighlightSourceTextHash(sourceText: string): string {
 }
 
 export function getHighlightAccountHash(scope: HighlightScope): string {
+  const enterprise = scope.platform === ENTERPRISE_SITE_ID;
   if ('accountHash' in scope) {
-    if (!scope.accountHash.trim()) {
-      throw new HighlightAnnotationError('INVALID_SCOPE', 'Highlight account hash is required');
+    if (
+      typeof scope.accountHash !== 'string' ||
+      !scope.accountHash.trim() ||
+      isEnterpriseHighlightHash(scope.accountHash) !== enterprise ||
+      (enterprise && 'accountKey' in scope)
+    ) {
+      throw new HighlightAnnotationError('INVALID_SCOPE', 'Invalid highlight account hash');
     }
     return scope.accountHash;
+  }
+  if (enterprise) {
+    if (!isEnterpriseHighlightScope(scope)) {
+      throw new HighlightAnnotationError('INVALID_SCOPE', 'Invalid Enterprise highlight account');
+    }
+    return enterpriseHighlightHash(scope.accountKey);
   }
   if (!scope.accountKey.trim()) {
     throw new HighlightAnnotationError('INVALID_SCOPE', 'Highlight account key is required');
@@ -215,11 +236,12 @@ export function parseIndex(value: unknown, accountHash: string, now: number): Hi
     });
   }
 
+  const enterpriseIndex = isEnterpriseHighlightHash(accountHash);
   const conversations: Record<string, HighlightConversationIndexEntryV1> = {};
   for (const [key, rawEntry] of Object.entries(value.conversations)) {
     if (
       !isObject(rawEntry) ||
-      (rawEntry.platform !== 'gemini' && rawEntry.platform !== 'aistudio') ||
+      !isHighlightPlatform(rawEntry.platform) ||
       typeof rawEntry.conversationId !== 'string' ||
       typeof rawEntry.conversationKey !== 'string' ||
       rawEntry.conversationKey !== key ||
@@ -237,6 +259,23 @@ export function parseIndex(value: unknown, accountHash: string, now: number): Hi
         conversationKey: key,
       });
     }
+    const { platform, conversationId, bucketKey } = rawEntry;
+    const enterprise = platform === ENTERPRISE_SITE_ID;
+    // Imports reuse an indexed key even when no bucket exists to verify its owner.
+    const bucketAccountHash = bucketKey.slice(HIGHLIGHT_BUCKET_KEY_PREFIX.length).split(':', 1)[0];
+    if (
+      enterprise !== enterpriseIndex ||
+      (!enterprise && isEnterpriseHighlightHash(bucketAccountHash)) ||
+      (enterprise &&
+        (!matchesEnterpriseHighlightKey(conversationId, accountHash) ||
+          key !== getHighlightConversationKey({ platform }, conversationId) ||
+          bucketKey !== getHighlightBucketStorageKey({ platform, accountHash }, conversationId)))
+    ) {
+      throw new HighlightAnnotationError(
+        'CORRUPT_DATA',
+        'Highlight index entry has a different scope',
+      );
+    }
     conversations[key] = rawEntry as unknown as HighlightConversationIndexEntryV1;
   }
 
@@ -245,10 +284,13 @@ export function parseIndex(value: unknown, accountHash: string, now: number): Hi
     if (!isObject(value.clearMarkers)) {
       throw new HighlightAnnotationError('CORRUPT_DATA', 'Highlight clear markers are invalid');
     }
-    for (const platform of ['gemini', 'aistudio'] as const) {
+    for (const platform of HIGHLIGHT_PLATFORMS) {
       const marker = value.clearMarkers[platform];
       if (marker === undefined) continue;
-      if (!isHighlightClearMarkerV1(marker)) {
+      if (
+        !isHighlightClearMarkerV1(marker) ||
+        (platform === ENTERPRISE_SITE_ID) !== enterpriseIndex
+      ) {
         throw new HighlightAnnotationError('CORRUPT_DATA', 'Highlight clear marker is invalid', {
           platform,
         });
