@@ -2,6 +2,17 @@
 
 源码基线是 `00dc77b96`，父提交 `78422b583` 是原版 Voyager 2.3.6。分支从原工作区实际使用的提交出发，可以把 Enterprise 移植和后续治理的影响分开追溯。[功能对照](FEATURE_PARITY.md) · [决策](DECISIONS.md) · [进度](PROGRESS.md) · [任务池](BACKLOG.md)
 
+## 2.4.1.0 开发分支新增的四个可选插件
+
+站点入口在 `src/features/plugins/catalog/sites/gemini-enterprise/plugins/`。同名能力沿用 `src/features/plugins/verbs/` 下的实现。开发和标准包使用相同的开关，按站点独立启用。以下路径相对 `src/`。
+
+| 变更位置                                                                | 负责内容                                                    | 状态所有权                                                                         |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `core/utils/composedTarget.ts`、`features/formulaCopy/selectionCopy.ts` | 还原开放根中的单一选区，读取公式源码，分别处理纯文本和 HTML | 复制不改动选区。引用由 `quoteReply` 临时保存所选范围，点击前复核路由、回答和内容。 |
+| `core/services/composer/`、`pages/content/chatInput/vimDomEditor.ts`    | 校验焦点和编辑范围，执行原生编辑，映射普通段落的文本偏移    | 宿主持有草稿。Vim 的撤销和寄存器仅属于当前编辑器与路由。                           |
+| `features/plugins/verbs/codeCollapse/enterprise.ts`                     | 用打包的 `code-packaged.json` 识别原生按钮，区分普通代码块  | 宿主持有原生折叠状态，普通代码由既有引擎负责。统一批量栏按页面顺序定位。           |
+| `core/ui/shadowStyles.ts`                                               | 将样式限制在有控件的开放根                                  | 调用插件持有样式表，重新定位或卸载时释放。                                         |
+
 ## 运行时依赖
 
 ```mermaid

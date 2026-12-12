@@ -23,6 +23,11 @@ If the prompt panel is missing, check that `vertexaisearch.cloud.google.com` is 
 
 ### Chromium development build (2.4.1.0, unreleased)
 
+- Four new Enterprise plugins are off by default. Turn them on individually in the popup.
+  - **Quote replies** appends selected answer text to the current draft as a Markdown quote. It never sends the message.
+  - **Formula Copy** copies rendered math and preserves LaTeX when copying a selection. It needs the original formula source.
+  - **Code Folding** adds bulk controls above the first of two or more foldable blocks. Native copy and fold buttons stay in place.
+  - **Vim Input** starts in insert mode. Press `Esc` for normal mode and `i` to resume typing. Drafts with mentions or rich formatting keep the native editor.
 - Turn on Prompt Manager for the Enterprise site to fold a matching sent prompt into a label. Click it to see the template and filled values. Rich text stays visible, and exports keep the original message.
 - Enable message timestamps to record new sends from the Enterprise editor. Stars and send times are scoped by account route, region, organization and conversation. Exports keep consecutive questions and named attachments, and flag incomplete captures.
 - Enable **Site check** in the popup to diagnose missing controls. Preview the report before sharing it in a [bug report](https://github.com/GenCurtis/voyager-for-gemini-enterprise/issues/new?template=bug_report.yml). Nothing is submitted automatically.
