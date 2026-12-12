@@ -213,6 +213,9 @@ function installMutationObserverPatch(): void {
   ): void {
     if (target instanceof Element && target.shadowRoot) {
       observeRoot(observer, target.shadowRoot, options);
+      // The host's own query sees light descendants only. Its shadow tree may
+      // already contain nested renderers when this host is first attached.
+      observeTree(observer, target.shadowRoot, options);
     }
     if (!('querySelectorAll' in target)) return;
     for (const element of Array.from(
