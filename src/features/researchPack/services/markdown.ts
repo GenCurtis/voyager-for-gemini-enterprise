@@ -6,12 +6,15 @@
  * are in. The instruction goes last so the receiving model reads the context
  * before the task.
  */
+import enterprise from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
+
 import { safeHttpUrl } from './citations';
 import type { ResearchPack, ResearchPackCitation } from './types';
 
 /** A Map, not an object: a stored platform such as `constructor` must not hit Object.prototype. */
 const PLATFORM_LABELS: ReadonlyMap<string, string> = new Map([
   ['gemini', 'Gemini'],
+  [enterprise.id, enterprise.label],
   ['aistudio', 'AI Studio'],
   ['chatgpt', 'ChatGPT'],
   ['claude', 'Claude'],

@@ -24,15 +24,24 @@ const ADD_ICON_PATH =
 export interface AddButtonOptions {
   label: string;
   /** `selectedText` is the user's selection inside this answer, or ''. */
-  onAdd: (host: HTMLElement, selectedText: string, button: HTMLButtonElement) => void;
+  onAdd: (
+    host: HTMLElement,
+    selectedText: string,
+    button: HTMLButtonElement,
+    selectedRange?: Range,
+  ) => void;
 }
 
-function createAddButton(options: AddButtonOptions): HTMLButtonElement {
+export function setAddButtonLabel(button: HTMLElement, label: string): void {
+  if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+  if (button.title !== label) button.title = label;
+}
+
+export function createAddButtonElement(label: string): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = ADD_BUTTON_CLASS;
-  button.setAttribute('aria-label', options.label);
-  button.title = options.label;
+  setAddButtonLabel(button, label);
 
   const svgNs = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNs, 'svg');
@@ -43,7 +52,11 @@ function createAddButton(options: AddButtonOptions): HTMLButtonElement {
   path.setAttribute('d', ADD_ICON_PATH);
   svg.appendChild(path);
   button.appendChild(svg);
+  return button;
+}
 
+function createAddButton(options: AddButtonOptions): HTMLButtonElement {
+  const button = createAddButtonElement(options.label);
   // Pressing a button can collapse the page selection before `click` fires.
   // Read it on press and keep the press from moving focus or the selection.
   let pressedSelection = '';
@@ -89,8 +102,7 @@ export function ensureAddButtons(root: ParentNode, options: AddButtonOptions): n
 
 export function updateAddButtonLabels(root: ParentNode, label: string): void {
   for (const button of Array.from(root.querySelectorAll<HTMLElement>(`.${ADD_BUTTON_CLASS}`))) {
-    button.setAttribute('aria-label', label);
-    button.title = label;
+    setAddButtonLabel(button, label);
   }
 }
 

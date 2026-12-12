@@ -8,6 +8,7 @@
  */
 import { askConfirm } from '@/core/ui/confirm';
 import { createToaster } from '@/core/ui/toast/toaster';
+import { isUserEvent } from '@/core/utils/userEvent';
 import { safeHttpUrl } from '@/features/researchPack/services/citations';
 import { HANDOFF_TARGET_IDS, type HandoffTarget } from '@/features/researchPack/services/handoff';
 import { platformLabel } from '@/features/researchPack/services/markdown';
@@ -28,28 +29,23 @@ export interface ResearchPackPanelActions {
   onDownload: () => void;
   onInsert: () => void;
   /** Open a new chat on `target` with the pack. Runs inside the click. */
-  onContinue: (target: HandoffTarget) => void;
+  onContinue?: (target: HandoffTarget) => void;
+  /** Scoped packs can only be opened by a user in their current workspace. */
+  inWorkspace?: () => boolean;
   /** The panel was opened. */
   onOpen?: () => void;
   onClear: () => void;
   /** Read the pack again after a failed load. */
   onRetry: () => void;
   /** Where instruction templates are kept: the Prompt Manager library. */
-  templateLibrary: TemplateLibrary;
+  templateLibrary?: TemplateLibrary;
   /** Save a text file, such as an exported template. */
   onDownloadFile: (filename: string, content: string) => void;
 }
 
 export interface ResearchPackPanel {
   readonly root: HTMLElement;
-  /**
-   * Show `pack`. The instruction box keeps what the user is typing unless
-   * `replaceInstruction` is set, which the first snapshot of a scope uses so
-   * one account's text never stays on screen for another. `locked` disables
-   * every edit and action while a scope has no snapshot yet; `loadFailed` also
-   * says so and offers Retry, and keeps the launcher on screen with an error
-   * badge so the panel can always be reopened to retry.
-   */
+  /** Replace the instruction when switching scopes. Lock during loads and offer Retry on failure. */
   render: (
     pack: ResearchPack,
     markdown: string,
@@ -167,7 +163,7 @@ export function createResearchPackPanel(
   footer.append(insertButton, copyButton, downloadButton, clearButton);
 
   const continueRow = el('div', 'gv-rp-continue');
-  const continueButtons = HANDOFF_TARGET_IDS.map((target) => {
+  const continueButtons = (actions.onContinue ? HANDOFF_TARGET_IDS : []).map((target) => {
     const button = el('button', 'gv-rp-btn gv-rp-continue-btn');
     button.type = 'button';
     button.dataset.target = target;
@@ -177,10 +173,13 @@ export function createResearchPackPanel(
 
   const body = el('div', 'gv-rp-body');
   body.append(loadError, empty, list, instructionLabel, instruction, preview);
-  panel.append(header, body, status, continueRow, footer);
+  panel.append(header, body, status);
+  if (continueButtons.length) panel.append(continueRow);
+  panel.append(footer);
   // While the panel is closed, feedback goes to the shared toast stack.
   const toaster = createToaster();
-  root.append(launcher, panel);
+  root.append(launcher);
+  if (!actions.inWorkspace) root.append(panel);
 
   // Owns any open confirm: closing, locking or destroying the panel answers it
   // with null, so a confirm opened for one pack never acts on another.
@@ -202,7 +201,11 @@ export function createResearchPackPanel(
       cancelLabel: t('pm_cancel'),
       choices: [{ id: 'confirm', label: request.confirmLabel }],
       signal: confirmOwner.signal,
+      requireTrusted: !!actions.inWorkspace,
     })) === 'confirm';
+  let currentMarkdown = '';
+  let trustedInstruction = '';
+  const draft = () => (actions.inWorkspace ? trustedInstruction : instruction.value);
   let currentPack: ResearchPack | null = null;
   let loadFailed = false;
   let instructionTimer: ReturnType<typeof setTimeout> | null = null;
@@ -211,7 +214,7 @@ export function createResearchPackPanel(
   let destroyed = false;
 
   const saveInstruction = (): void => {
-    const pending = actions.onInstructionChange(instruction.value);
+    const pending = actions.onInstructionChange(draft());
     if (!pending) return;
     savesInFlight += 1;
     void Promise.resolve(pending)
@@ -240,16 +243,18 @@ export function createResearchPackPanel(
     saveInstruction();
   };
 
-  const templates = createTemplatesSection({
-    t,
-    library: actions.templateLibrary,
-    instruction: () => instruction.value,
-    applyInstruction,
-    confirm,
-    notify: (message, tone) => notify(message, tone),
-    download: actions.onDownloadFile,
-  });
-  preview.before(templates.root);
+  const templates =
+    actions.templateLibrary &&
+    createTemplatesSection({
+      t,
+      library: actions.templateLibrary,
+      instruction: () => instruction.value,
+      applyInstruction,
+      confirm,
+      notify: (message, tone) => notify(message, tone),
+      download: actions.onDownloadFile,
+    });
+  if (templates) preview.before(templates.root);
 
   const syncLauncher = (): void => {
     const itemCount = currentPack?.items.length ?? 0;
@@ -268,9 +273,13 @@ export function createResearchPackPanel(
 
   const open = (): void => {
     panel.hidden = false;
+    if (actions.inWorkspace) {
+      showContent();
+      root.append(panel);
+    }
     toaster.dismiss(STATUS_CHANNEL);
     syncLauncher();
-    templates.refresh();
+    templates?.refresh();
     closeButton.focus({ preventScroll: true });
     announceSurfaceOpened('research-pack');
     actions.onOpen?.();
@@ -280,7 +289,31 @@ export function createResearchPackPanel(
     flushInstruction();
     dropConfirm();
     panel.hidden = true;
+    if (actions.inWorkspace) {
+      panel.remove();
+      instruction.value = '';
+      markdownView.textContent = '';
+      list.replaceChildren();
+    }
     syncLauncher();
+  };
+
+  // Check the actual control. A host can detach a button from its original ancestors.
+  const allow = (event: Event) =>
+    !actions.inWorkspace ||
+    (!destroyed &&
+      root.isConnected &&
+      isUserEvent(event) &&
+      actions.inWorkspace() &&
+      (event.currentTarget === launcher
+        ? launcher.parentElement === root && !launcher.hidden
+        : panel.parentElement === root &&
+          !panel.hidden &&
+          panel.contains(event.currentTarget as Node)));
+  const onClick = (button: HTMLButtonElement, action: () => void) => {
+    button.addEventListener('click', (event) => {
+      if (allow(event)) action();
+    });
   };
 
   const renderItem = (item: ResearchPackItem, position: number, total: number): HTMLLIElement => {
@@ -327,9 +360,9 @@ export function createResearchPackPanel(
     }
     up.disabled = position === 0;
     down.disabled = position === total - 1;
-    up.addEventListener('click', () => actions.onMove(item.id, -1));
-    down.addEventListener('click', () => actions.onMove(item.id, 1));
-    remove.addEventListener('click', () => actions.onRemove(item.id));
+    onClick(up, () => actions.onMove(item.id, -1));
+    onClick(down, () => actions.onMove(item.id, 1));
+    onClick(remove, () => actions.onRemove(item.id));
     controls.append(up, down, remove);
 
     row.append(head, text, meta, controls);
@@ -358,11 +391,20 @@ export function createResearchPackPanel(
       button.textContent = formatTarget(t('researchPackContinueIn'), target);
       button.title = formatTarget(t('researchPackContinueHint'), target);
     }
-    templates.relabel();
+    templates?.relabel();
     if (currentPack) {
       count.textContent = format(t('researchPackItemCount'), { count: currentPack.items.length });
     }
     syncLauncher();
+  };
+
+  const showContent = () => {
+    if (!currentPack) return;
+    const { items } = currentPack;
+    list.replaceChildren(...items.map((item, index) => renderItem(item, index, items.length)));
+    markdownView.textContent = currentMarkdown;
+    if (actions.inWorkspace && instruction.value !== trustedInstruction)
+      instruction.value = trustedInstruction;
   };
 
   const render = (
@@ -376,23 +418,22 @@ export function createResearchPackPanel(
     currentPack = pack;
     panel.setAttribute('aria-busy', String(locked));
     instruction.disabled = locked;
-    templates.setLocked(locked);
+    templates?.setLocked(locked);
     // A confirm opened for the old content must not act on what replaces it.
     if (locked) dropConfirm();
     count.textContent = format(t('researchPackItemCount'), { count: pack.items.length });
     const hasItems = pack.items.length > 0;
     empty.hidden = hasItems || loadFailed;
-    list.replaceChildren(
-      ...pack.items.map((item, index) => renderItem(item, index, pack.items.length)),
-    );
+    currentMarkdown = markdown;
     // Never replace text the user is typing or that is still being saved.
     if (
       options.replaceInstruction ||
       (document.activeElement !== instruction && instructionTimer === null && savesInFlight === 0)
     ) {
-      instruction.value = pack.instruction;
+      if (actions.inWorkspace) trustedInstruction = pack.instruction;
+      else instruction.value = pack.instruction;
     }
-    markdownView.textContent = markdown;
+    if (!actions.inWorkspace || !panel.hidden) showContent();
     for (const button of [
       insertButton,
       copyButton,
@@ -429,16 +470,23 @@ export function createResearchPackPanel(
     }, STATUS_CLEAR_DELAY_MS);
   };
 
-  launcher.addEventListener('click', open);
-  retryButton.addEventListener('click', () => actions.onRetry());
-  closeButton.addEventListener('click', close);
+  onClick(launcher, open);
+  onClick(retryButton, () => actions.onRetry());
+  onClick(closeButton, close);
   panel.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
     close();
     if (!launcher.hidden) launcher.focus({ preventScroll: true });
   });
-  instruction.addEventListener('input', () => {
+  instruction.addEventListener('input', (event) => {
+    if (!allow(event)) return;
+    if (actions.inWorkspace) {
+      // Capture the edit before navigation changes the sender's workspace.
+      trustedInstruction = instruction.value;
+      saveInstruction();
+      return;
+    }
     if (instructionTimer !== null) clearTimeout(instructionTimer);
     instructionTimer = setTimeout(() => {
       instructionTimer = null;
@@ -446,25 +494,25 @@ export function createResearchPackPanel(
     }, INSTRUCTION_SAVE_DELAY_MS);
   });
   instruction.addEventListener('blur', flushInstruction);
-  insertButton.addEventListener('click', () => {
+  onClick(insertButton, () => {
     flushInstruction();
     actions.onInsert();
   });
-  copyButton.addEventListener('click', () => {
+  onClick(copyButton, () => {
     flushInstruction();
     actions.onCopy();
   });
-  downloadButton.addEventListener('click', () => {
+  onClick(downloadButton, () => {
     flushInstruction();
     actions.onDownload();
   });
   for (const { target, button } of continueButtons) {
-    button.addEventListener('click', () => {
+    onClick(button, () => {
       flushInstruction();
-      actions.onContinue(target);
+      actions.onContinue?.(target);
     });
   }
-  clearButton.addEventListener('click', async () => {
+  onClick(clearButton, async () => {
     const confirmed = await confirm({
       anchor: clearButton,
       message: t('researchPackClearConfirm'),
@@ -481,7 +529,7 @@ export function createResearchPackPanel(
     open,
     close,
     isOpen: () => !panel.hidden,
-    instructionDraft: () => instruction.value,
+    instructionDraft: draft,
     takePendingInstruction: () => {
       if (instructionTimer === null) return null;
       clearTimeout(instructionTimer);
@@ -490,15 +538,16 @@ export function createResearchPackPanel(
     },
     notify,
     relabel,
-    refreshTemplates: templates.refresh,
+    refreshTemplates: () => templates?.refresh(),
     destroy: () => {
       // Typed but not yet saved: an edit the user already made, so it is kept.
       flushInstruction();
+      if (actions.inWorkspace) close();
       destroyed = true;
       if (statusTimer !== null) clearTimeout(statusTimer);
       statusTimer = null;
       toaster.destroy();
-      templates.destroy();
+      templates?.destroy();
       confirmOwner.abort();
       root.remove();
     },

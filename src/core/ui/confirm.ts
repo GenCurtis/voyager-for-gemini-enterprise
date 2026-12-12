@@ -3,6 +3,7 @@
  * to the control that asked, or centred when none did. It answers the question
  * and nothing more; what happened afterwards is reported through the toast.
  */
+import { isUserEvent } from '@/core/utils/userEvent';
 import { SHADOW_RTL_ATTR } from '@/pages/content/folder/shadowHost';
 import { getTranslationSync } from '@/utils/i18n';
 
@@ -57,6 +58,8 @@ export type ConfirmRequest<C extends string> = {
   readonly cancelLabel?: string;
   /** The owner's lifetime: aborting answers null and removes the card. */
   readonly signal?: AbortSignal;
+  /** Refuse scripted choices for actions that require a fresh user gesture. */
+  readonly requireTrusted?: boolean;
 };
 
 let current: { popover: Popover; settle: (answer: null) => void } | null = null;
@@ -135,7 +138,8 @@ export function askConfirm<C extends string = 'confirm'>(
       element.className = 'gv-confirm-button';
       element.dataset.emphasis = emphasis;
       element.textContent = label;
-      element.addEventListener('click', () => {
+      element.addEventListener('click', (event) => {
+        if (answer !== null && request.requireTrusted && !isUserEvent(event)) return;
         popover.close();
         settle(answer);
       });

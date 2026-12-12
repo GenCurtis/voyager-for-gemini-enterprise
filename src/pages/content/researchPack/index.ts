@@ -1,5 +1,5 @@
 /**
- * Research Pack (Gemini).
+ * Research Pack (Gemini and Gemini Enterprise).
  *
  * Users pick answers (or a selected part) into a pack, add an instruction,
  * and carry the assembled Markdown to another model by copying, downloading,
@@ -8,9 +8,16 @@
  * without sending.
  */
 import { accountIsolationService } from '@/core/services/AccountIsolationService';
+import { insertIntoComposer, readComposer } from '@/core/services/composer';
+import {
+  enterpriseComposerContent,
+  findEnterpriseComposer,
+} from '@/core/services/composer/enterprise';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import { isExtensionContextInvalidatedError } from '@/core/utils/extensionContext';
 import { createRuntimePromptLibraryClient } from '@/features/prompt/library/promptLibraryMessages';
+import { enterpriseResearchPackKey } from '@/features/researchPack/services/enterprisePack';
 import {
   buildResearchPackFilename,
   buildResearchPackMarkdown,
@@ -30,11 +37,12 @@ import {
   type TemplateLibrary,
   createTemplateLibrary,
 } from '@/features/researchPack/services/templates';
-import type { AddItemOutcome, ResearchPack } from '@/features/researchPack/services/types';
+import type { ResearchPack } from '@/features/researchPack/services/types';
 import { getTranslationSync, onCachedLanguageChange } from '@/utils/i18n';
 
 import { findChatInput, insertTextIntoChatInput } from '../chatInput';
 import type { StopNativeFeature } from '../featureLifecycle';
+import { startResearchPackAnswers } from './answerActions';
 import { type ContinueInDeps, createContinueInController } from './continueIn';
 import { createResearchPackPanel } from './panel';
 import {
@@ -44,16 +52,7 @@ import {
   readScopeContext,
   scopeIdentity,
 } from './scope';
-import {
-  ADD_BUTTON_CLASS,
-  ensureAddButtons,
-  removeAddButtons,
-  updateAddButtonLabels,
-} from './turnButtons';
-import { captureAnswer } from './turnCapture';
 
-const OBSERVER_DEBOUNCE_MS = 300;
-const ADDED_FLASH_MS = 1500;
 const DOWNLOAD_URL_REVOKE_MS = 1000;
 
 function createChromeKeyResolver(): (context: ResearchPackScopeContext) => Promise<string> {
@@ -83,13 +82,6 @@ function createChromeTemplateLibrary(): TemplateLibrary {
   });
 }
 
-const ADD_OUTCOME_MESSAGES = {
-  added: 'researchPackAdded',
-  duplicate: 'researchPackDuplicate',
-  full: 'researchPackFull',
-  empty: 'researchPackCaptureFailed',
-} as const satisfies Record<AddItemOutcome, Parameters<typeof getTranslationSync>[0]>;
-
 export interface StartResearchPackOptions {
   store?: ResearchPackStore;
   /** Storage key for an account context; rejects when the scope cannot be known. */
@@ -109,6 +101,7 @@ interface ScopeCheck {
 }
 
 export function startResearchPack(options: StartResearchPackOptions = {}): StopNativeFeature {
+  const enterprise = isEnterpriseDocument(document);
   const store = options.store ?? createChromeClient();
   const resolveKey = options.resolveKey ?? createChromeKeyResolver();
   const pageUrl = options.pageUrl ?? (() => window.location.href);
@@ -116,9 +109,11 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
   const t = getTranslationSync;
   let stopped = false;
   let pack: ResearchPack = createEmptyPack();
-  let observerTimer: ReturnType<typeof setTimeout> | null = null;
-  const flashTimers = new Set<ReturnType<typeof setTimeout>>();
   const pendingDownloads = new Map<ReturnType<typeof setTimeout>, string>();
+
+  const inWorkspace = () =>
+    !enterprise ||
+    (!stopped && view.key !== null && view.key === enterpriseResearchPackKey(pageUrl()));
 
   const markdown = (): string => buildResearchPackMarkdown(pack, Date.now());
   /** What Copy, Download and Insert hand over: the stored items plus the typed instruction. */
@@ -157,7 +152,7 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
    * pack is on screen, or a newer revision of it already is.
    */
   const offer = (key: string, snapshot: ResearchPack, askedIn: number): void => {
-    if (stopped || askedIn !== generation || key !== view.key) return;
+    if (stopped || askedIn !== generation || key !== view.key || !inWorkspace()) return;
     if (view.revision !== null && snapshot.revision < view.revision) return;
     const first = view.revision === null;
     view = { key, revision: snapshot.revision };
@@ -209,8 +204,9 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
     view = { key, revision: null };
     pack = createEmptyPack();
     panel.render(pack, markdown(), { replaceInstruction: true, locked: true });
-    if (key === null) showLoadFailure();
-    else void load(key);
+    if (key !== null) void load(key);
+    // Enterprise settings and other non-chat routes have no pack to retry.
+    else if (!enterprise) showLoadFailure();
   };
 
   const settle = (check: ScopeCheck, key: string | null): void => {
@@ -240,6 +236,16 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
       checking = null;
       return null;
     }
+    if (enterprise && view.key !== null && !inWorkspace()) {
+      // Remove the old workspace immediately, before the asynchronous read resolves.
+      panel.takePendingInstruction();
+      panel.close();
+      generation += 1;
+      view = { key: null, revision: null };
+      settled = null;
+      pack = createEmptyPack();
+      panel.render(pack, markdown(), { replaceInstruction: true, locked: true });
+    }
     const check: ScopeCheck = { identity, key: resolveKey(context) };
     checking = check;
     // A key that cannot be resolved fails closed: no pack is read or written.
@@ -268,7 +274,7 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
 
   /** Panel edits act on the pack on screen, and only once it has rendered. */
   const editShown = (op: ResearchPackOp): Promise<unknown> | undefined => {
-    if (view.key === null || view.revision === null) return undefined;
+    if (view.key === null || view.revision === null || !inWorkspace()) return undefined;
     return apply(view.key, op);
   };
 
@@ -290,14 +296,16 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
     pendingDownloads.set(timer, url);
   };
 
-  const continueIn = createContinueInController(
-    options.continueIn ?? {
-      send: (message) => chrome.runtime.sendMessage(message),
-      writeClipboard: (text) => navigator.clipboard.writeText(text),
-    },
-    t,
-    (message, tone) => panel.notify(message, tone),
-  );
+  const continueIn = enterprise
+    ? null
+    : createContinueInController(
+        options.continueIn ?? {
+          send: (message) => chrome.runtime.sendMessage(message),
+          writeClipboard: (text) => navigator.clipboard.writeText(text),
+        },
+        t,
+        (message, tone) => panel.notify(message, tone),
+      );
 
   const panel = createResearchPackPanel(t, {
     onMove: (id, delta) => void editShown({ kind: 'move', id, delta }),
@@ -326,8 +334,18 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
       ),
     onInsert: () => {
       // Fill the composer only. The user reviews the pack and sends it.
-      const input = findChatInput();
-      if (!input || !insertTextIntoChatInput(exportMarkdown(), input)) {
+      const input = enterprise ? findEnterpriseComposer() : findChatInput();
+      const inserted =
+        input &&
+        (enterprise
+          ? enterpriseComposerContent(input) !== 'busy' &&
+            insertIntoComposer(
+              input,
+              (readComposer(input).length ? '\n\n' : '') + exportMarkdown(),
+              'append',
+            )
+          : insertTextIntoChatInput(exportMarkdown(), input));
+      if (!inserted) {
         panel.notify(t('researchPackNoComposer'), 'error');
         return;
       }
@@ -335,76 +353,16 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
       panel.notify(t('researchPackInserted'));
     },
     // Hands over the same pack Copy does: the one on screen, with the typed instruction.
-    onContinue: (target) => continueIn.continueIn(target, exportMarkdown()),
-    onOpen: () => continueIn.refresh(),
-    templateLibrary: options.templateLibrary ?? createChromeTemplateLibrary(),
+    inWorkspace: enterprise ? inWorkspace : undefined,
+    onContinue: continueIn
+      ? (target) => continueIn.continueIn(target, exportMarkdown())
+      : undefined,
+    onOpen: () => continueIn?.refresh(),
+    templateLibrary: enterprise
+      ? undefined
+      : (options.templateLibrary ?? createChromeTemplateLibrary()),
     onDownloadFile: (filename, content) =>
       downloadFile(filename, content, 'application/json;charset=utf-8'),
-  });
-
-  const onAdd = async (
-    host: HTMLElement,
-    selectedText: string,
-    button: HTMLButtonElement,
-  ): Promise<void> => {
-    let draft;
-    try {
-      draft = captureAnswer(host, selectedText);
-    } catch {
-      panel.notify(t('researchPackCaptureFailed'), 'error');
-      return;
-    }
-    // The answer belongs to the page as it is at the click, whichever pack is on screen.
-    let key: string;
-    try {
-      key = await keyForPage();
-    } catch (error) {
-      reportError(error);
-      return;
-    }
-    const outcome = (await apply(key, { kind: 'add', draft }))?.outcome;
-    if (!outcome || stopped) return;
-    panel.notify(t(ADD_OUTCOME_MESSAGES[outcome]), outcome === 'added' ? 'ok' : 'error');
-    if (outcome === 'added') {
-      button.dataset.state = 'added';
-      const timer = setTimeout(() => {
-        flashTimers.delete(timer);
-        delete button.dataset.state;
-      }, ADDED_FLASH_MS);
-      flashTimers.add(timer);
-    }
-  };
-
-  const addButtonOptions = {
-    label: t('researchPackAdd'),
-    onAdd: (host: HTMLElement, selectedText: string, button: HTMLButtonElement) =>
-      void onAdd(host, selectedText, button),
-  };
-
-  const scan = (): void => {
-    if (stopped) return;
-    // In-app navigation can move the page to another /u/<index>/ account, and
-    // the account email often shows up only after the page has loaded.
-    checkScope();
-    ensureAddButtons(document, addButtonOptions);
-  };
-
-  const observer = new MutationObserver((mutations) => {
-    // Our own button insertions and panel re-renders need no rescan.
-    const relevant = mutations.some(
-      (mutation) =>
-        !(mutation.target instanceof Element) ||
-        !(
-          mutation.target.closest('.gv-rp-root') ||
-          mutation.target.classList.contains(ADD_BUTTON_CLASS)
-        ),
-    );
-    if (!relevant) return;
-    if (observerTimer !== null) clearTimeout(observerTimer);
-    observerTimer = setTimeout(() => {
-      observerTimer = null;
-      scan();
-    }, OBSERVER_DEBOUNCE_MS);
   });
 
   const onStorageChanged = (
@@ -423,7 +381,15 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
         pack = createEmptyPack();
         panel.render(pack, markdown(), { replaceInstruction: !wasShown });
       } else {
-        offer(shownKey, parsePack(newValue), generation);
+        try {
+          offer(shownKey, parsePack(newValue, shownKey), generation);
+        } catch {
+          generation += 1;
+          view.revision = null;
+          pack = createEmptyPack();
+          panel.takePendingInstruction();
+          showLoadFailure();
+        }
       }
     }
     if (areaName === 'local' && StorageKeys.PROMPT_ITEMS in changes) {
@@ -436,29 +402,30 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
     }
   };
   const relabel = (): void => {
-    addButtonOptions.label = t('researchPackAdd');
-    updateAddButtonLabels(document, addButtonOptions.label);
+    answers.relabel();
     panel.relabel();
   };
 
   document.body.appendChild(panel.root);
   panel.render(pack, markdown(), { replaceInstruction: true, locked: true });
-  scan();
-  observer.observe(document.body, { childList: true, subtree: true });
+  const answers = startResearchPackAnswers({
+    enterprise,
+    panel,
+    keyForPage,
+    checkScope,
+    apply,
+    reportError,
+  });
   chrome.storage.onChanged.addListener(onStorageChanged);
   // Relabel once the new language has loaded, not when storage changes.
   const stopFollowingLanguage = onCachedLanguageChange(relabel);
-  continueIn.refresh();
+  continueIn?.refresh();
 
   return () => {
     if (stopped) return;
     stopped = true;
-    continueIn.destroy();
-    observer.disconnect();
-    if (observerTimer !== null) clearTimeout(observerTimer);
-    observerTimer = null;
-    for (const timer of flashTimers) clearTimeout(timer);
-    flashTimers.clear();
+    continueIn?.destroy();
+    answers.destroy();
     for (const [timer, url] of pendingDownloads) {
       clearTimeout(timer);
       URL.revokeObjectURL(url);
@@ -471,6 +438,5 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
     }
     stopFollowingLanguage();
     panel.destroy();
-    removeAddButtons(document);
   };
 }

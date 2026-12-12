@@ -42,7 +42,10 @@ import { GEMINI_MESSAGE_TIMESTAMPS_MANIFEST } from './geminiMessageTimestampsMan
 import { GEMINI_PREVENT_AUTO_SCROLL_MANIFEST } from './geminiPreventAutoScrollManifest';
 import { GEMINI_PROMPT_HISTORY_MANIFEST } from './geminiPromptHistoryManifest';
 import { GEMINI_QUOTE_REPLY_MANIFEST } from './geminiQuoteReplyManifest';
-import { GEMINI_RESEARCH_PACK_MANIFEST } from './geminiResearchPackManifest';
+import {
+  ENTERPRISE_RESEARCH_PACK_MANIFEST,
+  GEMINI_RESEARCH_PACK_MANIFEST,
+} from './geminiResearchPackManifest';
 import { GEMINI_RESPONSE_NOTIFICATION_MANIFEST } from './geminiResponseNotificationManifest';
 import { GEMINI_SAFARI_ENTER_FIX_MANIFEST } from './geminiSafariEnterFixManifest';
 import {
@@ -372,6 +375,7 @@ export const BUILTIN_PLUGINS: readonly PluginManifest[] = [
   GEMINI_INPUT_COLLAPSE_MANIFEST,
   ENTERPRISE_INPUT_COLLAPSE_MANIFEST,
   GEMINI_RESEARCH_PACK_MANIFEST,
+  ENTERPRISE_RESEARCH_PACK_MANIFEST,
   GEMINI_DEFAULT_MODEL_MANIFEST,
   GEMINI_FORK_MANIFEST,
   GEMINI_USAGE_STATUS_MANIFEST,
