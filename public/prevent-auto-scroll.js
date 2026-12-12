@@ -167,6 +167,133 @@
     cancelNativeScrollAllow();
   }
 
+  // Enterprise runs this same asset at document_start. No history or window
+  // patches there: the isolated plugin owns the session and signals each change.
+  if (location.origin === 'https://vertexaisearch.cloud.google.com') {
+    let active;
+    document.addEventListener('gv-prevent-auto-scroll-change', () => {
+      active?.abort();
+      if (!isEnabled()) return;
+      active = new AbortController();
+      nativeScrollAllowedUntil =
+        Date.now() +
+        (lastUrl === location.href ? INITIAL_NATIVE_SCROLL_ALLOW_MS : ROUTE_NATIVE_SCROLL_ALLOW_MS);
+      lastUrl = location.href;
+      protectEnterpriseViewport(active.signal, location.pathname);
+    });
+    return;
+  }
+
+  function protectEnterpriseViewport(signal, path) {
+    // The page world sees native open roots, not the content script's composed selectors.
+    function isViewport(el) {
+      return (
+        el instanceof Element &&
+        el.classList.contains('chat-mode-scroller') &&
+        el.getRootNode().host?.localName === 'ucs-results'
+      );
+    }
+
+    function reading(el) {
+      return (
+        !signal.aborted &&
+        isViewport(el) &&
+        location.pathname === path &&
+        shouldBlockAutoScroll() &&
+        isScrolledUp(el)
+      );
+    }
+
+    function pullsToBottom(el, top) {
+      // Leave incremental position corrections (older history mounting) alone.
+      return typeof top === 'number' && reading(el) && top >= el.scrollHeight - el.clientHeight - 1;
+    }
+
+    const options = { capture: true, passive: true, signal };
+    const read = (event) => {
+      if (event.composedPath().some(isViewport)) cancelNativeScrollAllow();
+    };
+    document.addEventListener('wheel', read, options);
+    document.addEventListener('touchmove', read, options);
+    document.addEventListener('pointerdown', read, options);
+    document.addEventListener('gv-prevent-auto-scroll-submit', markSubmitIntent, options);
+    // Native controls live behind several shadow roots and labels vary by language.
+    // Window capture precedes the document's send listener. A send must
+    // cancel the allowance even when the send button is also a trusted click.
+    window.addEventListener(
+      'click',
+      (event) => {
+        if (
+          event.isTrusted &&
+          event
+            .composedPath()
+            .some((el) => el instanceof Element && el.matches('button, [role="button"], a[href]'))
+        ) {
+          allowUserScrollToBottom();
+        }
+      },
+      options,
+    );
+
+    // Only MAIN-world calls are intercepted. Native wheel, touch, scrollbar
+    // and keyboard scrolling and Voyager's isolated timeline/export stay native.
+    const proto = Element.prototype;
+    function wrap(name, key, factory) {
+      const descriptor = Object.getOwnPropertyDescriptor(proto, name);
+      if (!descriptor?.configurable || typeof descriptor[key] !== 'function') return;
+      const wrapped = factory(descriptor[key]);
+      Object.defineProperty(proto, name, { ...descriptor, [key]: wrapped });
+      signal.addEventListener(
+        'abort',
+        () => {
+          // Never undo a newer wrapper installed by the host.
+          if (Object.getOwnPropertyDescriptor(proto, name)?.[key] === wrapped)
+            Object.defineProperty(proto, name, descriptor);
+        },
+        { once: true },
+      );
+    }
+    wrap(
+      'scrollTop',
+      'set',
+      (original) =>
+        function (top) {
+          if (!pullsToBottom(this, top)) return original.call(this, top);
+        },
+    );
+    for (const method of ['scroll', 'scrollTo', 'scrollBy']) {
+      wrap(
+        method,
+        'value',
+        (original) =>
+          function (...args) {
+            if (isViewport(this)) {
+              const y = verticalTarget(args);
+              const top = method === 'scrollBy' && typeof y === 'number' ? this.scrollTop + y : y;
+              if (pullsToBottom(this, top)) return;
+            }
+            return original.apply(this, args);
+          },
+      );
+    }
+    wrap(
+      'scrollIntoView',
+      'value',
+      (original) =>
+        function (...args) {
+          // Only the host's bottom sentinel. Keep jumps to any specific turn intact.
+          if (this instanceof Element && this.matches('div.bottom.anchor')) {
+            let node = this;
+            while (node instanceof Element) {
+              if (reading(node)) return;
+              node = node.parentElement || node.getRootNode().host;
+            }
+          }
+          return original.apply(this, args);
+        },
+    );
+  }
+
   document.addEventListener(
     'keydown',
     (event) => {
@@ -238,14 +365,14 @@
     return sh - st - ch > 150;
   }
 
-  function isScrollingDownTo(el, args) {
-    if (args.length === 0) return false;
-    let targetY = undefined;
+  function verticalTarget(args) {
     if (args.length === 1 && args[0] && typeof args[0] === 'object') {
-      if ('top' in args[0]) targetY = args[0].top;
-    } else if (args.length >= 2) {
-      targetY = args[1];
-    }
+      if ('top' in args[0]) return args[0].top;
+    } else if (args.length >= 2) return args[1];
+  }
+
+  function isScrollingDownTo(el, args) {
+    const targetY = verticalTarget(args);
 
     if (targetY === undefined) return false;
     const currentScrollTop = getScrollTop(el);
@@ -253,13 +380,7 @@
   }
 
   function isScrollingDownBy(args) {
-    if (args.length === 0) return false;
-    if (args.length === 1 && args[0] && typeof args[0] === 'object') {
-      return args[0].top > 0;
-    } else if (args.length >= 2) {
-      return args[1] > 0;
-    }
-    return false;
+    return verticalTarget(args) > 0;
   }
 
   function shouldBlockScrollTo(el, args) {

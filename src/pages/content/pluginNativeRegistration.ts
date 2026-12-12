@@ -9,6 +9,7 @@
  */
 import { NATIVE_BUILTIN_PLUGIN_IDS } from '@/features/plugins/builtin';
 import { isChatGptProUsageSupported } from '@/features/plugins/builtin/chatgptProUsage/manifest';
+import { supportsEnterprisePreventAutoScroll } from '@/features/plugins/builtin/enterprisePreventAutoScrollManifest';
 import {
   ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID,
   supportsEnterpriseNotifications,
@@ -269,6 +270,15 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       activate: m.activateGeminiPreventAutoScroll,
     })),
   ),
+  ...(supportsEnterprisePreventAutoScroll
+    ? {
+        'voyager.gemini-enterprise-prevent-auto-scroll': lazyNativeHandler(() =>
+          import('./preventAutoScroll/pluginHandler').then((m) => ({
+            activate: m.activateEnterprisePreventAutoScroll,
+          })),
+        ),
+      }
+    : {}),
   'voyager.gemini-response-notification': lazyNativeHandler(() =>
     import('./responseNotification/pluginHandler').then((m) => ({
       activate: m.activateGeminiResponseNotification,

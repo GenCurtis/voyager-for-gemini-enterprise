@@ -123,16 +123,18 @@ export function startPreventAutoScrollBridge(): StopNativeFeature {
  * newest claim's release switches it off: a stale owner stopping late must
  * not undo a newer one.
  */
-export function claimPreventAutoScroll(): () => void {
+export function claimPreventAutoScroll(onChange?: () => void): () => void {
   const bridge = getBridgeElement();
   const claim = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   // Independent content-script copies share this node, not their module-local claim state.
   bridge.dataset.gvPreventAutoScrollClaim = claim;
   bridge.dataset.enabled = 'true';
+  onChange?.();
 
   return () => {
     if (!bridge.isConnected || bridge.dataset.gvPreventAutoScrollClaim !== claim) return;
     delete bridge.dataset.gvPreventAutoScrollClaim;
     bridge.dataset.enabled = 'false';
+    onChange?.();
   };
 }

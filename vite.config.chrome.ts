@@ -12,6 +12,7 @@ import {
   shouldPruneDevBuildAssets,
 } from './scripts/dev-build-assets';
 import { type DevBuildLock, acquireDevBuildLock } from './scripts/dev-build-lock';
+import enterpriseSite from './src/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import {
   SCRIPTED_PRELUDE_ENTRY,
   SCRIPTED_PRELUDE_FILE,
@@ -126,8 +127,14 @@ const chromeMainWorldObservers = [
   },
   {
     // Captures the SPA's own widgetGetSession response for API-backed export.
-    matches: ['https://vertexaisearch.cloud.google.com/*'],
+    matches: enterpriseSite.matches,
     js: ['public/enterprise-session-bridge.js'],
+    run_at: 'document_start' as const,
+    world: 'MAIN' as const,
+  },
+  {
+    matches: enterpriseSite.matches,
+    js: ['public/prevent-auto-scroll.js'],
     run_at: 'document_start' as const,
     world: 'MAIN' as const,
   },

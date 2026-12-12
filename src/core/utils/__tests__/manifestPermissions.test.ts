@@ -196,11 +196,15 @@ describe('manifest permissions', () => {
       'public/usage-observer.js',
       'public/conversation-history-observer.js',
       'public/enterprise-session-bridge.js',
+      'public/prevent-auto-scroll.js',
     ]);
     expect(scripts.every((entry) => entry.js?.length === 1)).toBe(true);
     expect(scripts.every((entry) => entry.run_at === 'document_start')).toBe(true);
     expect(
       scripts.find((entry) => entry.js?.includes('public/enterprise-session-bridge.js'))?.matches,
+    ).toEqual(enterpriseSite.matches);
+    expect(
+      scripts.find((entry) => entry.js?.includes('public/prevent-auto-scroll.js'))?.matches,
     ).toEqual(enterpriseSite.matches);
   });
 
