@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildScopedStorageKey } from '@/core/services/AccountIsolationService';
+import { ENTERPRISE_ORIGIN } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 
 import { createResearchPackKeyResolver, isIsolationSettingChange, scopeIdentity } from '../scope';
@@ -25,6 +26,50 @@ function resolverWith(sync: Record<string, unknown> | Error) {
 }
 
 describe('research pack key resolver', () => {
+  it('keeps an Enterprise workspace across its sessions without consulting the global isolation switch', async () => {
+    const home = ENTERPRISE_ORIGIN + '/u/1/us/home/cid/org';
+    const { resolve, resolveAccountScope } = resolverWith(new Error('sync unavailable'));
+    const bound = { ...context, pageUrl: home };
+    const key = await resolve(bound);
+    expect(key).not.toBe(StorageKeys.RESEARCH_PACK);
+    for (const path of ['/r/session/123?hl=en', '/r/session/456/', '/#section']) {
+      const next = { pageUrl: home + path, routeUserId: null, email: 'irrelevant@example.org' };
+      expect(await resolve(next)).toBe(key);
+      expect(scopeIdentity(next)).toBe(scopeIdentity(bound));
+    }
+    for (const pageUrl of [
+      home.replace('u/1', 'u/2'),
+      home.replace('/us/', '/eu/'),
+      home + '-two',
+    ]) {
+      const other = { ...bound, pageUrl };
+      expect(await resolve(other)).not.toBe(key);
+      expect(scopeIdentity(other)).not.toBe(scopeIdentity(bound));
+    }
+    expect(resolveAccountScope).not.toHaveBeenCalled();
+    expect(
+      isIsolationSettingChange({ [StorageKeys.GV_ACCOUNT_ISOLATION_ENABLED]: {} }, 'sync', home),
+    ).toBe(false);
+  });
+
+  it('never falls through to a shared pack on a malformed Enterprise route', async () => {
+    const { resolve } = resolverWith({});
+    const home = ENTERPRISE_ORIGIN + '/u/1/us/home/cid/org';
+    for (const pageUrl of [
+      home.replace('https:', 'http:'),
+      home.replace('https://', 'https://user@'),
+      home + '/r/session/',
+      home + '%2fsub',
+      home + '/r/session/../session/5',
+      home + '/bad',
+      home + '/r/session/x/y',
+      'blob:' + home,
+      home.replace('https://', 'https://['),
+    ]) {
+      await expect(resolve({ ...context, pageUrl })).rejects.toThrow();
+    }
+  });
+
   it('fails closed when the isolation setting cannot be read', async () => {
     const { resolve, resolveAccountScope } = resolverWith(new Error('sync unavailable'));
 

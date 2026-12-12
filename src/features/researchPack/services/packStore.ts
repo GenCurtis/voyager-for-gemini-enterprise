@@ -1,11 +1,12 @@
 /**
  * Persistence for the research pack in `chrome.storage.local`.
  *
- * Scope: one pack per browser profile while account isolation is off, which
+ * Gemini uses one pack per browser profile while account isolation is off, which
  * is what lets a user carry it from one conversation (or account) to the next.
  * When the user turns account isolation on for the platform, each account gets
  * its own pack under `buildScopedStorageKey`, matching how folders behave.
- * The pack is never synced to Drive or included in backups.
+ * Enterprise always scopes by account route, region and organization.
+ * Packs are never synced to Drive or included in backups.
  *
  * Writes have a single owner: the extension background applies every tab's
  * ops through one `createResearchPackOwner` queue (see `packMessages.ts`).
@@ -15,6 +16,7 @@
 import { buildScopedStorageKey } from '@/core/services/AccountIsolationService';
 import { StorageKeys } from '@/core/types/common';
 
+import { isEnterpriseResearchPackKey, matchesPackSource } from './enterprisePack';
 import { isNewerPackVersion, parsePack } from './packModel';
 import { type ResearchPackOp, applyResearchPackOp } from './packOps';
 import type { AddItemOutcome, ResearchPack } from './types';
@@ -36,9 +38,13 @@ export async function resolveResearchPackStorageKey(deps: ResearchPackKeyDeps): 
   return buildScopedStorageKey(StorageKeys.RESEARCH_PACK, await deps.resolveAccountKey());
 }
 
-/** True for the global pack key and every account-scoped variant of it. */
+/** Enterprise workspaces have a separate namespace from Gemini and its account aliases. */
 export function isResearchPackStorageKey(key: string): boolean {
-  return key === StorageKeys.RESEARCH_PACK || key.startsWith(`${StorageKeys.RESEARCH_PACK}:acct:`);
+  return (
+    key === StorageKeys.RESEARCH_PACK ||
+    key.startsWith(`${StorageKeys.RESEARCH_PACK}:acct:`) ||
+    isEnterpriseResearchPackKey(key)
+  );
 }
 
 export interface ResearchPackApplyResult {
@@ -61,7 +67,7 @@ export async function loadResearchPack(
 ): Promise<ResearchPack> {
   if (!isResearchPackStorageKey(key)) throw new Error('Invalid research pack key');
   const stored = await area.get(key);
-  return parsePack(stored?.[key]);
+  return parsePack(stored?.[key], key);
 }
 
 /** The error an edit fails with when the stored pack was written by a newer build. */
@@ -92,10 +98,13 @@ export function createResearchPackOwner(options: {
     apply(key, op) {
       return serialize(async () => {
         if (!isResearchPackStorageKey(key)) throw new Error('Invalid research pack key');
+        if (op.kind === 'add' && !matchesPackSource(key, op.draft.platform, op.draft.sourceUrl)) {
+          throw new Error('invalid_pack_scope');
+        }
         const stored = await options.area.get(key);
         const raw = stored?.[key];
         if (isNewerPackVersion(raw)) throw new Error(RESEARCH_PACK_UNSUPPORTED_VERSION);
-        const current = parsePack(raw);
+        const current = parsePack(raw, key);
         const next = applyResearchPackOp(current, op, now());
         if (next.pack === current) return next;
         const pack = { ...next.pack, revision: current.revision + 1 };

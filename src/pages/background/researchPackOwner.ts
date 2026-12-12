@@ -3,6 +3,11 @@
  * here, and one queue applies them against the latest stored pack, so two
  * tabs adding at the same moment both keep their item.
  */
+import { ENTERPRISE_ORIGIN } from '@/core/services/enterpriseChatRoute';
+import {
+  type EnterprisePackPage,
+  enterpriseResearchPackPage,
+} from '@/features/researchPack/services/enterprisePack';
 import {
   handleResearchPackApplyMessage,
   isResearchPackApplyMessage,
@@ -20,7 +25,35 @@ import { getSenderPageUrl, isAllowedSyncContentSender } from './runtimeMessageRo
 export function isAllowedResearchPackSender(sender: chrome.runtime.MessageSender): boolean {
   if (sender.id !== chrome.runtime.id) return false;
   if (sender.frameId !== undefined && sender.frameId !== 0) return false;
-  return isAllowedSyncContentSender(getSenderPageUrl(sender), 'gemini');
+  if (sender.origin === ENTERPRISE_ORIGIN) return false;
+  return [getSenderPageUrl(sender), ...(sender.url ? [sender.url] : [])].every((url) =>
+    isAllowedSyncContentSender(url, 'gemini'),
+  );
+}
+
+/** Enterprise authorization applies only to local pack edits, never to handoff. */
+function enterpriseSender(sender: chrome.runtime.MessageSender): EnterprisePackPage | undefined {
+  const tab = sender.tab;
+  if (
+    sender.id !== chrome.runtime.id ||
+    sender.frameId !== 0 ||
+    !tab?.url ||
+    typeof tab.id !== 'number' ||
+    !Number.isSafeInteger(tab.id) ||
+    tab.id < 0 ||
+    (sender.origin !== undefined && sender.origin !== ENTERPRISE_ORIGIN)
+  ) {
+    return;
+  }
+  const page = enterpriseResearchPackPage(tab.url);
+  if (!page) return;
+  if (sender.url !== undefined) {
+    const frame = enterpriseResearchPackPage(sender.url);
+    // Chromium can retain the initial document URL through pushState. Only the
+    // current tab identifies the session, but both must belong to this workspace.
+    if (frame?.key !== page.key) return;
+  }
+  return page;
 }
 
 export function startResearchPackOwner(): void {
@@ -33,11 +66,12 @@ export function startResearchPackOwner(): void {
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!isResearchPackApplyMessage(message)) return undefined;
-    if (!isAllowedResearchPackSender(sender)) {
+    const enterprise = enterpriseSender(sender);
+    if (!enterprise && !isAllowedResearchPackSender(sender)) {
       sendResponse({ ok: false, error: 'sender_not_allowed' });
       return undefined;
     }
-    void handleResearchPackApplyMessage(message, owner).then(sendResponse);
+    void handleResearchPackApplyMessage(message, owner, enterprise).then(sendResponse);
     return true;
   });
 

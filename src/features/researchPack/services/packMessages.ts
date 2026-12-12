@@ -2,6 +2,11 @@
  * Message boundary between tabs and the background pack owner. Tabs read the
  * pack straight from storage and send every edit here as an op.
  */
+import {
+  type EnterprisePackPage,
+  enterpriseResearchPackPage,
+  isEnterpriseResearchPackKey,
+} from './enterprisePack';
 import { parsePack } from './packModel';
 import { type ResearchPackOp, parseResearchPackOp } from './packOps';
 import {
@@ -38,11 +43,24 @@ export function isResearchPackApplyMessage(message: unknown): boolean {
 export async function handleResearchPackApplyMessage(
   message: unknown,
   owner: ResearchPackStore,
+  enterprise?: EnterprisePackPage,
 ): Promise<ResearchPackApplyResponse> {
   const payload = isRecord(message) && isRecord(message.payload) ? message.payload : null;
   const key = typeof payload?.key === 'string' ? payload.key : '';
   const op = parseResearchPackOp(payload?.op);
   if (!isResearchPackStorageKey(key) || !op) return { ok: false, error: 'invalid_payload' };
+  // A workspace can be managed from home, but only a session may add its own answers.
+  if (enterprise ? enterprise.key !== key : isEnterpriseResearchPackKey(key)) {
+    return { ok: false, error: 'sender_not_allowed' };
+  }
+  if (
+    enterprise &&
+    op.kind === 'add' &&
+    (!enterprise.session ||
+      enterpriseResearchPackPage(op.draft.sourceUrl)?.session !== enterprise.session)
+  ) {
+    return { ok: false, error: 'sender_not_allowed' };
+  }
   try {
     const result = await owner.apply(key, op);
     return { ok: true, pack: result.pack, outcome: result.outcome };
@@ -69,7 +87,7 @@ export function createResearchPackClient(options: {
         throw new Error(`Research pack update failed${error ? `: ${error}` : ''}`);
       }
       return {
-        pack: parsePack(response.pack),
+        pack: parsePack(response.pack, key),
         outcome: response.outcome as AddItemOutcome | null,
       };
     },

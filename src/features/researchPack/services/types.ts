@@ -38,7 +38,7 @@ export interface ResearchPackItem {
   sourceTitle: string;
   /** Page URL as it was, so `/u/<index>/` account routes survive. */
   sourceUrl: string;
-  /** Site id of the source page (`gemini` today). */
+  /** Site id of the source page. */
   platform: string;
   citations: ResearchPackCitation[];
   addedAt: number;
@@ -46,6 +46,8 @@ export interface ResearchPackItem {
 
 export interface ResearchPack {
   version: typeof RESEARCH_PACK_VERSION;
+  /** Enterprise pins even a pack consisting only of an instruction to its workspace. */
+  workspaceKey?: string;
   /**
    * Set by the background owner on every write, never by a tab: one past the
    * stored revision. A pack stored before revisions existed, or not stored at

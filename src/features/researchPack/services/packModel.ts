@@ -6,6 +6,7 @@
 import { hashString } from '@/core/utils/hash';
 
 import { dedupeCitations, safeHttpUrl } from './citations';
+import { isEnterpriseResearchPackKey, matchesPackSource } from './enterprisePack';
 import {
   type AddItemOutcome,
   RESEARCH_PACK_LIMITS,
@@ -152,18 +153,66 @@ export function isNewerPackVersion(value: unknown): boolean {
   );
 }
 
+// Enterprise has no legacy records. Refuse lossy repairs before a later edit can persist them.
+function intactWorkspaceItem(raw: unknown, item: ResearchPackItem): boolean {
+  return (
+    isRecord(raw) &&
+    raw.id === buildItemId(item.sourceUrl, item.text) &&
+    raw.text === item.text &&
+    raw.prompt === item.prompt &&
+    raw.sourceTitle === item.sourceTitle &&
+    raw.excerpt === item.excerpt &&
+    Number.isFinite(raw.addedAt) &&
+    Array.isArray(raw.citations) &&
+    raw.citations.length <= RESEARCH_PACK_LIMITS.maxCitationsPerItem &&
+    raw.citations.every(
+      (link) =>
+        isRecord(link) &&
+        typeof link.title === 'string' &&
+        typeof link.url === 'string' &&
+        !!safeHttpUrl(link.url),
+    )
+  );
+}
+
 /**
  * Read whatever is stored into a valid pack. Malformed entries are dropped
  * rather than failing the whole pack; a newer or unknown version reads as
- * empty (the store also refuses to write over a newer one).
+ * empty (the store also refuses to write over a newer one). A workspace mismatch
+ * fails the entire read so an edit cannot silently overwrite a different pack.
  */
-export function parsePack(value: unknown): ResearchPack {
+export function parsePack(value: unknown, key?: string): ResearchPack {
+  const workspaceKey = key && isEnterpriseResearchPackKey(key) ? key : undefined;
+  if (workspaceKey && value === undefined) return { ...createEmptyPack(), workspaceKey };
+  if (isNewerPackVersion(value)) return createEmptyPack();
+  if (
+    workspaceKey &&
+    (!isRecord(value) ||
+      value.version !== RESEARCH_PACK_VERSION ||
+      typeof value.revision !== 'number' ||
+      !Number.isSafeInteger(value.revision) ||
+      value.revision < 0 ||
+      typeof value.instruction !== 'string' ||
+      value.instruction.length > RESEARCH_PACK_LIMITS.maxInstructionChars ||
+      !Number.isFinite(value.updatedAt) ||
+      !Array.isArray(value.items) ||
+      value.items.length > RESEARCH_PACK_LIMITS.maxItems)
+  ) {
+    throw new Error('invalid_pack_scope');
+  }
   if (!isRecord(value)) return createEmptyPack();
   if (value.version !== RESEARCH_PACK_VERSION) return createEmptyPack();
+  if (value.workspaceKey !== workspaceKey) throw new Error('invalid_pack_scope');
   const seen = new Set<string>();
   const items: ResearchPackItem[] = [];
   for (const raw of Array.isArray(value.items) ? value.items : []) {
+    if (isRecord(raw) && !matchesPackSource(key, raw.platform, raw.sourceUrl)) {
+      throw new Error('invalid_pack_scope');
+    }
     const item = parseItem(raw);
+    if (workspaceKey && (!item || seen.has(item.id) || !intactWorkspaceItem(raw, item))) {
+      throw new Error('invalid_pack_scope');
+    }
     if (!item || seen.has(item.id)) continue;
     seen.add(item.id);
     items.push(item);
@@ -172,6 +221,7 @@ export function parsePack(value: unknown): ResearchPack {
   const revision = value.revision;
   return {
     version: RESEARCH_PACK_VERSION,
+    ...(workspaceKey ? { workspaceKey } : {}),
     revision:
       Number.isSafeInteger(revision) && (revision as number) >= 0 ? (revision as number) : 0,
     instruction: clip(readString(value.instruction), RESEARCH_PACK_LIMITS.maxInstructionChars),

@@ -1,6 +1,6 @@
 /**
- * Which stored pack a Gemini page works on: the global pack, or the current
- * account's pack when account isolation is on.
+ * Enterprise always uses its workspace. Gemini uses the global pack, or
+ * the current account's pack when account isolation is on.
  *
  * The key is resolved from a context snapshot taken when the scope is bound,
  * never from `location` at the time an op finally runs, so an answer added
@@ -17,6 +17,8 @@ import {
   getAccountIsolationStorageKey,
 } from '@/core/services/AccountIsolationService';
 import { StorageKeys } from '@/core/types/common';
+import { safeHttpUrl } from '@/features/researchPack/services/citations';
+import { enterpriseResearchPackKey } from '@/features/researchPack/services/enterprisePack';
 import { resolveResearchPackStorageKey } from '@/features/researchPack/services/packStore';
 
 export interface ResearchPackScopeContext {
@@ -25,7 +27,15 @@ export interface ResearchPackScopeContext {
   email: string | null;
 }
 
+function accountPlatform(pageUrl: string) {
+  // AccountIsolationService treats missing and non-web URLs as Gemini for older callers.
+  const web = safeHttpUrl(pageUrl);
+  return web ? detectAccountPlatformFromUrl(web) : null;
+}
+
 export function readScopeContext(pageUrl = window.location.href): ResearchPackScopeContext {
+  // Email-like text in an Enterprise conversation must never influence its workspace.
+  if (enterpriseResearchPackKey(pageUrl)) return { pageUrl, routeUserId: null, email: null };
   const { routeUserId, email } = detectAccountContextFromDocument(pageUrl, document);
   return { pageUrl, routeUserId, email };
 }
@@ -37,11 +47,9 @@ export function readScopeContext(pageUrl = window.location.href): ResearchPackSc
  * resolving it tells. A conversation change within one account keeps it.
  */
 export function scopeIdentity(context: ResearchPackScopeContext): string {
-  return JSON.stringify([
-    detectAccountPlatformFromUrl(context.pageUrl),
-    context.routeUserId,
-    context.email,
-  ]);
+  const workspace = enterpriseResearchPackKey(context.pageUrl);
+  if (workspace) return workspace;
+  return JSON.stringify([accountPlatform(context.pageUrl), context.routeUserId, context.email]);
 }
 
 /**
@@ -51,7 +59,7 @@ export function scopeIdentity(context: ResearchPackScopeContext): string {
  * has no pack scope at all.
  */
 function isolationKeys(pageUrl: string): [string, string] | null {
-  const platform = detectAccountPlatformFromUrl(pageUrl);
+  const platform = accountPlatform(pageUrl);
   if (!platform) return null;
   return [getAccountIsolationStorageKey(platform), StorageKeys.GV_ACCOUNT_ISOLATION_ENABLED];
 }
@@ -91,8 +99,10 @@ export async function readIsolationEnabledStrict(
 export function createResearchPackKeyResolver(
   deps: ResearchPackKeyResolverDeps,
 ): (context: ResearchPackScopeContext) => Promise<string> {
-  return (context) =>
-    resolveResearchPackStorageKey({
+  return (context) => {
+    const workspace = enterpriseResearchPackKey(context.pageUrl);
+    if (workspace) return Promise.resolve(workspace);
+    return resolveResearchPackStorageKey({
       isIsolationEnabled: () => readIsolationEnabledStrict(context.pageUrl, deps.getSync),
       resolveAccountKey: async () => {
         const scope = await deps.resolveAccountScope({
@@ -103,4 +113,5 @@ export function createResearchPackKeyResolver(
         return scope.accountKey;
       },
     });
+  };
 }
