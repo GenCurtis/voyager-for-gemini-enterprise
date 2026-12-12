@@ -1,5 +1,27 @@
+import enterprise from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
+
+export const ENTERPRISE_SITE_ID = enterprise.id;
+export const ENTERPRISE_CONVERSATION_PREFIX = `${ENTERPRISE_SITE_ID}:conv:`;
+const origin = new URL(enterprise.matches[0]).origin;
+
 /** Enterprise home and conversation routes share the account, region and organization prefix. */
 export function enterpriseChatRoute(pathname: string): { scope: string; session?: string } | null {
   const match = /^(\/u\/\d+\/[^/]+\/home\/cid\/[^/]+)(?:\/r\/session\/([^/]+))?\/?$/.exec(pathname);
   return match ? { scope: match[1], session: match[2] } : null;
+}
+
+/** A legacy star carries a full URL, while links in the site adapter can be root-relative. */
+export function enterpriseSession(href: string, allowRelative = false) {
+  let url: URL;
+  try {
+    const relative = allowRelative && href.startsWith('/') && !href.startsWith('//');
+    url = relative ? new URL(href, origin) : new URL(href);
+  } catch {
+    return null;
+  }
+  if (url.origin !== origin || url.username || url.password) return null;
+  const route = enterpriseChatRoute(url.pathname);
+  if (!route?.session) return null;
+  const path = url.pathname.replace(/\/$/, '');
+  return { id: route.session, path, key: `${ENTERPRISE_CONVERSATION_PREFIX}${path}` };
 }

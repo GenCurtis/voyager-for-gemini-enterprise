@@ -1,15 +1,18 @@
 import { extractRouteUserIdFromUrl } from '@/core/services/AccountIsolationService';
+import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import type { SyncAccountScope } from '@/core/types/sync';
 
+import { starIdentity } from './starData';
 import { starDeletionConversationIds, type StarState } from './starSyncData';
 
 function currentRoute(url: string, scope: SyncAccountScope | null): string {
   if (!scope?.routeUserId || extractRouteUserIdFromUrl(url) === null) return url;
+  // A Gemini account hash cannot authorize moving an Enterprise star to another account.
+  if (enterpriseSession(url)) return url;
   const parsed = new URL(url);
   parsed.pathname = parsed.pathname.replace(/^\/u\/\d+\//, `/u/${scope.routeUserId}/`);
   return parsed.toString();
 }
-const identity = (id: string, turn: string) => JSON.stringify([id, turn]);
 
 export function retargetImportedStarState(
   state: StarState,
@@ -27,11 +30,11 @@ export function retargetKnownStarState(
     ...Object.entries(imported.data.messages).flatMap(([id, bucket]) =>
       bucket.flatMap((item) =>
         starDeletionConversationIds(id, item.conversationUrl).map((alias) =>
-          identity(alias, item.turnId),
+          starIdentity(alias, item),
         ),
       ),
     ),
-    ...imported.tombstones.map((item) => identity(item.conversationId, item.turnId)),
+    ...imported.tombstones.map((item) => starIdentity(item.conversationId, item)),
   ]);
   return {
     data: {
@@ -40,7 +43,7 @@ export function retargetKnownStarState(
           id,
           bucket.map((item) =>
             starDeletionConversationIds(id, item.conversationUrl).some((alias) =>
-              ids.has(identity(alias, item.turnId)),
+              ids.has(starIdentity(alias, item)),
             )
               ? { ...item, conversationUrl: currentRoute(item.conversationUrl, scope) }
               : item,
@@ -52,7 +55,7 @@ export function retargetKnownStarState(
       (item.movedTo
         ? [item.conversationId]
         : starDeletionConversationIds(item.conversationId, item.conversationUrl)
-      ).some((alias) => ids.has(identity(alias, item.turnId)))
+      ).some((alias) => ids.has(starIdentity(alias, item)))
         ? { ...item, conversationUrl: currentRoute(item.conversationUrl, scope) }
         : item,
     ),

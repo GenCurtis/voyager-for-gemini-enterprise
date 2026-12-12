@@ -4,6 +4,8 @@
  * by its route (stars, ChatGPT folders, export) reads it here, so one site
  * names one conversation the same way everywhere.
  */
+import { ENTERPRISE_SITE_ID, enterpriseSession } from '@/core/services/enterpriseChatRoute';
+
 import { MAX_REGEX_INPUT_LENGTH } from './safeRegex';
 
 /**
@@ -18,7 +20,7 @@ export interface SiteConversationNamespace {
 export interface SiteConversation {
   /** The id the pattern's first group captures. */
   readonly id: string;
-  /** `<site>:conv:<id>`: the key stars and ChatGPT folder entries are filed under. */
+  /** Storage key. On Enterprise the session id is only unique within the organization route. */
   readonly key: string;
   /** The part of the path the pattern matched, which ends at the id for every bundled site. */
   readonly path: string;
@@ -48,6 +50,12 @@ export function parseSiteConversation(
     // catastrophically; a bounded subject caps the rest.
     const match = new RegExp(pattern).exec(path.slice(0, MAX_REGEX_INPUT_LENGTH));
     const id = match?.[1];
+    if (namespace.siteId === ENTERPRISE_SITE_ID) {
+      const session = enterpriseSession(href, true);
+      return session && session.id === id && session.path.length <= MAX_REGEX_INPUT_LENGTH
+        ? session
+        : null;
+    }
     return id ? { id, key: `${namespace.siteId}:conv:${id}`, path: match[0] } : null;
   } catch {
     return null;

@@ -5,7 +5,7 @@
 import { StorageKeys } from '@/core/types/common';
 import type { SyncAccountScope } from '@/core/types/sync';
 
-import { decodeStarredSnapshot, normalizeStarredMessages } from './starData';
+import { decodeStarredSnapshot, normalizeStarredMessages, scopedStarView } from './starData';
 import type { StarSyncSources } from './starSyncPayload';
 import type { StarredMessage, StarredMessagesData } from './starTypes';
 
@@ -37,9 +37,9 @@ export class StarredMessagesService {
     const change = changes[StorageKeys.SAVED_LIBRARY_STARS];
     if (!change || typeof change !== 'object' || Array.isArray(change)) return undefined;
     if ('newValue' in change) {
-      return change.newValue === undefined
-        ? normalizeStarredMessages(undefined)
-        : decodeStarredSnapshot(change.newValue);
+      if (change.newValue === undefined) return normalizeStarredMessages(undefined);
+      const snapshot = decodeStarredSnapshot(change.newValue);
+      return snapshot && scopedStarView(snapshot);
     }
     return 'oldValue' in change ? normalizeStarredMessages(undefined) : undefined;
   }

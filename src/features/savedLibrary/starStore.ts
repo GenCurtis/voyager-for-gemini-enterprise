@@ -3,7 +3,14 @@ import { StorageKeys } from '@/core/types/common';
 import type { SyncAccountScope } from '@/core/types/sync';
 
 import { retargetKnownStarState } from './starAccountRoute';
-import { mergeStarredMessages, normalizeStarredMessages } from './starData';
+import {
+  mergeStarredMessages,
+  normalizeStarredMessages,
+  scopedStarId,
+  scopedStarView,
+  starIdentity,
+  starsForConversation,
+} from './starData';
 import {
   mergeStarState,
   normalizeStarTombstones,
@@ -98,7 +105,7 @@ export function createStarStore(area: StorageArea): StarStore {
   const readReconciled = async (): Promise<StarredMessagesData> => {
     const state = await read();
     if (state.dirty) await write(state);
-    return state.data;
+    return scopedStarView(state.data);
   };
   const deletionFor = (conversationId: string, item: StarredMessage): StarTombstone => ({
     conversationId,
@@ -133,8 +140,12 @@ export function createStarStore(area: StorageArea): StarStore {
       serialize(async () => {
         const state = await read();
         const { data, rawTombstones } = state;
+        const scopedId = scopedStarId(item.conversationId, item.conversationUrl);
+        if (!scopedId) throw new Error('Invalid starred message route');
         const bucket = data.messages[item.conversationId] || [];
-        if (bucket.some((message) => message.turnId === item.turnId)) {
+        if (
+          starsForConversation(data, scopedId).some((message) => message.turnId === item.turnId)
+        ) {
           if (state.dirty) await write(state);
           return false;
         }
@@ -144,13 +155,13 @@ export function createStarStore(area: StorageArea): StarStore {
           item.conversationId
         ][0];
         if (!normalized) throw new Error('Invalid starred message');
-        const deletionIds = starDeletionConversationIds(
-          item.conversationId,
-          normalized.conversationUrl,
+        const deletionIds = starDeletionConversationIds(scopedId, normalized.conversationUrl).map(
+          (id) => starIdentity(id, normalized),
         );
         const starredAt = rawTombstones.reduce(
           (timestamp, deletion) =>
-            deletionIds.includes(deletion.conversationId) && deletion.turnId === item.turnId
+            deletion.turnId === item.turnId &&
+            deletionIds.includes(starIdentity(deletion.conversationId, deletion))
               ? Math.max(timestamp, deletion.starredAt + 1)
               : timestamp,
           normalized.starredAt,
@@ -172,7 +183,7 @@ export function createStarStore(area: StorageArea): StarStore {
     backfill: (conversationId, entries) =>
       serialize(async () => {
         const state = await read();
-        const bucket = state.data.messages[conversationId] || [];
+        const bucket = starsForConversation(state.data, conversationId);
         let changed = false;
         for (const entry of entries) {
           if (!entry || typeof entry.turnId !== 'string' || typeof entry.text !== 'string')
@@ -190,17 +201,15 @@ export function createStarStore(area: StorageArea): StarStore {
       serialize(async () => {
         const state = await read();
         const { data, rawTombstones } = state;
-        const bucket = data.messages[conversationId] || [];
-        const remaining = bucket.filter((item) => item.turnId !== turnId);
-        if (bucket.length === remaining.length) {
-          if (state.dirty) await write(state);
-          return false;
-        }
-        if (remaining.length) data.messages[conversationId] = remaining;
-        else delete data.messages[conversationId];
+        const bucket = starsForConversation(data, conversationId);
         const deleted = bucket
           .filter((item) => item.turnId === turnId)
           .map((item) => deletionFor(conversationId, item));
+        if (!deleted.length) {
+          if (state.dirty) await write(state);
+          return false;
+        }
+        // Apply the deletion to both scoped and URL-verified legacy records during the merge.
         await write(mergeStarState([data], [...rawTombstones, ...deleted], Date.now()));
         return true;
       }),

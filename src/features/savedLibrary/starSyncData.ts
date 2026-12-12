@@ -3,7 +3,7 @@ import {
   extractConversationIdFromUrl,
 } from '@/core/utils/conversationIdentity';
 
-import { mergeStarredMessages, normalizeStarredMessages } from './starData';
+import { mergeStarredMessages, normalizeStarredMessages, starIdentity } from './starData';
 import type { StarredMessagesData, StarTombstone } from './starTypes';
 
 export interface StarState {
@@ -16,8 +16,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
-const identity = (conversationId: string, turnId: string): string =>
-  JSON.stringify([conversationId, turnId]);
 
 export function starDeletionConversationIds(conversationId: string, url: string): string[] {
   if (
@@ -62,7 +60,7 @@ export function normalizeStarTombstones(value: unknown): StarTombstone[] {
       ? [record.conversationId]
       : starDeletionConversationIds(record.conversationId, record.conversationUrl);
     for (const conversationId of ids) {
-      const key = identity(conversationId, record.turnId);
+      const key = starIdentity(conversationId, record);
       const existing = records.get(key);
       if (
         !existing ||
@@ -83,7 +81,7 @@ export function mergeStarState(
 ): StarState {
   const tombstones = new Map(
     normalizeStarTombstones(deletions).map((item) => [
-      identity(item.conversationId, item.turnId),
+      starIdentity(item.conversationId, item),
       item,
     ]),
   );
@@ -94,7 +92,7 @@ export function mergeStarState(
   for (const [conversationId, bucket] of Object.entries(data.messages)) {
     const remaining = bucket.filter((item) =>
       starDeletionConversationIds(conversationId, item.conversationUrl).every((id) => {
-        const deletion = tombstones.get(identity(id, item.turnId));
+        const deletion = tombstones.get(starIdentity(id, item));
         return !deletion || item.starredAt > deletion.starredAt;
       }),
     );

@@ -1,8 +1,72 @@
+import {
+  ENTERPRISE_CONVERSATION_PREFIX,
+  enterpriseChatRoute,
+  enterpriseSession,
+} from '@/core/services/enterpriseChatRoute';
+
 import { mergeStarText, normalizeStarText } from './starText';
 import type { StarredMessage, StarredMessagesData } from './starTypes';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Older Enterprise keys used only the session number, even across different organizations. */
+export function scopedStarId(id: string, url: string): string | null {
+  if (!id.startsWith(ENTERPRISE_CONVERSATION_PREFIX)) return id;
+  const session = enterpriseSession(url);
+  return session && (id === session.key || id === ENTERPRISE_CONVERSATION_PREFIX + session.id)
+    ? session.key
+    : null;
+}
+
+/** Compare a star or its deletion without rewriting the original record. */
+export function starIdentity(
+  id: string,
+  item: Pick<StarredMessage, 'turnId' | 'conversationUrl'>,
+): string {
+  const scope = scopedStarId(id, item.conversationUrl);
+  // Preserve unverifiable entries separately from every verified route.
+  return JSON.stringify([scope ?? [id, item.conversationUrl], item.turnId]);
+}
+
+/** Return the original records so a text backfill can enrich them in their existing buckets. */
+export function starsForConversation(data: StarredMessagesData, id: string): StarredMessage[] {
+  const direct = data.messages[id] ?? [];
+  if (!id.startsWith(ENTERPRISE_CONVERSATION_PREFIX)) return direct;
+  const route = enterpriseChatRoute(id.slice(ENTERPRISE_CONVERSATION_PREFIX.length));
+  if (!route?.session) return [];
+  const legacyId = ENTERPRISE_CONVERSATION_PREFIX + route.session;
+  const legacy = data.messages[legacyId] ?? [];
+  return [
+    ...direct.filter((item) => scopedStarId(id, item.conversationUrl) === id),
+    ...legacy.filter((item) => scopedStarId(legacyId, item.conversationUrl) === id),
+  ];
+}
+
+/** Only the displayed view changes. The stored legacy records keep their original keys and URLs. */
+export function scopedStarView(data: StarredMessagesData): StarredMessagesData {
+  if (!Object.keys(data.messages).some((id) => id.startsWith(ENTERPRISE_CONVERSATION_PREFIX)))
+    return data;
+  const messages: Record<string, StarredMessage[]> = Object.create(null);
+  const enterprise: Record<string, StarredMessage[]> = Object.create(null);
+  for (const [id, bucket] of Object.entries(data.messages)) {
+    if (!id.startsWith(ENTERPRISE_CONVERSATION_PREFIX)) {
+      messages[id] = bucket;
+      continue;
+    }
+    for (const item of bucket) {
+      const key = scopedStarId(id, item.conversationUrl);
+      if (key) (enterprise[key] ??= []).push({ ...item, conversationId: key });
+    }
+  }
+  // A restore may contain the same turn both before and after key scoping.
+  const merged = mergeStarredMessages(
+    { messages: enterprise },
+    normalizeStarredMessages(undefined),
+  );
+  Object.assign(messages, merged.messages);
+  return { messages };
 }
 
 export function normalizeStarredMessages(value: unknown): StarredMessagesData {
@@ -61,9 +125,13 @@ export function mergeStarredMessages(
       const text = normalizeStarText(source.text);
       delete item.text;
       if (text !== undefined) item.text = text;
-      const existing = merged.get(item.turnId);
+      // Identical turn ids in the old session-number bucket can belong to separate routes.
+      const turn = id.startsWith(ENTERPRISE_CONVERSATION_PREFIX)
+        ? starIdentity(id, item)
+        : item.turnId;
+      const existing = merged.get(turn);
       if (!existing) {
-        merged.set(item.turnId, { ...item });
+        merged.set(turn, { ...item });
         continue;
       }
       const winner = item.starredAt >= existing.starredAt ? item : existing;
@@ -78,7 +146,7 @@ export function mergeStarredMessages(
       const mergedText = mergeStarText(winner, other);
       delete record.text;
       if (mergedText !== undefined) record.text = mergedText;
-      merged.set(item.turnId, record);
+      merged.set(turn, record);
     }
     messages[id] = Array.from(merged.values());
   }
