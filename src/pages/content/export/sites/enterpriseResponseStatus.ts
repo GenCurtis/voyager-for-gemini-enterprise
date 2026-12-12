@@ -3,11 +3,16 @@ import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 // Owned by ucs-summary, outside the Markdown document authored by the model.
 const cancelledIndicator = '.summary > .cancelled-indicator';
 
+export function hasEnterpriseResponseStatus(turn: Element): boolean {
+  return (
+    (turn.shadowRoot ?? turn).querySelector(cancelledIndicator + ', ucs-banned-answer') !== null
+  );
+}
+
 export function hasMountedEnterpriseStatus(siteId: string): boolean {
   if (siteId !== site.id) return false;
   return Array.from(document.querySelectorAll(site.selectors.assistantTurn)).some(
-    (turn) =>
-      (turn.shadowRoot ?? turn).querySelector(cancelledIndicator + ', ucs-banned-answer') !== null,
+    hasEnterpriseResponseStatus,
   );
 }
 

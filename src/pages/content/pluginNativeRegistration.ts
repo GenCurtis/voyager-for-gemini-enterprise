@@ -10,6 +10,10 @@
 import { NATIVE_BUILTIN_PLUGIN_IDS } from '@/features/plugins/builtin';
 import { isChatGptProUsageSupported } from '@/features/plugins/builtin/chatgptProUsage/manifest';
 import {
+  ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID,
+  supportsEnterpriseNotifications,
+} from '@/features/plugins/builtin/enterpriseResponseNotification/manifest';
+import {
   type NativeHandler,
   registerNativeHandler,
   verifyNativeHandlerBindings,
@@ -127,6 +131,15 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       activate: m.activateChatGptResponseNotification,
     })),
   ),
+  ...(supportsEnterpriseNotifications
+    ? {
+        [ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID]: lazyNativeHandler(() =>
+          import('@/features/plugins/builtin/enterpriseResponseNotification').then((m) => ({
+            activate: m.activateEnterpriseResponseNotification,
+          })),
+        ),
+      }
+    : {}),
   'voyager.chatgpt-local-bridge': lazyNativeHandler(() =>
     import('@/features/plugins/builtin/chatgptLocalBridge').then((m) => ({
       activate: m.activateChatGptLocalBridge,

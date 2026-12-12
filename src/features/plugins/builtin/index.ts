@@ -10,6 +10,10 @@ import { CHATGPT_PRO_USAGE_MANIFEST, isChatGptProUsageSupported } from './chatgp
 import { CHATGPT_RESPONSE_NOTIFICATION_MANIFEST } from './chatgptResponseNotification/manifest';
 import { CHATGPT_TIMELINE_TABLE_STYLE } from './chatgptTimelineTableStyle';
 import { ENTERPRISE_PROMPT_HISTORY_MANIFEST } from './enterprisePromptHistoryManifest';
+import {
+  ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST,
+  supportsEnterpriseNotifications,
+} from './enterpriseResponseNotification/manifest';
 import { GEMINI_BATCH_DELETE_MANIFEST } from './geminiBatchDeleteManifest';
 import { GEMINI_CANVAS_COPY_MANIFEST } from './geminiCanvasCopyManifest';
 import { GEMINI_CHAT_WIDTH_MANIFEST } from './geminiChatWidthManifest';
@@ -325,6 +329,7 @@ export const BUILTIN_PLUGINS: readonly PluginManifest[] = [
     contributes: {},
   },
   CHATGPT_RESPONSE_NOTIFICATION_MANIFEST,
+  ...(supportsEnterpriseNotifications ? [ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST] : []),
   CHATGPT_LOCAL_BRIDGE_MANIFEST,
   ...GOOGLE_AI_LOCAL_BRIDGE_MANIFESTS,
   // Not listed where it cannot run (Firefox, Safari), so no switch does nothing.

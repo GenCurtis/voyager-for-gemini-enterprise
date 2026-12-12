@@ -2,19 +2,28 @@ import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vite
 
 import { StorageKeys } from '@/core/types/common';
 import { CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID } from '@/features/plugins/builtin/chatgptResponseNotification/manifest';
+import { ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID } from '@/features/plugins/builtin/enterpriseResponseNotification/manifest';
 
 import { createResponseNotifications } from '../responseNotifications';
 
-const api = vi.hoisted(() => ({ createNotification: vi.fn(async () => 'id') }));
+const api = vi.hoisted(() => ({
+  createNotification: vi.fn(async (_id: string) => 'id'),
+  clear: vi.fn(async (_id: string) => true),
+  update: vi.fn(),
+  permission: vi.fn(async () => true),
+}));
 vi.mock('webextension-polyfill', () => ({
-  default: { notifications: { create: api.createNotification } },
+  default: {
+    notifications: { create: api.createNotification, clear: api.clear },
+    tabs: { update: api.update },
+  },
 }));
 vi.mock('@/core/utils/browser', () => ({
   getVoyagerBuildTarget: () => 'chrome',
   supportsExtensionNotifications: () => true,
 }));
 vi.mock('@/core/utils/notificationsPermission', () => ({
-  hasNotificationsPermission: async () => true,
+  hasNotificationsPermission: api.permission,
 }));
 const icon = vi.hoisted(() => ({ draw: vi.fn(async (): Promise<string | null> => null) }));
 vi.mock('../notificationSiteIcon', () => ({ siteNotificationIcon: icon.draw }));
@@ -25,18 +34,20 @@ vi.mock('../allTranslations', () => ({
 function storeSettings({
   geminiSwitch,
   chatgptPlugin,
+  enterprisePlugin,
 }: {
   geminiSwitch: boolean;
   chatgptPlugin?: boolean;
+  enterprisePlugin?: boolean;
 }): void {
   vi.mocked(chrome.storage.sync.get).mockImplementation((async () => ({
     [StorageKeys.RESPONSE_COMPLETE_NOTIFICATION_ENABLED]: geminiSwitch,
   })) as unknown as typeof chrome.storage.sync.get);
   vi.mocked(chrome.storage.local.get).mockImplementation((async () => ({
-    [StorageKeys.PLUGINS_STATE]:
-      chatgptPlugin === undefined
-        ? {}
-        : { [CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID]: { enabled: chatgptPlugin } },
+    [StorageKeys.PLUGINS_STATE]: {
+      [CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID]: { enabled: chatgptPlugin },
+      [ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID]: { enabled: enterprisePlugin },
+    },
   })) as unknown as typeof chrome.storage.local.get);
 }
 
@@ -56,8 +67,82 @@ describe('completion notifications per site', () => {
   });
 
   afterEach(() => {
+    api.permission.mockReset();
     (chrome.storage.sync.get as unknown as Mock).mockReset();
     (chrome.storage.local.get as unknown as Mock).mockReset();
+  });
+
+  const enterprise =
+    'https://vertexaisearch.cloud.google.com/u/1/us/home/cid/acme/r/session/123?private';
+  function fromEnterprise(
+    url = enterprise,
+    frameId = 0,
+    tabUrl = url,
+    service = createResponseNotifications(),
+  ) {
+    return service.handle(
+      {
+        type: 'gv.responseComplete.notify',
+        payload: {
+          conversationUrl: 'https://other.test/secret',
+          conversationTitle: 'Secret title',
+          userPrompt: 'Secret prompt',
+        },
+      },
+      { id: chrome.runtime.id, frameId, url, tab: { id: 7, url: tabUrl } as chrome.tabs.Tab },
+    );
+  }
+
+  it('omits even injected Enterprise titles and prompts from system notifications', async () => {
+    storeSettings({ geminiSwitch: false, enterprisePlugin: true });
+    await expect(fromEnterprise()).resolves.toEqual({ ok: true });
+    expect(api.createNotification).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        title: 'Gemini Enterprise',
+        message: 'Gemini Enterprise 思考完成',
+      }),
+    );
+    expect(JSON.stringify(api.createNotification.mock.calls)).not.toContain('Secret');
+  });
+
+  it('dismisses private alerts without focusing a reused tab, even after worker restart', async () => {
+    storeSettings({ geminiSwitch: false, enterprisePlugin: true });
+    const service = createResponseNotifications();
+    const addListener = vi.fn<(callback: (id: string) => void) => void>();
+    vi.stubGlobal('chrome', { ...chrome, notifications: { onClicked: { addListener } } });
+    try {
+      await expect(fromEnterprise(enterprise, 0, enterprise, service)).resolves.toEqual({
+        ok: true,
+      });
+      const [[id]] = api.createNotification.mock.calls;
+      for (const worker of [service, createResponseNotifications()]) {
+        worker.registerClickListener();
+        addListener.mock.lastCall![0](id);
+        await Promise.resolve();
+        expect(api.clear).toHaveBeenCalledWith(id);
+        expect(api.update).not.toHaveBeenCalled();
+        api.clear.mockClear();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('requires a top-frame Enterprise session, its own switch and the current permission', async () => {
+    storeSettings({ geminiSwitch: true, chatgptPlugin: true });
+    await expect(fromEnterprise()).resolves.toEqual({ ok: false });
+    storeSettings({ geminiSwitch: true, enterprisePlugin: true });
+    await expect(fromEnterprise(enterprise, 3)).resolves.toEqual({ ok: false });
+    await expect(fromEnterprise(enterprise.split('/r/session/')[0])).resolves.toEqual({
+      ok: false,
+    });
+    await expect(fromEnterprise(enterprise, 0, enterprise.replace('/1/', '/2/'))).resolves.toEqual({
+      ok: false,
+    });
+    api.permission.mockResolvedValueOnce(false);
+    await expect(fromEnterprise()).resolves.toEqual({ ok: false });
+    expect(api.createNotification).not.toHaveBeenCalled();
   });
 
   it('names ChatGPT in a notification from a ChatGPT tab whose plugin is on', async () => {

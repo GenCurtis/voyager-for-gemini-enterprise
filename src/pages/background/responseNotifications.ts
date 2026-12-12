@@ -1,5 +1,6 @@
 import browser from 'webextension-polyfill';
 
+import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import { getVoyagerBuildTarget, supportsExtensionNotifications } from '@/core/utils/browser';
 import { getNativeOpenConversationUrl } from '@/core/utils/nativeOpenConversation';
@@ -14,6 +15,10 @@ import {
   CHATGPT_RESPONSE_NOTIFICATION_MANIFEST,
   CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID,
 } from '@/features/plugins/builtin/chatgptResponseNotification/manifest';
+import {
+  ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST,
+  ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID as ENTERPRISE,
+} from '@/features/plugins/builtin/enterpriseResponseNotification/manifest';
 import { matchesAnyPattern } from '@/features/plugins/sites/matchPattern';
 import { isPluginEnabled } from '@/features/plugins/storage/pluginDefaults';
 import { loadPluginState } from '@/features/plugins/storage/pluginState';
@@ -39,21 +44,44 @@ const RESPONSE_COMPLETE_TURN_LABEL_PREFIXES =
   // oxlint-disable-next-line no-misleading-character-class
   /^[\u200B\u200C\u200D\u200E\u200F\uFEFF]*(?:you said|you wrote|user message|your prompt|you asked)[:\s]*/i;
 
-const SITE_LABELS: Readonly<Record<NotificationSite, string>> = {
+const GEMINI_ICON: NotificationSite = 'gemini';
+type CompletionSite = NotificationSite | typeof ENTERPRISE;
+const SITE_LABELS: Readonly<Record<CompletionSite, string>> = {
   gemini: 'Gemini',
   chatgpt: 'ChatGPT',
+  [ENTERPRISE]: 'Gemini Enterprise',
 };
 
 /** The site a completion came from, read from the sending page, never from its payload. */
-function completionSiteOf(sender: chrome.runtime.MessageSender): NotificationSite {
+function completionSiteOf(sender: chrome.runtime.MessageSender): CompletionSite | null {
+  const tab = sender.tab;
+  if (
+    [sender.url, tab?.url].some(
+      (href) => href && matchesAnyPattern(href, ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST.matches),
+    )
+  ) {
+    if (
+      sender.id !== chrome.runtime.id ||
+      sender.frameId !== 0 ||
+      typeof tab?.id !== 'number' ||
+      !sender.url ||
+      !tab.url
+    )
+      return null;
+    const session = enterpriseSession(sender.url);
+    return session && session.key === enterpriseSession(tab.url)?.key ? ENTERPRISE : null;
+  }
   const url = sender.url ?? sender.tab?.url;
   return url && matchesAnyPattern(url, CHATGPT_RESPONSE_NOTIFICATION_MANIFEST.matches)
     ? 'chatgpt'
-    : 'gemini';
+    : GEMINI_ICON;
 }
 
-/** Gemini follows the popup's switch; ChatGPT follows its plugin's switch. */
-async function isCompletionSwitchOn(site: NotificationSite): Promise<boolean> {
+/** Only consumer Gemini follows the popup's legacy switch. */
+async function isCompletionSwitchOn(site: CompletionSite): Promise<boolean> {
+  if (site === ENTERPRISE) {
+    return isPluginEnabled(await loadPluginState(), ENTERPRISE);
+  }
   if (site === 'chatgpt') {
     return isPluginEnabled(await loadPluginState(), CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID);
   }
@@ -116,7 +144,12 @@ export function createResponseNotifications() {
     if (!useSafariNativeNotification && !supportsExtensionNotifications()) return false;
 
     const site = completionSiteOf(sender);
-    if (!(await isCompletionSwitchOn(site))) return false;
+    if (!site || !(await isCompletionSwitchOn(site))) return false;
+    if (site === ENTERPRISE) {
+      if (useSafariNativeNotification) return false;
+      // System notifications can be visible on a lock screen. Discard even unsolicited details.
+      details = {};
+    }
 
     // "notifications" is an optional permission (granted from the popup toggle or plugin switch);
     // the namespace check above is not reliable across grant/revoke, so verify
@@ -124,7 +157,11 @@ export function createResponseNotifications() {
     if (!useSafariNativeNotification && !(await hasNotificationsPermission())) return false;
 
     const conversationUrl = details.conversationUrl;
-    const dedupKey = getTabDedupKey(sender.tab?.id, sender.tab?.url, conversationUrl);
+    const dedupKey = getTabDedupKey(
+      sender.tab?.id,
+      site === ENTERPRISE ? undefined : sender.tab?.url,
+      conversationUrl,
+    );
     const now = Date.now();
     const lastShown = responseCompleteNotificationLastShown.get(dedupKey) ?? 0;
     if (now - lastShown < RESPONSE_COMPLETE_NOTIFICATION_DEDUP_MS) {
@@ -144,7 +181,9 @@ export function createResponseNotifications() {
     );
     // The site's logo already says which reply finished, so beside it the prompt stands alone;
     // without one (Safari, or a browser that cannot draw it) the text names the site.
-    const siteIcon = useSafariNativeNotification ? null : await siteNotificationIcon(site);
+    const siteIcon = useSafariNativeNotification
+      ? null
+      : await siteNotificationIcon(site === ENTERPRISE ? GEMINI_ICON : site);
     const userPrompt = normalizeNotificationText(
       details.userPrompt,
       siteIcon
@@ -155,7 +194,12 @@ export function createResponseNotifications() {
     );
 
     try {
-      const notificationId = `${RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX}${sender.tab?.id ?? RESPONSE_COMPLETE_UNKNOWN_TAB_ID}-${now}`;
+      // An Enterprise tab may have changed organizations when clicked. Keep both the
+      // in-memory target and the worker-restart ID free of navigation information.
+      const notificationId =
+        site === ENTERPRISE
+          ? `${RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX}private-${crypto.randomUUID()}`
+          : `${RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX}${sender.tab?.id ?? RESPONSE_COMPLETE_UNKNOWN_TAB_ID}-${now}`;
       // The conversation is what the person recognizes; an untitled one is named by its site.
       const title = conversationTitle || SITE_LABELS[site];
       const message = !userPrompt
@@ -173,10 +217,12 @@ export function createResponseNotifications() {
         });
       }
 
-      responseCompleteNotificationTargets.set(notificationId, {
-        conversationUrl,
-        tabId: sender.tab?.id,
-      });
+      if (site !== ENTERPRISE) {
+        responseCompleteNotificationTargets.set(notificationId, {
+          conversationUrl,
+          tabId: sender.tab?.id,
+        });
+      }
       await browser.notifications.create(notificationId, {
         type: 'basic',
         iconUrl: siteIcon ?? chrome.runtime.getURL(RESPONSE_COMPLETE_NOTIFICATION_ICON),

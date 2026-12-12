@@ -9,6 +9,7 @@ import {
   supportsDynamicContentScriptRegistration,
 } from '@/core/utils/browser';
 import { CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID } from '@/features/plugins/builtin/chatgptResponseNotification/manifest';
+import { ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID } from '@/features/plugins/builtin/enterpriseResponseNotification/manifest';
 import { isLocalPluginId } from '@/features/plugins/local/localPluginId';
 import { enableLocalPluginIfUnchanged } from '@/features/plugins/local/localPluginStore';
 import { PLUGIN_CONTENT_SCRIPT_SYNC_MESSAGE } from '@/features/plugins/runtime/messages';
@@ -176,7 +177,8 @@ function reusesKnownSiteGrant(
  * Safari delivers notifications through its native app, not this permission.
  */
 function pluginApiPermissions(plugin: PluginManifest): Manifest.OptionalPermission[] {
-  return plugin.id === CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID &&
+  return (plugin.id === CHATGPT_RESPONSE_NOTIFICATION_PLUGIN_ID ||
+    plugin.id === ENTERPRISE_RESPONSE_NOTIFICATION_PLUGIN_ID) &&
     getVoyagerBuildTarget() !== 'safari'
     ? ['notifications']
     : [];
@@ -288,7 +290,7 @@ export async function setPluginEnabledWithSiteAccess(
                 await writeEnabled(plugin, false);
                 return 'denied';
               }
-              includeGrantedSite(activeUrl);
+              if (origins.length > 0) includeGrantedSite(activeUrl);
               // Edge can resolve the request without reliably delivering the
               // permissions.onAdded event that normally performs registration.
               // Reconcile explicitly while retaining onAdded as Chrome's
@@ -298,7 +300,7 @@ export async function setPluginEnabledWithSiteAccess(
             }
           } else if (!reusesKnownSiteGrant(origins, permissions, hint)) {
             if (!(await browser.permissions.request(access))) return 'denied';
-            includeGrantedSite(activeUrl);
+            if (origins.length > 0) includeGrantedSite(activeUrl);
           }
         } catch {
           onEnabledChange(false);

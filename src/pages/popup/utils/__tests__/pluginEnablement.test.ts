@@ -3,6 +3,7 @@ import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vite
 import { StorageKeys } from '@/core/types/common';
 import { BUILTIN_PLUGINS } from '@/features/plugins/builtin';
 import { CHATGPT_RESPONSE_NOTIFICATION_MANIFEST } from '@/features/plugins/builtin/chatgptResponseNotification/manifest';
+import { ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST } from '@/features/plugins/builtin/enterpriseResponseNotification/manifest';
 import { importLocalPlugin } from '@/features/plugins/local/localPluginImport';
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
 import { BundledCatalogPluginSource } from '@/features/plugins/sources/BundledCatalogPluginSource';
@@ -233,7 +234,39 @@ describe('a site granted from a plugin switch joins cloud sync', () => {
     expect(requestMock).not.toHaveBeenCalled();
     expect(await claudeIncluded()).toBe(false);
   });
+
+  it('does not change the active site’s sync scope when only granting notifications', async () => {
+    containsMock.mockResolvedValue(false);
+    requestMock.mockResolvedValue(true);
+    await setPluginEnabledWithSiteAccess(
+      ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST,
+      true,
+      CLAUDE,
+      vi.fn(),
+    );
+    expect(await claudeIncluded()).toBe(false);
+  });
 });
+
+it.each([true, false])(
+  'requests just the optional notification permission on Enterprise (granted %s)',
+  async (granted) => {
+    containsMock.mockImplementation(
+      async (access: { permissions?: string[] }) => !access.permissions,
+    );
+    requestMock.mockResolvedValue(granted);
+    const plugin = ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST;
+    const outcome = await setPluginEnabledWithSiteAccess(
+      plugin,
+      true,
+      'https://vertexaisearch.cloud.google.com/u/1/us/home/cid/acme',
+      vi.fn(),
+    );
+    expect(requestMock).toHaveBeenCalledWith({ origins: [], permissions: ['notifications'] });
+    expect(outcome).toBe(granted ? 'enabled' : 'denied');
+    expect(memory[STATE]).toMatchObject({ [plugin.id]: { enabled: granted } });
+  },
+);
 
 describe('enabling ChatGPT completion notifications from the popup', () => {
   const CHATGPT = 'https://chatgpt.com/c/abc';

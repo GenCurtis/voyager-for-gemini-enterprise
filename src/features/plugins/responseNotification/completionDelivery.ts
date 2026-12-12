@@ -14,23 +14,26 @@ export function shouldNotifyForBackgroundCompletion(): boolean {
   return document.visibilityState !== 'visible' || !document.hasFocus();
 }
 
-/** Asks the background for the system notification; false when it was not shown. */
-export async function sendCompletionNotification(details: {
-  conversationTitle: string;
-  userPrompt: string;
-}): Promise<boolean> {
-  const { userPrompt } = details;
+/** Private sites pass null so even the runtime message carries no chat URL or text. */
+export async function sendCompletionNotification(
+  details: {
+    conversationTitle: string;
+    userPrompt: string;
+  } | null,
+): Promise<boolean> {
   try {
     const response: unknown = await chrome.runtime?.sendMessage?.({
       type: 'gv.responseComplete.notify',
-      payload: {
-        conversationUrl: location.href,
-        conversationTitle: details.conversationTitle,
-        userPrompt:
-          userPrompt.length > MAX_NOTIFICATION_PROMPT_LENGTH
-            ? `${userPrompt.slice(0, MAX_NOTIFICATION_PROMPT_LENGTH - 1)}…`
-            : userPrompt,
-      },
+      ...(details && {
+        payload: {
+          conversationUrl: location.href,
+          conversationTitle: details.conversationTitle,
+          userPrompt:
+            details.userPrompt.length > MAX_NOTIFICATION_PROMPT_LENGTH
+              ? `${details.userPrompt.slice(0, MAX_NOTIFICATION_PROMPT_LENGTH - 1)}…`
+              : details.userPrompt,
+        },
+      }),
     });
 
     return (
