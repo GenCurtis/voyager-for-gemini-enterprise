@@ -1,6 +1,6 @@
 # create-voyager-plugin
 
-Scaffold and check a [Voyager](https://voyager.nagi.fun) local plugin offline. A local plugin is a JSON manifest plus CSS that restyles a chat page on Gemini, AI Studio, ChatGPT, Claude, DeepSeek, Kimi or Grok; you import it from the Voyager popup.
+Scaffold and check a [Voyager](https://voyager.nagi.fun) local plugin offline. A local plugin is a JSON manifest plus CSS that restyles a chat page on Gemini, AI Studio, ChatGPT, Claude, DeepSeek, Kimi or Grok. The CLI built from this fork also supports Gemini Enterprise (`--site gemini-enterprise`). Import the plugin from the Voyager popup.
 
 ```sh
 npx create-voyager-plugin@latest init my-plugin --site claude

@@ -8,6 +8,7 @@ import { AISTUDIO_TRUST } from './aistudio';
 import { CHATGPT_TRUST } from './chatgpt';
 import { CLAUDE_TRUST } from './claude';
 import { DEEPSEEK_TRUST } from './deepseek';
+import { GEMINI_ENTERPRISE_TRUST } from './gemini-enterprise';
 import { GEMINI_TRUST_1 } from './gemini1';
 import { GEMINI_TRUST_2 } from './gemini2';
 import { GROK_TRUST } from './grok';
@@ -22,6 +23,7 @@ export const GEMINI_TRUST_PARTS: readonly TrustMap[] = [GEMINI_TRUST_1, GEMINI_T
 /** Keyed by catalog site directory (`src/features/plugins/catalog/sites/<site>`). */
 export const SITE_TRUST = {
   gemini: { ...GEMINI_TRUST_1, ...GEMINI_TRUST_2 },
+  'gemini-enterprise': GEMINI_ENTERPRISE_TRUST,
   aistudio: AISTUDIO_TRUST,
   chatgpt: CHATGPT_TRUST,
   claude: CLAUDE_TRUST,
@@ -33,7 +35,7 @@ export const SITE_TRUST = {
 /**
  * Catalog sites with no `SITE_SELECTOR_CONTRACTS` entry: nothing on them is repaired through
  * `site.locators`, and their `site.json` selectors reach the page only through the resolved
- * adapter. Grok shipped without online locators; give it a contract (and remove it here) to
- * admit any.
+ * adapter. Gemini Enterprise and Grok both shipped without an online locator contract.
+ * Admit a site only after defining its own contract and removing it here.
  */
-export const NO_ONLINE_LOCATORS: readonly string[] = ['grok'];
+export const NO_ONLINE_LOCATORS: readonly string[] = ['gemini-enterprise', 'grok'];
