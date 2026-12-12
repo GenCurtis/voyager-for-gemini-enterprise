@@ -6,6 +6,7 @@
  * current, and give focus back where it was.
  */
 import { logger } from '@/core/services/LoggerService';
+import { ENTERPRISE_SITE_ID, enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { isVoyagerLayerEvent } from '@/core/ui/layer';
 import { isExtensionContextInvalidatedError } from '@/core/utils/extensionContext';
 import { isUserEvent } from '@/core/utils/userEvent';
@@ -253,6 +254,15 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     );
     scope.effect(() =>
       watchPanelContext(seed, (next) => {
+        // Retire the frame with its drafts and pending reviews on a tenant switch.
+        if (
+          seed.siteId === ENTERPRISE_SITE_ID &&
+          enterpriseChatRoute(new URL(seed.pageUrl).pathname)?.scope !==
+            enterpriseChatRoute(new URL(next.pageUrl).pathname)?.scope
+        ) {
+          stay.send({ type: 'gone' });
+          return;
+        }
         context = next;
         current.setScheme(next.scheme);
         void send({ type: PANEL_MESSAGE.contextUpdate, payload: { context: next } }).catch(

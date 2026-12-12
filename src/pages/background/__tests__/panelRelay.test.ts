@@ -16,12 +16,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function openPanel(api: ReturnType<typeof startPanelHarness>, documentId?: string) {
+async function openPanel(
+  api: ReturnType<typeof startPanelHarness>,
+  documentId?: string,
+  context = CONTEXT,
+) {
   const issue = parsePanelTokenIssueReply(
     await api.send(
       {
         type: PANEL_MESSAGE.tokenIssue,
-        payload: { context: CONTEXT },
+        payload: { context },
       },
       { ...api.topSender(), documentId },
     ),
@@ -66,6 +70,90 @@ function pauseNextWrite(api: ReturnType<typeof startPanelHarness>) {
 }
 
 describe('panel relay document binding and origin fallback', () => {
+  const origin = 'https://vertexaisearch.cloud.google.com';
+  const home = '/u/0/global/home/cid/demo';
+  const chat = home + '/r/session/s1';
+  it.each([
+    ['native home', origin + home + '?hl=en_US', 'top', 'gv.create.start', true],
+    ['fix request', origin + home, 'top', 'gv.create.fix', true],
+    ['organization change', origin + '/u/0/global/home/cid/team', 'top', 'gv.create.start', false],
+    ['account change', origin + '/u/1/global/home/cid/demo', 'top', 'gv.create.start', false],
+    ['another host', 'https://example.org' + home, 'top', 'gv.create.start', false],
+    ['reload', undefined, 'top', 'gv.create.start', false],
+    ['another session', origin + chat, 'top', 'gv.create.start', false],
+    ['missing document identity', origin + home, undefined, 'gv.create.start', false],
+    ['a different request', origin + home, 'top', 'gv.create.outline', false],
+  ] as const)(
+    'revokes registration and limits replies on %s',
+    async (_label, url, documentId, type, allowed) => {
+      const api = startPanelHarness();
+      api.tabs.set(7, origin + chat);
+      const panel = await openPanel(api, documentId, {
+        ...CONTEXT,
+        pageUrl: origin + chat,
+        siteId: 'gemini-enterprise',
+        accountSlot: null,
+      });
+      api.tabSend.mockImplementationOnce(async () => {
+        api.onUpdated.emit(7, { status: 'loading', url }, {} as chrome.tabs.Tab);
+        return { ok: true, result: 'must not leak' };
+      });
+      const request = {
+        ...panel.request,
+        payload: {
+          ...panel.request.payload,
+          request: {
+            type,
+            id: 'local.cards',
+            problem: 'nothing-matches',
+            request: 'Round cards',
+            structure: false,
+            enterprisePath: chat,
+          },
+        },
+      };
+      const reply = await api.send(request, panel.sender);
+      expect(api.tabSend).toHaveBeenCalledOnce();
+      expect(reply).toEqual(
+        allowed ? { ok: true, response: { ok: true } } : { ok: false, error: 'session_revoked' },
+      );
+      expect(await api.send(request, panel.sender)).toMatchObject({ ok: false });
+      expect(api.tabSend).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('cancels an Enterprise fill when the native home opens before authorization', async () => {
+    const api = startPanelHarness();
+    api.tabs.set(7, origin + chat);
+    const panel = await openPanel(api, 'top', {
+      ...CONTEXT,
+      pageUrl: origin + chat,
+      siteId: 'gemini-enterprise',
+      accountSlot: null,
+    });
+    const write = pauseNextWrite(api);
+    const relay = api.send(
+      {
+        ...panel.request,
+        payload: {
+          ...panel.request.payload,
+          request: {
+            type: 'gv.create.start',
+            request: 'Round cards',
+            structure: false,
+            enterprisePath: chat,
+          },
+        },
+      },
+      panel.sender,
+    );
+    await write.started;
+    api.onUpdated.emit(7, { status: 'loading', url: origin + home }, {} as chrome.tabs.Tab);
+    write.release();
+    expect(await relay).toEqual({ ok: false, error: 'session_revoked' });
+    expect(api.tabSend).not.toHaveBeenCalled();
+  });
+
   it('addresses the host document captured from the top frame, including after a worker restart', async () => {
     const api = startPanelHarness();
     const panel = await openPanel(api, 'host-document-gemini');

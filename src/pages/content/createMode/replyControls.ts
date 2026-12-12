@@ -11,6 +11,7 @@
  * conversations mounted under hidden ancestors, as the export reader knows.
  */
 import { pageSemanticSelector } from '@/core/selectors/semanticSnapshot';
+import { ENTERPRISE_SITE_ID, enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { isCreationChatText } from '@/features/plugins/local/creation/creationMarker';
 import { markLatestCandidates } from '@/features/plugins/local/creation/latestCandidates';
 import { classifyReplyBlock } from '@/features/plugins/local/creation/replyBlock';
@@ -22,9 +23,11 @@ import type {
 import type { LocalPluginRecordMap } from '@/features/plugins/local/localPluginStore';
 import { resolveSemanticElements } from '@/features/plugins/runtime/semanticElements';
 import type { SiteAdapter } from '@/features/plugins/types';
+import { enterprisePromptBody } from '@/features/timeline/enterprisePromptBody';
 import { onCachedLanguageChange } from '@/utils/i18n';
 
 import { isRendered } from '../export/adapter/chatgptThread';
+import { visibleEnterpriseChatContent } from './enterprise';
 import { type ReplyControl, type ReplyControlAction, createReplyControl } from './replyControl';
 
 export const RESCAN_DELAY_MS = 300;
@@ -52,12 +55,13 @@ const selector = (adapter: SiteAdapter, key: string, doc: Document): string | un
   pageSemanticSelector(adapter, key, doc) ?? adapter.selectors[key];
 
 function replyBlocks(doc: Document, adapter: SiteAdapter): Element[] {
+  const visible = adapter.id === ENTERPRISE_SITE_ID ? visibleEnterpriseChatContent : isRendered;
   const replies = queryAll(doc, selector(adapter, 'assistantTurn', doc));
   const inReply = (block: Element) => replies.some((reply) => reply.contains(block));
   const anchor = selector(adapter, 'codeBlock', doc);
-  if (!anchor) return replies.flatMap((reply) => queryAll(reply, 'pre')).filter(isRendered);
+  if (!anchor) return replies.flatMap((reply) => queryAll(reply, 'pre')).filter(visible);
   const blocks = resolveSemanticElements(doc, adapter, 'codeBlock') ?? queryAll(doc, anchor);
-  return blocks.filter((block) => inReply(block) && isRendered(block));
+  return blocks.filter((block) => inReply(block) && visible(block));
 }
 
 function blockText(block: Element): string {
@@ -66,6 +70,7 @@ function blockText(block: Element): string {
 
 export function startReplyControls(deps: ReplyControlsDeps): () => void {
   const { doc, adapter } = deps;
+  const enterprise = adapter.id === ENTERPRISE_SITE_ID;
   const controls = new Map<Element, ReplyControl>();
   const hosts = new Set<Node>();
   const ids = new WeakMap<Element, string>();
@@ -93,12 +98,21 @@ export function startReplyControls(deps: ReplyControlsDeps): () => void {
     return verdict;
   };
 
-  const candidates = (installed: LocalPluginRecordMap): Map<Element, CreationCandidate> => {
+  const markedChat = (): boolean => {
+    if (enterprise && !enterpriseChatRoute(doc.location.pathname)?.session) return false;
     const userTurns = queryAll(doc, selector(adapter, 'userTurn', doc));
-    const isCreationChat = userTurns.some(
-      (turn) => isCreationChatText(turn.textContent ?? '') && isRendered(turn),
-    );
-    if (!isCreationChat) return new Map();
+    return userTurns.some((turn) => {
+      const body = enterprise && turn instanceof HTMLElement ? enterprisePromptBody(turn) : turn;
+      return (
+        body !== null &&
+        isCreationChatText(body.textContent ?? '', enterprise ? adapter.id : undefined) &&
+        (enterprise ? visibleEnterpriseChatContent(body) : isRendered(turn))
+      );
+    });
+  };
+
+  const candidates = (installed: LocalPluginRecordMap): Map<Element, CreationCandidate> => {
+    if (!markedChat()) return new Map();
     const found: { element: Element; block: CreationBlock }[] = [];
     for (const element of replyBlocks(doc, adapter)) {
       const text = blockText(element);
@@ -125,7 +139,19 @@ export function startReplyControls(deps: ReplyControlsDeps): () => void {
     for (const [block, candidate] of current) {
       let control = controls.get(block);
       if (!control) {
-        control = createReplyControl(doc, deps.onAction);
+        const path = doc.location.pathname;
+        control = createReplyControl(doc, (action, chosen) => {
+          if (
+            enterprise &&
+            (stopped ||
+              path !== doc.location.pathname ||
+              !visibleEnterpriseChatContent(block) ||
+              blockText(block) !== chosen.text ||
+              !markedChat())
+          )
+            return;
+          deps.onAction(action, chosen);
+        });
         hosts.add(control.host);
         block.after(control.host);
         controls.set(block, control);
@@ -153,7 +179,12 @@ export function startReplyControls(deps: ReplyControlsDeps): () => void {
       return;
     schedule();
   });
-  observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
+  observer.observe(doc.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    ...(enterprise ? { attributeFilter: ['hidden', 'aria-hidden', 'inert'] } : {}),
+  });
 
   const refresh = (): void => {
     void deps

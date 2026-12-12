@@ -25,6 +25,7 @@
  */
 import { insertIntoComposer } from '@/core/services/composer';
 import { isEmptyComposer } from '@/core/services/composer/emptyComposer';
+import { ENTERPRISE_SITE_ID, enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { createToaster } from '@/core/ui/toast/toaster';
 import { authoringSiteForUrl } from '@/features/plugins/local/authoringSites';
 import {
@@ -51,6 +52,11 @@ import { findChatInput } from '../chatInput';
 import type { StopNativeFeature } from '../featureLifecycle';
 import { voyagerPanelOpener } from '../panelShell/opener';
 import { checkInstalledCreations, installedFixMessage } from './creationRequests';
+import {
+  emptyEnterpriseCreationComposer,
+  enterpriseCreationTarget,
+  findEnterpriseCreationComposer,
+} from './enterprise';
 import { startCreationFill } from './fill';
 import type { FillResult } from './fillMachine';
 import { createModelWarningReader } from './geminiModel';
@@ -80,11 +86,16 @@ export interface CreateModeDeps {
 export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
   if (window.top !== window) return () => {};
   const site = authoringSiteForUrl(location.href);
-  const target = site ? newChatTarget(site.id) : null;
+  const enterprise = site?.id === ENTERPRISE_SITE_ID;
+  const target = enterprise ? enterpriseCreationTarget : site ? newChatTarget(site.id) : null;
   if (!site || !target) return () => {};
 
   const toaster = createToaster();
-  const find = deps.find ?? (() => findChatInput({ online: true }));
+  const find =
+    deps.find ??
+    (enterprise ? findEnterpriseCreationComposer : () => findChatInput({ online: true }));
+  const empty = enterprise ? emptyEnterpriseCreationComposer : isEmptyComposer;
+  const unsupported = { ok: false, reason: 'unsupported' } as const;
   let stopFill: (() => void) | null = null;
 
   const notify = (result: Exclude<FillResult, 'left'>): void => {
@@ -96,27 +107,52 @@ export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
   };
 
   // Leaving a chat with a typed message could lose it, so refuse before moving.
-  const composerBusy = (): boolean => {
+  const checkComposer = (): CreateStartReply | null => {
     const current = find();
-    return current !== null && !isEmptyComposer(current);
+    if (current && !empty(current)) return { ok: false, reason: 'busy' };
+    if (
+      enterprise &&
+      (!current || (enterpriseChatRoute(location.pathname)?.session && !target.link(document)))
+    )
+      return unsupported;
+    return null;
   };
 
-  const openFilled = (message: string): CreateStartReply => {
+  const openFilled = (message: string): CreateStartReply | Promise<CreateStartReply> => {
     stopFill?.();
-    stopFill = startCreationFill(message, {
-      target,
-      find,
-      notify: (result) => {
-        if (result !== 'left') notify(result);
-      },
-    });
+    const fill = (settled?: (result: FillResult) => void) =>
+      startCreationFill(message, {
+        target,
+        find,
+        empty,
+        settled,
+        notify: (result) => {
+          if (result !== 'left') notify(result);
+        },
+      });
+    // Do not clear the panel's draft until the destination actually accepted it.
+    if (enterprise)
+      return new Promise((resolve) => {
+        stopFill = fill((result) =>
+          resolve(
+            result === 'filled'
+              ? { ok: true }
+              : { ok: false, reason: result === 'busy' ? 'busy' : 'unsupported' },
+          ),
+        );
+      });
+    stopFill = fill();
     return { ok: true };
   };
 
   const readModelWarning = createModelWarningReader(site.id);
 
-  const begin = (request: string, structure: boolean): CreateStartReply => {
-    if (composerBusy()) return { ok: false, reason: 'busy' };
+  const begin = (
+    request: string,
+    structure: boolean,
+  ): CreateStartReply | Promise<CreateStartReply> => {
+    const refusal = checkComposer();
+    if (refusal) return refusal;
     // Read now, before the new chat replaces the page the request started on.
     const outline = structure ? buildPageOutline(document, site, location.href) : null;
     return openFilled(buildCreationMessage(request, site, getTranslationSync, outline));
@@ -125,17 +161,17 @@ export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
   const page = () => ({ doc: document, site, url: location.href });
 
   const askToFix = async (request: CreationFixRequest): Promise<CreateStartReply> => {
-    if (composerBusy()) return { ok: false, reason: 'busy' };
-    const message = installedFixMessage(
-      page(),
-      await loadLocalPluginRecords(),
-      request,
-      getTranslationSync,
-    );
+    const path = location.pathname;
+    const records = await loadLocalPluginRecords();
+    if (stopped || (enterprise && path !== location.pathname)) return unsupported;
+    const refusal = checkComposer();
+    if (refusal) return refusal;
+    const message = installedFixMessage(page(), records, request, getTranslationSync);
     return message ? openFilled(message) : { ok: false, reason: 'unsupported' };
   };
 
   const pending = createPendingReview();
+  let pickedPath = '';
   const openReview = deps.openReview ?? (() => voyagerPanelOpener.openReview());
 
   const sendProblemsBack = (candidate: CreationCandidate): void => {
@@ -148,7 +184,7 @@ export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
     // After whatever the user already typed, a blank line apart; never sent.
     const written =
       composer !== null &&
-      insertIntoComposer(composer, isEmptyComposer(composer) ? fix : `\n\n${fix}`, 'append');
+      insertIntoComposer(composer, empty(composer) ? fix : `\n\n${fix}`, 'append');
     toaster.show({
       message: getTranslationSync(written ? 'createModeProblemsFilled' : 'createModeNoComposer'),
       tone: written ? 'success' : 'error',
@@ -161,6 +197,7 @@ export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
       sendProblemsBack(candidate);
       return;
     }
+    pickedPath = location.pathname;
     pending.put({ text: candidate.text, siteId: candidate.siteId });
     openReview();
   };
@@ -174,9 +211,25 @@ export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
   });
 
   const listener: MessageListener = (message, _sender, sendResponse) => {
+    const type =
+      typeof message === 'object' && message !== null && 'type' in message && message.type;
+    if (
+      enterprise &&
+      typeof type === 'string' &&
+      type.startsWith('gv.create.') &&
+      (!enterpriseChatRoute(location.pathname) || message.enterprisePath !== location.pathname)
+    ) {
+      sendResponse(unsupported);
+      return;
+    }
     const start = parseCreateStartRequest(message);
     if (start) {
-      sendResponse(begin(start.request, start.structure));
+      const result = begin(start.request, start.structure);
+      if (result instanceof Promise) {
+        void result.then(sendResponse);
+        return true;
+      }
+      sendResponse(result);
       return;
     }
     const fix = parseCreationFixRequest(message);
@@ -184,17 +237,21 @@ export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
       void askToFix(fix).then(sendResponse);
       return true;
     }
-    const type =
-      typeof message === 'object' && message !== null && 'type' in message && message.type;
-    if (type === CREATE_MODE_MESSAGES.pending) sendResponse({ candidate: pending.take() });
-    else if (type === CREATE_MODE_MESSAGES.model)
+    if (type === CREATE_MODE_MESSAGES.pending) {
+      const candidate = pending.take();
+      sendResponse({
+        candidate: enterprise && pickedPath !== location.pathname ? null : candidate,
+      });
+    } else if (type === CREATE_MODE_MESSAGES.model)
       sendResponse({ warning: readModelWarning?.() ?? null });
     else if (type === CREATE_MODE_MESSAGES.outline)
       sendResponse({ outline: buildPageOutline(document, site, location.href) });
     else if (type === CREATION_CHECK_MESSAGES.check) {
-      void loadLocalPluginRecords().then((records) =>
-        sendResponse({ checks: checkInstalledCreations(page(), records) }),
-      );
+      const path = location.pathname;
+      void loadLocalPluginRecords().then((records) => {
+        if (stopped || (enterprise && path !== location.pathname)) sendResponse(unsupported);
+        else sendResponse({ checks: checkInstalledCreations(page(), records) });
+      });
       return true;
     }
   };

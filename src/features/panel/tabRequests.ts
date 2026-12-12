@@ -1,4 +1,5 @@
 import { NATIVE_HEALTH_STATUS_MESSAGE } from '@/core/gemini/nativeHealth';
+import { enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { CHATGPT_EXPORT_OPEN_MESSAGE } from '@/features/plugins/builtin/chatgptExport/openMessage';
 import {
   CREATION_CHECK_MESSAGES,
@@ -30,15 +31,17 @@ export const PANEL_TAB_REQUEST_TYPES = [
 ] as const;
 
 type PanelTabRequestType = (typeof PANEL_TAB_REQUEST_TYPES)[number];
-export type PanelTabRequest =
+type PageRequest =
   | { type: PanelTabRequestType }
   | { action: 'sync_to_ide' }
   /** Requests with a payload, each parsed: Create mode's sentence, and a fix for one creation. */
   | CreateStartRequest
   | CreationFixRequest;
 
+export type PanelTabRequest = PageRequest & { readonly enterprisePath?: string };
+
 /** Strip extra fields as well as rejecting unknown requests; no arbitrary tab commands. */
-export function parsePanelTabRequest(value: unknown): PanelTabRequest | null {
+function parsePageRequest(value: unknown): PageRequest | null {
   if (!value || typeof value !== 'object') return null;
   if ('type' in value) {
     if (value.type === CREATE_MODE_MESSAGES.start) return parseCreateStartRequest(value);
@@ -47,4 +50,15 @@ export function parsePanelTabRequest(value: unknown): PanelTabRequest | null {
     return type ? { type } : null;
   }
   return 'action' in value && value.action === 'sync_to_ide' ? { action: 'sync_to_ide' } : null;
+}
+
+/** A tab may switch accounts without changing its document or origin. */
+export function parsePanelTabRequest(value: unknown): PanelTabRequest | null {
+  const request = parsePageRequest(value);
+  if (!request || !('type' in request) || !request.type.startsWith('gv.create.')) return request;
+  if (!value || typeof value !== 'object' || !('enterprisePath' in value)) return request;
+  const path = value.enterprisePath;
+  return typeof path === 'string' && path.length <= 2048 && enterpriseChatRoute(path)
+    ? { ...request, enterprisePath: path }
+    : null;
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import browser from 'webextension-polyfill';
 
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import {
   PANEL_MESSAGE,
   PANEL_PORT_MESSAGE,
@@ -25,8 +26,13 @@ export interface PanelCurrentTab extends CurrentTab {
  * Asks the page's content script through the background relay. The background
  * picks the tab from this frame's own registration, never from the panel.
  */
-export function panelTabRequester(sessionId: PanelSessionId): TabRequester {
+export function panelTabRequester(
+  sessionId: PanelSessionId,
+  enterprisePath?: string,
+): TabRequester {
   return async (request) => {
+    if (enterprisePath && 'type' in request && request.type.startsWith('gv.create.'))
+      request = { ...request, enterprisePath };
     const reply = parsePanelTabRequestReply(
       await browser.runtime.sendMessage({
         type: PANEL_MESSAGE.tabRequest,
@@ -75,6 +81,8 @@ export function usePanelCurrentTab(session: PanelSession): PanelCurrentTab {
     };
   }, [sessionId]);
 
-  const requestTab = useMemo(() => panelTabRequester(sessionId), [sessionId]);
+  const path =
+    context.siteId === ENTERPRISE_SITE_ID ? new URL(context.pageUrl).pathname : undefined;
+  const requestTab = useMemo(() => panelTabRequester(sessionId, path), [sessionId, path]);
   return { activeUrl: context.pageUrl, activeTabContextLoaded: true, requestTab, context };
 }

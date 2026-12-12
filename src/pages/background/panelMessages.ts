@@ -69,16 +69,20 @@ export function createPanelBackground() {
     number,
     { sessionId: PanelSessionId; port: chrome.runtime.Port; close(): void }
   >();
-  const relays = new Set<{ tabId: number; origin: string | null; revoke(): void }>();
+  const relays = new Set<{
+    tabId: number;
+    origin: string | null;
+    revoke(loadingUrl?: string): void;
+  }>();
 
-  function revokeRelays(tabId: number, nextUrl?: string): void {
+  function revokeRelays(tabId: number, nextUrl?: string, loadingUrl?: string): void {
     const nextOrigin = panelHostOrigin(nextUrl);
     for (const relay of relays) {
       if (
         relay.tabId === tabId &&
         (nextUrl === undefined || !relay.origin || relay.origin !== nextOrigin)
       )
-        relay.revoke();
+        relay.revoke(loadingUrl);
     }
   }
 
@@ -102,12 +106,16 @@ export function createPanelBackground() {
     return run;
   }
 
-  function revoke(state: PanelState, tabId: number): void {
-    revokeRelays(tabId);
+  function forgetRegistration(state: PanelState, tabId: number): void {
     redeemedPanelFrames.forget(tabId);
     state.tokens = state.tokens.filter((token) => token.tabId !== tabId);
     state.frames = state.frames.filter((frame) => frame.tabId !== tabId);
     ports.get(tabId)?.close();
+  }
+
+  function revoke(state: PanelState, tabId: number): void {
+    revokeRelays(tabId);
+    forgetRegistration(state, tabId);
   }
 
   async function registeredFrame(
@@ -320,9 +328,9 @@ export function createPanelBackground() {
     void serial(async () => undefined).catch((error: unknown) =>
       logger.warn('Panel session restore failed', { error: String(error) }),
     );
-    const discard = (tabId: number, nextUrl?: string) => {
+    const discard = (tabId: number, nextUrl?: string, loadingUrl?: string) => {
       // Retire in-flight effects now; persisted revocation may be waiting behind a storage write.
-      revokeRelays(tabId, nextUrl);
+      revokeRelays(tabId, nextUrl, loadingUrl);
       redeemedPanelFrames.forget(tabId, nextUrl);
       void serial(async (state) => {
         const nextOrigin = nextUrl === undefined ? null : panelHostOrigin(nextUrl);
@@ -332,14 +340,14 @@ export function createPanelBackground() {
               token.tabId === tabId && panelHostOrigin(token.context.pageUrl) !== nextOrigin,
           ) ||
           state.frames.some((frame) => frame.tabId === tabId && frame.hostOrigin !== nextOrigin);
-        if (nextUrl === undefined || changed) revoke(state, tabId);
+        if (nextUrl === undefined || changed) forgetRegistration(state, tabId);
       }).catch((error: unknown) =>
         logger.warn('Panel session cleanup failed', { error: String(error) }),
       );
     };
     chrome.tabs.onRemoved?.addListener((tabId) => discard(tabId));
     chrome.tabs.onUpdated?.addListener((tabId, change) => {
-      if (change.status === 'loading') discard(tabId);
+      if (change.status === 'loading') discard(tabId, undefined, change.url);
       else if (change.url) discard(tabId, change.url);
     });
   }

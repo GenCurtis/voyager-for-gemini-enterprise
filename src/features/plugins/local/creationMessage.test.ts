@@ -25,7 +25,7 @@ const locales = readdirSync(LOCALES_DIR).map((locale) => {
 const english = locales.find(([locale]) => locale === 'en')![1];
 const sites = authoringSites();
 const claude = sites.find((site) => site.id === 'claude')!;
-const gemini = sites.find((site) => site.id === 'gemini')!;
+const inlineSites = sites.filter((site) => inlinesCreatePage(site.id));
 const linkedSites = sites.filter((site) => !inlinesCreatePage(site.id));
 
 // Text a template engine would treat as a placeholder or a replacement pattern.
@@ -107,27 +107,30 @@ describe('creation message', () => {
 
 describe('creation message on a site whose AI cannot open links', () => {
   // The page as rendered now; `createPages.test.ts` checks the published copy matches it.
-  const page = renderCreatePages(sites).get(createPageFile(gemini.id))!;
+  const pages = renderCreatePages(sites);
   const request = `${TRICKY_REQUEST} and {page} and {request}`;
 
-  it('is Gemini, and only Gemini', () => {
-    expect(sites.filter((site) => inlinesCreatePage(site.id)).map((site) => site.id)).toEqual([
-      'gemini',
-    ]);
+  it('keeps the full instructions in both Gemini composers', () => {
+    expect(inlineSites.map((site) => site.id)).toEqual(['gemini', 'gemini-enterprise']);
   });
 
-  it.each(locales)(
-    'carries the published page, then the request verbatim and last, in %s',
-    (_locale, t) => {
-      const message = buildCreationMessage(`  ${request}\n`, gemini, t);
+  it.each(
+    locales.flatMap(([locale, t]) =>
+      inlineSites.map((site) => [locale, site.label, site, t] as const),
+    ),
+  )(
+    'carries the published page, then the request verbatim and last, in %s on %s',
+    (_locale, _label, site, t) => {
+      const page = pages.get(createPageFile(site.id))!;
+      const message = buildCreationMessage(`  ${request}\n`, site, t);
       expect(message.endsWith(`\n${request}`)).toBe(true);
       const wrapper = message.slice(0, -request.length);
       expect(wrapper.split(page)).toHaveLength(2);
       const [intro, outro] = wrapper.split(page);
       expect(intro).toContain(EFFECTIVE_PLUGIN_ENGINE_VERSION);
       expect(intro).toContain('json');
-      expect(intro).toContain(gemini.label);
-      expect(intro).toContain(createPageUrl(gemini.id));
+      expect(intro).toContain(site.label);
+      expect(intro).toContain(createPageUrl(site.id));
       expect(`${intro}${outro}`).not.toMatch(/\{\w+\}/);
       expect(outro.length).toBeLessThan(100);
       expect(isCreationChatText(message)).toBe(true);

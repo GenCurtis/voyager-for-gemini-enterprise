@@ -5,7 +5,9 @@
  * these sites the creation message carries the site's create page itself
  * (`creationMessage.ts`), still naming its URL, which marks the Create chat.
  */
-const INLINE_CREATE_PAGE_SITES: ReadonlySet<string> = new Set(['gemini']);
+import { ENTERPRISE_SITE_ID } from '../../../../core/services/enterpriseChatRoute';
+
+const INLINE_CREATE_PAGE_SITES: ReadonlySet<string> = new Set(['gemini', ENTERPRISE_SITE_ID]);
 
 /** True when the creation message for `siteId` carries its create page instead of a link. */
 export function inlinesCreatePage(siteId: string): boolean {

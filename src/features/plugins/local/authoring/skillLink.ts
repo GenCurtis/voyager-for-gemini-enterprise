@@ -6,6 +6,9 @@
  * hands the SKILL.md URL to a coding agent and a site's page URL to the chat AI
  * on that site.
  */
+import { ENTERPRISE_SITE_ID } from '../../../../core/services/enterpriseChatRoute';
+import { repositoryUrl } from '../../../../core/utils/enterpriseRelease';
+
 export const WRITE_PLUGIN_SKILL_NAME = 'write-voyager-plugin';
 export const WRITE_PLUGIN_SKILL_BASE_URL = `https://voyager.nagi.fun/skills/${WRITE_PLUGIN_SKILL_NAME}/`;
 export const WRITE_PLUGIN_SKILL_URL = `${WRITE_PLUGIN_SKILL_BASE_URL}SKILL.md`;
@@ -21,5 +24,7 @@ export function createPageFile(siteId: string): string {
 
 /** The page a chat AI on `siteId` reads before it writes a plugin. */
 export function createPageUrl(siteId: string): string {
+  if (siteId === ENTERPRISE_SITE_ID)
+    return `${repositoryUrl}/blob/main/docs/public/create/${createPageFile(siteId)}`;
   return `${CREATE_PAGE_BASE_URL}${createPageFile(siteId)}`;
 }

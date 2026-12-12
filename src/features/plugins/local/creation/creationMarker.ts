@@ -34,9 +34,10 @@ function isStandaloneAt(text: string, index: number, length: number): boolean {
 }
 
 /** True when `text` (a user message) links a create page, with or without its scheme. */
-export function isCreationChatText(text: string): boolean {
+export function isCreationChatText(text: string, siteId?: string): boolean {
   const lower = text.toLowerCase();
-  return markers().some((marker) => {
+  const candidates = siteId ? [withoutScheme(createPageUrl(siteId))] : markers();
+  return candidates.some((marker) => {
     for (let at = lower.indexOf(marker); at >= 0; at = lower.indexOf(marker, at + 1)) {
       if (isStandaloneAt(lower, at, marker.length)) return true;
     }

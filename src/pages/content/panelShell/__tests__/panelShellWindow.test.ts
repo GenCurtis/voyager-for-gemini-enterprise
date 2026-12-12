@@ -272,6 +272,19 @@ describe('panel window', () => {
     );
   });
 
+  it('keeps the Enterprise panel for a new chat but closes it when the organization changes', async () => {
+    await open('https://vertexaisearch.cloud.google.com/u/1/us/home/cid/team/r/session/123');
+    history.pushState(null, '', '/u/1/us/home/cid/team');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await flush();
+    expect(panel()).not.toBeNull();
+    history.pushState(null, '', '/u/1/us/home/cid/other');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await flush();
+    expect(panel()).toBeNull();
+    expect(page.sentOfType(PANEL_MESSAGE.close)).toHaveLength(1);
+  });
+
   it('tells an open panel through its context that a Create mode reply was picked', async () => {
     await open();
     const updates = () =>

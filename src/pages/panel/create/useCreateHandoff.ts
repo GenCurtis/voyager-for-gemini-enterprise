@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 
+import { ENTERPRISE_SITE_ID, enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import type { PanelContext } from '@/features/panel/protocol';
 import { authoringSites } from '@/features/plugins/local/authoringSites';
 import {
@@ -45,7 +46,14 @@ export function useCreateHandoff({
   close: () => void;
   t: (key: TranslationKey) => string;
 }) {
-  const site = authoringSites().find((candidate) => candidate.id === context.siteId) ?? null;
+  const scope =
+    context.siteId === ENTERPRISE_SITE_ID
+      ? enterpriseChatRoute(new URL(context.pageUrl).pathname)?.scope
+      : context.accountSlot;
+  const site =
+    scope === undefined
+      ? null
+      : (authoringSites().find((candidate) => candidate.id === context.siteId) ?? null);
   const [request, setRequestText] = useState('');
   // On each time the panel opens: the user sees what it adds and can leave it out.
   const [structure, setStructure] = useState(true);
@@ -68,9 +76,8 @@ export function useCreateHandoff({
     setWarning(await readWarning());
   }, [readWarning]);
 
-  const draftKey = site
-    ? createDraftKey({ siteId: site.id, accountSlot: context.accountSlot })
-    : null;
+  const draftKey =
+    site && scope !== undefined ? createDraftKey({ siteId: site.id, accountSlot: scope }) : null;
   const draft = useCreateDraft(draftKey, setRequestText);
 
   const setRequest = (value: string): void => {

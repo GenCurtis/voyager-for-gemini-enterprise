@@ -60,6 +60,40 @@ function pageAnswers(response: unknown): void {
 }
 
 describe('the Create tab draft', () => {
+  it('isolates Enterprise drafts by account and organization and scopes the panel relay', async () => {
+    const home = '/u/1/us/home/cid/team';
+    const context = (path: string) => ({
+      ...GEMINI,
+      accountSlot: null,
+      siteId: 'gemini-enterprise',
+      pageUrl: 'https://vertexaisearch.cloud.google.com' + path,
+    });
+    await openCreate(context(home));
+    await write('Organization draft');
+    await close();
+    for (const path of [
+      '/u/1/us/home/cid/other',
+      '/u/2/us/home/cid/team',
+      '/u/1/eu/home/cid/team',
+    ]) {
+      await openCreate(context(path));
+      expect(field().value).toBe('');
+      await close();
+    }
+    const chat = home + '/r/session/123';
+    await openCreate(context(chat));
+    expect(field().value).toBe('Organization draft');
+    pageAnswers({ ok: false, reason: 'busy' });
+    await click(createButton());
+    expect(extensionApi.runtime.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          request: expect.objectContaining({ type: 'gv.create.start', enterprisePath: chat }),
+        }),
+      }),
+    );
+  });
+
   it('saves while typing and gives the text back when the panel opens again', async () => {
     await openCreate();
     vi.useFakeTimers({ shouldAdvanceTime: true });

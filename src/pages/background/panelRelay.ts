@@ -1,4 +1,14 @@
+import {
+  ENTERPRISE_ORIGIN,
+  ENTERPRISE_SITE_ID,
+  enterpriseChatRoute,
+} from '@/core/services/enterpriseChatRoute';
 import type { PanelTabRequest, PanelTabRequestReply } from '@/features/panel/protocol';
+import { CREATION_CHECK_MESSAGES } from '@/features/plugins/local/creation/creationChecks';
+import {
+  CREATE_MODE_MESSAGES,
+  parseCreateStartReply,
+} from '@/features/plugins/local/creation/messages';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
 
 import type { PanelFrameRecord } from './panelStorage';
@@ -28,12 +38,30 @@ function transition(state: RelayState, event: RelayEvent): RelayState {
   }
 }
 
+/** Only a fill already sent to the registered document may acknowledge its own new-chat navigation. */
+function creationHome(frame: PanelFrameRecord, request: PanelTabRequest): string | null {
+  if (
+    !('type' in request) ||
+    (request.type !== CREATE_MODE_MESSAGES.start && request.type !== CREATION_CHECK_MESSAGES.fix) ||
+    !frame.documentId ||
+    !frame.hostDocumentId ||
+    frame.hostOrigin !== ENTERPRISE_ORIGIN ||
+    frame.context.siteId !== ENTERPRISE_SITE_ID ||
+    !request.enterprisePath
+  )
+    return null;
+  const source = new URL(frame.context.pageUrl);
+  if (source.origin !== frame.hostOrigin || source.pathname !== request.enterprisePath) return null;
+  const route = enterpriseChatRoute(request.enterprisePath);
+  return route?.session ? route.scope : null;
+}
+
 /** Navigation can retire either the authentication wait or the already sent request. */
 export function startPanelRelay(options: {
   request: PanelTabRequest;
   authorize(): Promise<PanelFrameRecord | null>;
   isCurrent(frame: PanelFrameRecord): Promise<boolean>;
-}): { result: Promise<PanelTabRequestReply>; revoke(): void } {
+}): { result: Promise<PanelTabRequestReply>; revoke(loadingUrl?: string): void } {
   let resolveReply!: (reply: PanelTabRequestReply) => void;
   const result = new Promise<PanelTabRequestReply>((resolve) => {
     resolveReply = resolve;
@@ -68,7 +96,10 @@ export function startPanelRelay(options: {
               frameId: 0,
               ...(frame.hostDocumentId ? { documentId: frame.hostDocumentId } : {}),
             });
-            stay.send({ type: 'reply', reply: { ok: true, response } });
+            const value = creationHome(frame, options.request)
+              ? parseCreateStartReply(response)
+              : response;
+            stay.send({ type: 'reply', reply: { ok: true, response: value } });
           })().catch(() =>
             stay.send({ type: 'reply', reply: { ok: false, error: 'relay_unavailable' } }),
           );
@@ -80,5 +111,24 @@ export function startPanelRelay(options: {
     },
     { status: 'checking' },
   );
-  return { result, revoke: () => machine.send({ type: 'revoke' }) };
+  return {
+    result,
+    revoke(loadingUrl) {
+      const state = machine.state;
+      if (loadingUrl && state.status === 'sending') {
+        const home = creationHome(state.frame, options.request);
+        if (home && URL.canParse(loadingUrl)) {
+          const target = new URL(loadingUrl);
+          if (
+            target.origin === ENTERPRISE_ORIGIN &&
+            !target.username &&
+            !target.password &&
+            target.pathname.replace(/\/$/, '') === home
+          )
+            return;
+        }
+      }
+      machine.send({ type: 'revoke' });
+    },
+  };
 }

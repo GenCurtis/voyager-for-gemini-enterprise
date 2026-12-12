@@ -1,8 +1,9 @@
 import { repository } from '../../../package.json';
 
 const repo = new URL(repository.url).pathname.slice(1).replace(/\.git$/, '');
-export const issueFormUrl = `https://github.com/${repo}/issues/new`;
-export const releasesUrl = `https://github.com/${repo}/releases`;
+export const repositoryUrl = `https://github.com/${repo}`;
+export const issueFormUrl = `${repositoryUrl}/issues/new`;
+export const releasesUrl = `${repositoryUrl}/releases`;
 export const latestReleaseApi = `https://api.github.com/repos/${repo}/releases/latest`;
 
 export function browserReleaseVersion(value?: string | null): string | null {

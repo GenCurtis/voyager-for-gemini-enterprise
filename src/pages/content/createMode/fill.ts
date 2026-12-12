@@ -21,6 +21,9 @@ export interface CreationFillDeps {
   /** The page's main composer, or null. */
   readonly find: () => HTMLElement | null;
   readonly notify: (result: FillResult) => void;
+  readonly empty?: (composer: HTMLElement) => boolean;
+  /** Report cancellation too, so a pending panel request can keep the draft. */
+  readonly settled?: (result: FillResult) => void;
   readonly insert?: (composer: HTMLElement, text: string) => boolean;
 }
 
@@ -61,9 +64,10 @@ export function startCreationFill(message: string, deps: CreationFillDeps): () =
         },
         openWithHistory: () => target.history && navigateInApp(to),
         find: deps.find,
-        empty: isEmptyComposer,
+        empty: deps.empty ?? isEmptyComposer,
         insert: (composer) => insert(composer, message),
         finish: (result) => {
+          deps.settled?.(result);
           if (result !== 'left') deps.notify(result);
         },
       }),
