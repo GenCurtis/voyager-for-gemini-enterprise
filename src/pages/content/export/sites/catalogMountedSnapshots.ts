@@ -73,7 +73,7 @@ const USER_CELL_TAGS = new Set(['TD', 'TH']);
  * light-DOM wrapper whose `ucs-fast-markdown` child owns the actual text, so
  * this must recurse even when the turn host itself has no shadow root.
  */
-function cloneMountedTurn(host: HTMLElement, preserveUserBlocks = false): HTMLElement {
+export function cloneMountedTurn(host: HTMLElement, preserveUserBlocks = false): HTMLElement {
   const copiedSlots = new WeakSet<HTMLSlotElement>();
 
   const copyComposed = (node: Node): Node => {
@@ -111,7 +111,12 @@ function cloneMountedTurn(host: HTMLElement, preserveUserBlocks = false): HTMLEl
     return clone;
   };
 
-  return copyComposed(host) as HTMLElement;
+  const copy = copyComposed(host) as HTMLElement;
+  // Voyager marks act like buttons, but their children are part of the original answer.
+  copy
+    .querySelectorAll('mark.gv-highlight-mark[data-gv-highlight-id]')
+    .forEach((mark) => mark.replaceWith(...Array.from(mark.childNodes)));
+  return copy;
 }
 
 /**
@@ -120,7 +125,7 @@ function cloneMountedTurn(host: HTMLElement, preserveUserBlocks = false): HTMLEl
  * full source list. The generic inline serializer only understands `<a>`, so
  * convert each chip into real anchors and drop the popover/favicon chrome.
  */
-function rewriteEnterpriseCitationChips(root: HTMLElement): void {
+export function rewriteEnterpriseCitationChips(root: HTMLElement): void {
   const labelOf = (element: Element | null, fallback: string): string => {
     const text = (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
     return text || fallback;
