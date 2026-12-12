@@ -2,7 +2,7 @@
 
 源码基线是 `00dc77b96`，父提交 `78422b583` 是原版 Voyager 2.3.6。分支从原工作区实际使用的提交出发，可以把 Enterprise 移植和后续治理的影响分开追溯。[功能对照](FEATURE_PARITY.md) · [决策](DECISIONS.md) · [进度](PROGRESS.md) · [任务池](BACKLOG.md)
 
-## 2.4.1.0 开发分支新增的四个可选插件
+## 2.4.1.0 开发分支的选区与编辑插件
 
 站点入口在 `src/features/plugins/catalog/sites/gemini-enterprise/plugins/`。同名能力沿用 `src/features/plugins/verbs/` 下的实现。开发和标准包使用相同的开关，按站点独立启用。以下路径相对 `src/`。
 
@@ -68,6 +68,19 @@ flowchart TD
 - `trackUserSends.ts` 识别原始发送控件。提示词识别与时间线文字共用 `enterprisePromptBody.ts`。模板匹配在 `promptTextMatch.ts`，标签挂载及清理归 `SentPromptChips.ts`。网站覆盖列表决定是否开启。
 - `enterpriseSessionReader.ts` 判定捕获完整度并保留提问及附件名。`catalogReader.ts` 传递部分导出状态，继续使用现有选择、格式转换及文件输出。
 - 站点清单启用共享 `siteCheck`。诊断报告在本地生成，问题表单地址从 `package.json` 的仓库字段派生。
+
+### 2.4.1.0 追加模块
+
+| 入口（相对 `src/`）                                        | 职责与状态                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `features/folder/sites/enterpriseFolders.ts`               | 由当前路由构造本地存储键、链接身份和文件交换范围。现有文件夹 UI 消费该范围，不持有另一份数据。   |
+| `features/plugins/catalog/sites/gemini-enterprise/`        | 保存文件夹定位条件、侧栏宽度、配色、公式和图表选项。通用插件负责渲染与还原。                     |
+| `features/plugins/sends/enterpriseSendIntent.ts`           | 统一按钮和键盘触发。历史记录捕获文本，`trackUserSends.ts` 进一步确认实际发送。                   |
+| `pages/content/promptHistory/`                             | 复用历史存储、去重、列表和清除确认。Enterprise 仅挂接主编辑器，按组织路径隔离。                  |
+| `features/plugins/builtin/enterpriseResponseNotification/` | 跟踪单轮完成状态。后台 `responseNotifications.ts` 复核发送页、会话、插件和权限，生成无内容提醒。 |
+| `pages/content/createMode/enterprise.ts`                   | 定位原生新会话和空编辑器。面板管理请求草稿，页面负责填入，后台限制回执来源。                     |
+
+[Chromium 清单](CHROMIUM.md)以 `FEATURE_OWNERS` 为核对范围。`features/plugins/sources/enterpriseParity.test.ts` 检查新增、遗漏和重复条目，并从实际插件源核对站点注册。
 
 ## 静态依赖基线
 

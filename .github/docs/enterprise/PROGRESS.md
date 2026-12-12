@@ -1,5 +1,9 @@
 # Enterprise 治理进度
 
+## 2026-12-11 · Chromium 追加移植
+
+接入本地文件夹、侧栏、历史、通知、Create、图表、公式和配色。新增[逐项清单](CHROMIUM.md)与注册测试。全量 20,064 通过，1 跳过。清单测试另验。证据见 `output/parity-evidence.html`。未发布。
+
 ## 2026-12-11 · Chromium 可选插件
 
 移植引用回复、公式复制、代码折叠与 Vim 输入，均默认关闭。实页内存复制由 0/49 改为 49/49，四个原生代码块批量折叠并还原，确认引用按钮及空框 Vim 指示器。解压标准包验证 12 项交互与 12 轮启停，见[对照](FEATURE_PARITY.md)和[决策 014](DECISIONS.md)。本地证据入口为 `output/p1-evidence.html`。未发布，Drive 授权不变。

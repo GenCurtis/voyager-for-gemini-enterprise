@@ -23,13 +23,20 @@ If the prompt panel is missing, check that `vertexaisearch.cloud.google.com` is 
 
 ### Chromium development build (2.4.1.0, unreleased)
 
-- Four new Enterprise plugins are off by default. Turn them on individually in the popup.
+- These optional Enterprise tools are off by default. Turn them on individually in the popup.
   - **Quote replies** appends selected answer text to the current draft as a Markdown quote. It never sends the message.
   - **Formula Copy** copies rendered math and preserves LaTeX when copying a selection. It needs the original formula source.
   - **Code Folding** adds bulk controls above the first of two or more foldable blocks. Native copy and fold buttons stay in place.
   - **Vim Input** starts in insert mode. Press `Esc` for normal mode and `i` to resume typing. Drafts with mentions or rich formatting keep the native editor.
+  - **Folders** adds a local filing area above recent chats. Drag a chat into a folder or use the folder menu. When the sidebar is collapsed, use the floating button. JSON imports merge within the same workspace.
+  - **Sidebar width** and **Sidebar auto-hide** adjust the expanded width and open the sidebar on hover. You can use either on its own.
+  - **Prompt history** saves text locally when you try to send it from the main input, even if the site refuses the request. Reuse, copy or delete entries from the clock button. Each workspace retains up to 500 entries or 2 MiB, with a 50,000-character limit per entry.
+  - **Response completion notifications** asks for notification permission. In an existing chat, switch away while a reply is generating to receive a generic completion alert. Clicking dismisses it. It omits chat text and links. The first reply in a new chat is excluded.
+  - **LaTeX in Your Messages** renders formulas in sent prompts. **Mermaid**, **ECharts** and **WaveDrom** let you switch between diagrams and code. Markdown export keeps the source.
+  - **Voyager palette** applies Nord colours to Voyager controls in light and dark mode.
+- In the Voyager panel, **Create** can prepare a plugin request in an empty new Enterprise chat. Review the draft and send it yourself. Existing text or detected attachments block the handoff.
 - Turn on Prompt Manager for the Enterprise site to fold a matching sent prompt into a label. Click it to see the template and filled values. Rich text stays visible, and exports keep the original message.
-- Enable message timestamps to record new sends from the Enterprise editor. Stars and send times are scoped by account route, region, organization and conversation. Exports keep consecutive questions and named attachments, and flag incomplete captures.
+- Keep the timeline on and enable message timestamps to record new sends from the Enterprise editor. Stars and send times are scoped by account route, region, organization and conversation. Exports keep consecutive questions and named attachments, and flag incomplete captures.
 - Enable **Site check** in the popup to diagnose missing controls. Preview the report before sharing it in a [bug report](https://github.com/GenCurtis/voyager-for-gemini-enterprise/issues/new?template=bug_report.yml). Nothing is submitted automatically.
 
 ## Compatibility
@@ -38,9 +45,11 @@ The verified deployment uses `vertexaisearch.cloud.google.com` and organization 
 
 The release loads its main content script on Enterprise by default. The development build also loads it on standard Gemini and AI Studio. ChatGPT access is optional in both builds. Supported sites share editor improvements, and Markdown exports on Gemini and ChatGPT use this fork’s footer and include the local UTC offset.
 
-Folders, bulk deletion, Gems, Deep Research export, and Google Drive sync are outside the current Enterprise release.
+Local folders are available in the development build. Bulk deletion, Gems, dedicated Deep Research export and Google Drive sync remain unavailable on Enterprise. See the [Chromium checklist](.github/docs/enterprise/CHROMIUM.md) for remaining gaps.
 
 ## Feature settings and privacy
+
+Enterprise folders and prompt history use the account slot in the URL, region and organization. Google can reuse a slot after sign-out. Use separate browser profiles on a shared computer. Disabling history stops new captures. Clear the history first if you want to remove existing entries.
 
 Enterprise enables its timeline, reading width and export controls by default. Turn on the draft counter in the popup if you want a live count as you type. For other sites, the [upstream availability table](https://github.com/voyager-crew/voyager/blob/fa562c70474465a19a662daa382a38ecb2b9528c/README.md#what-you-get) marks supported features with a check. Check the popup for enabled features and site access on your installation.
 
