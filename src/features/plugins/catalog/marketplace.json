@@ -402,6 +402,11 @@
       "name": "gemini-enterprise-vim-input",
       "source": "sites/gemini-enterprise/plugins/vim-input/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-palette",
+      "source": "sites/gemini-enterprise/plugins/palette/plugin.json",
+      "official": true
     }
   ]
 }
