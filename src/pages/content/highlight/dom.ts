@@ -5,6 +5,8 @@ import {
   type GeminiTurnView,
 } from '@/core/gemini/selectors';
 import { getGeminiTurnSelectors } from '@/core/gemini/turnSelectors';
+import { enterpriseSession, isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { enterpriseHighlightScope } from '@/core/services/enterpriseHighlightScope';
 import {
   buildConversationIdFromUrl,
   extractConversationIdFromUrl,
@@ -16,6 +18,7 @@ import {
 } from '../export/conversationDom';
 import { getLegacyTurnIndex, makeTurnId, normalizeTurnId } from '../fork/turnId';
 import { historyTimestampStore } from '../timestamp/historyTimestamps';
+import { EnterpriseHighlightDom } from './enterpriseDom';
 
 const ASSISTANT_CONTENT_SELECTORS = GEMINI_PACKAGED_CONTENT['content.highlightRoot'];
 
@@ -160,6 +163,7 @@ function readHighlightTurns(view: GeminiTurnView): HighlightTurnDom[] {
 }
 
 export function collectHighlightTurns(): HighlightTurnDom[] {
+  if (isEnterpriseDocument(document)) return new EnterpriseHighlightDom().collect();
   const { value: turns } = resolveGeminiTurnOperation(
     readHighlightTurns,
     (turns) => turns.length > 0,
@@ -171,8 +175,22 @@ export function collectHighlightTurns(): HighlightTurnDom[] {
   return turns;
 }
 
-export function getHighlightSelectionContext(range: Range): HighlightSelectionContext | null {
+export function getHighlightSelectionContext(
+  range: Range,
+  enterprise?: EnterpriseHighlightDom,
+): HighlightSelectionContext | null {
   if (range.collapsed) return null;
+  if (isEnterpriseDocument(document)) {
+    const session = enterpriseSession(location.href);
+    if (!session || !enterpriseHighlightScope(location.href)) return null;
+    const turn = (enterprise ?? new EnterpriseHighlightDom()).selected(range);
+    if (!turn || !isVisibleHighlightMark(turn.assistantRoot)) return null;
+    return {
+      ...turn,
+      conversationId: session.key,
+      conversationUrl: location.origin + session.path,
+    };
+  }
   const target =
     range.commonAncestorContainer instanceof HTMLElement
       ? range.commonAncestorContainer
@@ -207,9 +225,13 @@ export function getHighlightSelectionContext(range: Range): HighlightSelectionCo
   };
 }
 
-export function findHighlightTurn(turnId: string): HighlightTurnDom | null {
+export function findHighlightTurn(
+  turnId: string,
+  enterprise?: EnterpriseHighlightDom,
+): HighlightTurnDom | null {
   const normalized = resolveStoredHighlightTurnId(turnId);
   if (!normalized) return null;
+  if (enterprise) return enterprise.collect(new Set([normalized]))[0] ?? null;
   return (
     collectHighlightTurns().find(
       (turn) => resolveMountedHighlightTurnId(turn.turnId) === normalized,
@@ -219,6 +241,7 @@ export function findHighlightTurn(turnId: string): HighlightTurnDom | null {
 
 /** Resolve persisted ids, including verified legacy aliases. */
 export function resolveStoredHighlightTurnId(turnId: string): string | null {
+  if (isEnterpriseDocument(document)) return turnId.trim() ? turnId : null;
   const nativeConversationId = extractConversationIdFromUrl(window.location.href);
   if (!nativeConversationId) return normalizeTurnId(turnId);
   return historyTimestampStore.resolveCanonicalTurnId(nativeConversationId, turnId);
@@ -226,6 +249,7 @@ export function resolveStoredHighlightTurnId(turnId: string): string | null {
 
 /** A live positional fallback is never proof of full-conversation identity. */
 export function resolveMountedHighlightTurnId(turnId: string): string | null {
+  if (isEnterpriseDocument(document)) return resolveStoredHighlightTurnId(turnId);
   if (getLegacyTurnIndex(turnId) !== null) return null;
   return resolveStoredHighlightTurnId(turnId);
 }
@@ -262,7 +286,10 @@ export function isVisibleHighlightMark(element: HTMLElement): boolean {
     ) {
       return false;
     }
-    current = current.parentElement;
+    const tree = current.getRootNode();
+    current =
+      current.parentElement ??
+      (tree instanceof ShadowRoot && tree.host instanceof HTMLElement ? tree.host : null);
   }
   return true;
 }

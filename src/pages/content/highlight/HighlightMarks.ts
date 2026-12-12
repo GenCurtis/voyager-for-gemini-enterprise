@@ -1,4 +1,10 @@
 import {
+  ENTERPRISE_SITE_ID,
+  enterpriseSession,
+  isEnterpriseDocument,
+} from '@/core/services/enterpriseChatRoute';
+import { matchesEnterpriseHighlight } from '@/core/services/enterpriseHighlightScope';
+import {
   HIGHLIGHT_COLORS,
   type HighlightColor,
   type HighlightRecordV1,
@@ -8,10 +14,14 @@ import {
 
 import { resolveHighlightAnchorInRoots } from './anchor';
 import {
+  type HighlightTurnDom,
   collectHighlightTurns,
+  findHighlightTurn,
+  isVisibleHighlightMark,
   resolveMountedHighlightTurnId,
   resolveStoredHighlightTurnId,
 } from './dom';
+import { type EnterpriseHighlightDom, allowsEnterpriseRange } from './enterpriseDom';
 import { translateWith } from './messages';
 
 function unwrapMark(mark: HTMLElement): void {
@@ -70,7 +80,8 @@ function applyMarkState(element: HTMLElement, state: MarkState): void {
   applyMarkColor(element, state.color);
   const note = state.note?.trim() ?? '';
   element.classList.toggle(HIGHLIGHT_ANNOTATED_CLASS, note.length > 0);
-  if (note) element.title = notePreview(note);
+  // A note belongs in the extension editor, not in the host's readable DOM.
+  if (note && !isEnterpriseDocument(element.ownerDocument)) element.title = notePreview(note);
   else element.removeAttribute('title');
 }
 
@@ -131,29 +142,92 @@ function setRecordState(elements: readonly HTMLElement[], state: MarkState): voi
   elements.forEach((element) => applyMarkState(element, state));
 }
 
+function resolveRecord(
+  record: HighlightRecordV1,
+  turn: HighlightTurnDom | null | undefined,
+): Range | null {
+  if (!turn) return null;
+  const enterprise = isEnterpriseDocument(document);
+  if (
+    enterprise &&
+    (record.platform !== ENTERPRISE_SITE_ID ||
+      record.role !== 'assistant' ||
+      record.deletedAt !== undefined ||
+      record.conversationId !== enterpriseSession(location.href)?.key ||
+      !matchesEnterpriseHighlight(
+        record.conversationUrl,
+        record.conversationId,
+        record.accountHash,
+      ) ||
+      !isVisibleHighlightMark(turn.assistantRoot))
+  )
+    return null;
+  const range = resolveHighlightAnchorInRoots(turn.assistantRoots, record.anchor);
+  if (
+    enterprise &&
+    range &&
+    (!allowsEnterpriseRange(turn.assistantRoot, range) ||
+      range.toString() !== record.anchor.quote.exact)
+  )
+    return null;
+  return range;
+}
+
+/** Equal visible words do not prove a virtual row still owns the same occurrence. */
+function stillAnchored(
+  marks: readonly HTMLElement[],
+  record: HighlightRecordV1,
+  turn: HighlightTurnDom | null | undefined,
+): boolean {
+  if (!marks.length || marks.map((mark) => mark.textContent).join('') !== record.anchor.quote.exact)
+    return false;
+  if (!isEnterpriseDocument(document)) return true;
+  const range = resolveRecord(record, turn);
+  return (
+    !!range &&
+    marks[0].contains(range.startContainer) &&
+    marks[marks.length - 1].contains(range.endContainer) &&
+    marks.every((mark) => range.intersectsNode(mark))
+  );
+}
+
 /** Owns reversible text marks; records and observer suppression stay with the manager. */
 export class HighlightMarks {
   private readonly marks = new Map<string, HTMLElement[]>();
+
+  constructor(private readonly enterprise?: EnterpriseHighlightDom) {}
 
   get elements(): ReadonlyMap<string, readonly HTMLElement[]> {
     return this.marks;
   }
 
+  /** A click can beat the observer's debounced render after row recycling. */
+  owns(mark: HTMLElement, record: HighlightRecordV1): boolean {
+    const marks = this.marks.get(record.id);
+    if (!mark.isConnected || !marks?.includes(mark)) return false;
+    if (!isEnterpriseDocument(document)) return true;
+    return stillAnchored(marks, record, findHighlightTurn(record.turnId, this.enterprise));
+  }
+
   render(records: ReadonlyMap<string, HighlightRecordV1>): void {
+    const rows = this.enterprise
+      ? this.enterprise.collect(new Set(Array.from(records.values(), (record) => record.turnId)))
+      : collectHighlightTurns();
     const turns = new Map(
-      collectHighlightTurns().flatMap((turn) => {
+      rows.flatMap((turn) => {
         const resolved = resolveMountedHighlightTurnId(turn.turnId);
         return resolved ? [[resolved, turn] as const] : [];
       }),
     );
     for (const [id, record] of records) {
+      const normalizedTurnId = resolveStoredHighlightTurnId(record.turnId);
+      const turn = normalizedTurnId ? turns.get(normalizedTurnId) : undefined;
       const tracked = this.marks.get(id) ?? [];
       // Unwrap marks the host detached before forgetting them: the turn may come back later,
       // and nothing would remove its marks then.
       unwrapAll(tracked.filter((mark) => !mark.isConnected));
       const existing = tracked.filter((mark) => mark.isConnected);
-      const existingText = existing.map((mark) => mark.textContent ?? '').join('');
-      if (existing.length > 0 && existingText === record.anchor.quote.exact) {
+      if (stillAnchored(existing, record, turn)) {
         this.marks.set(id, existing);
         setRecordState(existing, record);
         continue;
@@ -162,11 +236,7 @@ export class HighlightMarks {
       existing.reverse().forEach(unwrapMark);
 
       this.marks.delete(id);
-      const normalizedTurnId = resolveStoredHighlightTurnId(record.turnId);
-      if (!normalizedTurnId) continue;
-      const turn = turns.get(normalizedTurnId);
-      if (!turn) continue;
-      const range = resolveHighlightAnchorInRoots(turn.assistantRoots, record.anchor);
+      const range = resolveRecord(record, turn);
       if (!range) continue;
       const label = translateWith('highlightAriaLabel', 'Highlight: {text}', {
         text: record.anchor.quote.exact.slice(0, 120),

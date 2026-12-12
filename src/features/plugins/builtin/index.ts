@@ -29,7 +29,10 @@ import { GEMINI_EDIT_INPUT_WIDTH_MANIFEST } from './geminiEditInputWidthManifest
 import { GEMINI_EXPORT_MANIFEST } from './geminiExportManifest';
 import { GEMINI_FORK_MANIFEST } from './geminiForkManifest';
 import { GEMINI_GEMS_SIDEBAR_MANIFEST } from './geminiGemsSidebarManifest';
-import { GEMINI_HIGHLIGHT_MANIFEST } from './geminiHighlightManifest';
+import {
+  ENTERPRISE_HIGHLIGHT_MANIFEST,
+  GEMINI_HIGHLIGHT_MANIFEST,
+} from './geminiHighlightManifest';
 import {
   ENTERPRISE_INPUT_COLLAPSE_MANIFEST,
   GEMINI_INPUT_COLLAPSE_MANIFEST,
@@ -374,6 +377,7 @@ export const BUILTIN_PLUGINS: readonly PluginManifest[] = [
   GEMINI_USAGE_STATUS_MANIFEST,
   GEMINI_QUOTE_REPLY_MANIFEST,
   GEMINI_HIGHLIGHT_MANIFEST,
+  ENTERPRISE_HIGHLIGHT_MANIFEST,
   GEMINI_PREVENT_AUTO_SCROLL_MANIFEST,
   ...(supportsEnterprisePreventAutoScroll ? [ENTERPRISE_PREVENT_AUTO_SCROLL_MANIFEST] : []),
   GEMINI_RESPONSE_NOTIFICATION_MANIFEST,

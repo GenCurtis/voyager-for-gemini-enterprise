@@ -1,5 +1,8 @@
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { createHighlightSourceTextHash } from '@/core/services/highlightAnnotationData';
 import { HIGHLIGHT_LIMITS, type HighlightRecordV1 } from '@/core/types/highlight';
+
+import { ENTERPRISE_EXCLUDED_CONTENT } from './enterpriseDom';
 
 export const HIGHLIGHT_CONTEXT_CHARS = HIGHLIGHT_LIMITS.contextCharacters;
 export const HIGHLIGHT_EXACT_MAX_BYTES = HIGHLIGHT_LIMITS.exactBytes;
@@ -12,39 +15,38 @@ interface IndexedTextNode {
   end: number;
 }
 
-function hasVoyagerUiAncestor(node: Node, root: HTMLElement): boolean {
-  let element = node.parentElement;
-  while (element && element !== root) {
-    const voyagerClasses = Array.from(element.classList).filter((name) => name.startsWith('gv-'));
-    if (
-      voyagerClasses.length > 0 &&
-      !voyagerClasses.every((name) => name.startsWith('gv-highlight-mark'))
-    ) {
-      return true;
-    }
-    element = element.parentElement;
-  }
-  return false;
+function excludedFromIndex(element: Element, enterprise: boolean): boolean {
+  if (enterprise && element.matches(ENTERPRISE_EXCLUDED_CONTENT)) return true;
+  return Array.from(element.classList).some(
+    (name) =>
+      name.startsWith('gv-') &&
+      !name.startsWith('gv-highlight-mark') &&
+      name !== 'gv-highlight-active' &&
+      !(enterprise && name === 'gv-enterprise-markdown-fix'),
+  );
 }
 
 function indexTextNodes(root: HTMLElement): IndexedTextNode[] {
   const indexed: IndexedTextNode[] = [];
   let offset = 0;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+  const enterprise = isEnterpriseDocument(root.ownerDocument);
+  // Reject excluded subtrees once. Their labels must not become stored quote context.
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
-      if (!(node instanceof Text) || hasVoyagerUiAncestor(node, root)) {
-        return NodeFilter.FILTER_REJECT;
-      }
-      return NodeFilter.FILTER_ACCEPT;
+      if (node instanceof Text) return NodeFilter.FILTER_ACCEPT;
+      return node instanceof Element && excludedFromIndex(node, enterprise)
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_SKIP;
     },
   });
 
   let current = walker.nextNode();
   while (current) {
-    const node = current as Text;
-    const length = node.data.length;
-    indexed.push({ node, start: offset, end: offset + length });
-    offset += length;
+    if (current instanceof Text) {
+      const length = current.data.length;
+      indexed.push({ node: current, start: offset, end: offset + length });
+      offset += length;
+    }
     current = walker.nextNode();
   }
   return indexed;
@@ -92,8 +94,9 @@ function offsetsToRange(indexed: IndexedTextNode[], start: number, end: number):
   const totalLength = indexed.at(-1)?.end ?? 0;
   if (end > totalLength) return null;
 
-  const startEntry = indexed.find((entry) => start >= entry.start && start <= entry.end);
-  const endEntry = [...indexed].reverse().find((entry) => end >= entry.start && end <= entry.end);
+  // Both boundaries belong inside selected text. The neighbouring node may be a control.
+  const startEntry = indexed.find((entry) => start >= entry.start && start < entry.end);
+  const endEntry = indexed.find((entry) => end > entry.start && end <= entry.end);
   if (!startEntry || !endEntry) return null;
 
   try {
@@ -121,6 +124,7 @@ export function buildHighlightAnchor(root: HTMLElement, range: Range): Highlight
 
   const sourceText = indexed.map(({ node }) => node.data).join('');
   const exact = sourceText.slice(start, end);
+  if (isEnterpriseDocument(root.ownerDocument) && range.toString() !== exact) return null;
   if (!exact.trim() || new TextEncoder().encode(exact).byteLength > HIGHLIGHT_EXACT_MAX_BYTES) {
     return null;
   }
@@ -213,6 +217,7 @@ export function resolveHighlightAnchorInRoots(
   roots: readonly HTMLElement[],
   anchor: HighlightAnchor,
 ): Range | null {
+  if (roots.length === 1) return resolveHighlightAnchor(roots[0], anchor);
   const source = roots.find(
     (root) => createHighlightSourceTextHash(getHighlightableText(root)) === anchor.sourceTextHash,
   );

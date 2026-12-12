@@ -2,6 +2,8 @@ import {
   accountIsolationService,
   detectAccountContextFromDocument,
 } from '@/core/services/AccountIsolationService';
+import { enterpriseSession, isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { enterpriseHighlightScope } from '@/core/services/enterpriseHighlightScope';
 import {
   DEFAULT_HIGHLIGHT_COLOR_PALETTE,
   type HighlightAccountScope,
@@ -11,7 +13,6 @@ import {
   type HighlightUpdatePatch,
   normalizeHighlightColorPalette,
 } from '@/core/types/highlight';
-import { DARK_READER_SKIP_CLASS } from '@/core/ui/darkReader';
 import { buildConversationIdFromUrl } from '@/core/utils/conversationIdentity';
 
 import {
@@ -21,33 +22,40 @@ import {
   isDifferentAccount,
   routeKeyOf,
 } from '../selectionToolbar/pageIdentity';
+import { watchRouteChanges } from '../utils/routeWatcher';
 import { HighlightEditor } from './HighlightEditor';
 import { HighlightMarks } from './HighlightMarks';
 import { HighlightNavigation, type HighlightNavigationResult } from './HighlightNavigation';
+import { HighlightSurface } from './HighlightSurface';
 import { HIGHLIGHT_EXACT_MAX_BYTES, buildHighlightAnchor } from './anchor';
 import { HighlightClient, highlightClient } from './client';
 import { getHighlightSelectionContext } from './dom';
-import highlightStyles from './highlight.css?inline';
+import { EnterpriseHighlightDom } from './enterpriseDom';
 import { HighlightTimelineAnnotations } from './highlightTimelineAnnotations';
 import { getSaveFailureMessage, translate } from './messages';
 import { type MutationIdentity, isAccountSwitch, isSameMutationPage } from './mutationIdentity';
 import { followPageAccount, readPageAccountHints } from './pageAccount';
 
-const STYLE_ID = 'gv-highlight-style';
 const RENDER_DEBOUNCE_MS = 120;
 
-function injectStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.classList.add(DARK_READER_SKIP_CLASS);
-  style.textContent = highlightStyles;
-  document.head.appendChild(style);
+function currentConversationId(): string {
+  return isEnterpriseDocument(document)
+    ? (enterpriseSession(location.href)?.key ?? '')
+    : buildConversationIdFromUrl(location.href);
 }
 
 export class HighlightManager {
   private readonly records = new Map<string, HighlightRecordV1>();
-  private readonly marks = new HighlightMarks();
+  private readonly enterpriseDom = isEnterpriseDocument(document)
+    ? new EnterpriseHighlightDom()
+    : undefined;
+  private readonly marks = new HighlightMarks(this.enterpriseDom);
+  private readonly surface = new HighlightSurface(this.marks.elements, (id, mark) => {
+    this.checkRoute();
+    const record = this.records.get(id);
+    if (record && this.marks.owns(mark, record)) this.editor.open(record, mark, this.colorPalette);
+  });
+  private stopRoute?: () => void;
   private readonly navigation = new HighlightNavigation(
     this.marks.elements,
     this.records,
@@ -69,27 +77,6 @@ export class HighlightManager {
   private liveRegion: HTMLElement | null = null;
   private announceTimer: number | null = null;
   private colorPalette = [...DEFAULT_HIGHLIGHT_COLOR_PALETTE];
-  private readonly onDocumentClick = (event: MouseEvent): void => {
-    const target = event.target instanceof Element ? event.target : null;
-    const mark = target?.closest<HTMLElement>('.gv-highlight-mark[data-gv-highlight-id]');
-    if (mark) {
-      event.preventDefault();
-      event.stopPropagation();
-      const id = mark.dataset.gvHighlightId;
-      const record = id ? this.records.get(id) : undefined;
-      if (record) this.editor.open(record, mark, this.colorPalette);
-    }
-  };
-  private readonly onDocumentKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    const target = event.target instanceof Element ? event.target : null;
-    const mark = target?.closest<HTMLElement>('.gv-highlight-mark[data-gv-highlight-id]');
-    if (!mark) return;
-    event.preventDefault();
-    const id = mark.dataset.gvHighlightId;
-    const record = id ? this.records.get(id) : undefined;
-    if (record) this.editor.open(record, mark, this.colorPalette);
-  };
   private readonly onHashChange = (): void => {
     this.navigation.handleHash();
   };
@@ -133,31 +120,33 @@ export class HighlightManager {
 
   async init(): Promise<void> {
     if (this.destroyed) return;
-    injectStyles();
+    this.surface.mount();
     this.ensureLiveRegion();
     // Without a scope yet, still watch the page: an account named later loads its records.
     await this.refreshScopeForCurrentRoute();
     if (this.destroyed) return;
 
-    document.addEventListener('click', this.onDocumentClick, true);
-    document.addEventListener('keydown', this.onDocumentKeydown, true);
+    if (this.enterpriseDom) this.stopRoute = watchRouteChanges(this.onRouteEvent);
     window.addEventListener('hashchange', this.onHashChange);
     window.addEventListener('popstate', this.onRouteEvent);
     chrome.runtime.onMessage.addListener(this.onRuntimeMessage);
 
-    this.observer = new MutationObserver(() => this.scheduleRender());
+    this.observer = new MutationObserver((records) => {
+      this.enterpriseDom?.recordInsertions(records);
+      this.scheduleRender();
+    });
     this.observeDocument();
     await this.reload();
   }
 
   canCreateFromRange(range: Range): boolean {
-    const context = getHighlightSelectionContext(range);
+    const context = getHighlightSelectionContext(range, this.enterpriseDom);
     return Boolean(context && !range.collapsed && range.toString().trim());
   }
 
   async createFromRange(range: Range, color: HighlightColor = 'yellow'): Promise<boolean> {
     if (this.destroyed) return false;
-    const context = getHighlightSelectionContext(range);
+    const context = getHighlightSelectionContext(range, this.enterpriseDom);
     if (!context) return false;
     const anchor = buildHighlightAnchor(context.assistantRoot, range);
     if (!anchor) {
@@ -172,7 +161,8 @@ export class HighlightManager {
     const input: HighlightCreateInput = {
       conversationId: context.conversationId,
       conversationUrl: context.conversationUrl,
-      conversationTitle: context.conversationTitle,
+      conversationTitle:
+        this.enterpriseDom?.titleFor(context.conversationId) ?? context.conversationTitle,
       turnId: context.turnId,
       role: 'assistant',
       anchor,
@@ -182,7 +172,11 @@ export class HighlightManager {
     const identity = this.captureMutation();
     try {
       const selectedUrl = new URL(context.conversationUrl);
-      if (routeKeyOf(selectedUrl.pathname, selectedUrl.search) !== identity.page.routeKey) {
+      if (
+        this.enterpriseDom
+          ? context.conversationId !== currentConversationId()
+          : routeKeyOf(selectedUrl.pathname, selectedUrl.search) !== identity.page.routeKey
+      ) {
         throw new Error('The conversation changed before the highlight could be saved');
       }
       const scope = await this.resolveMutationScope(identity);
@@ -251,7 +245,7 @@ export class HighlightManager {
 
   /** Forget everything shown for the previous chat or account and load the current one. */
   private leavePage(): void {
-    this.currentConversationId = buildConversationIdFromUrl(location.href);
+    this.currentConversationId = currentConversationId();
     this.accountScope = null;
     this.accountHints = null;
     this.editor.close();
@@ -274,6 +268,7 @@ export class HighlightManager {
 
   private async resolveAccountScope(page?: PageIdentity): Promise<HighlightAccountScope | null> {
     try {
+      if (this.enterpriseDom) return enterpriseHighlightScope(page?.href ?? location.href);
       const hints = page ?? detectAccountContextFromDocument(location.href, document);
       const resolved = await accountIsolationService.resolveAccountScope({
         pageUrl: page?.href ?? location.href,
@@ -307,7 +302,7 @@ export class HighlightManager {
         continue;
       }
       this.enterRoute(route);
-      this.currentConversationId = buildConversationIdFromUrl(location.href);
+      this.currentConversationId = currentConversationId();
       this.accountScope = scope;
       this.accountHints = hints;
       return scope !== null;
@@ -406,6 +401,9 @@ export class HighlightManager {
       childList: true,
       subtree: true,
       characterData: needCharacterData,
+      ...(this.enterpriseDom
+        ? { attributeFilter: ['data-turn-id', 'hidden', 'aria-hidden', 'inert'] }
+        : {}),
     });
   }
 
@@ -421,6 +419,7 @@ export class HighlightManager {
     this.observer?.disconnect();
     try {
       this.marks.render(this.records);
+      this.surface.sync();
       this.timelineAnnotations.render();
       this.navigation.retryPending();
     } finally {
@@ -432,6 +431,7 @@ export class HighlightManager {
     this.observer?.disconnect();
     try {
       this.marks.clear();
+      this.surface.sync();
       this.timelineAnnotations.clear();
     } finally {
       this.observeDocument();
@@ -462,6 +462,7 @@ export class HighlightManager {
     if (!this.isCurrentMutation(identity)) return;
     this.records.delete(record.id);
     this.marks.remove(record.id);
+    this.surface.sync();
     this.timelineAnnotations.render();
   }
 
@@ -496,8 +497,7 @@ export class HighlightManager {
     this.observer?.disconnect();
     this.observer = null;
     this.timelineAnnotations.destroy();
-    document.removeEventListener('click', this.onDocumentClick, true);
-    document.removeEventListener('keydown', this.onDocumentKeydown, true);
+    this.stopRoute?.();
     window.removeEventListener('hashchange', this.onHashChange);
     window.removeEventListener('popstate', this.onRouteEvent);
     if (this.renderTimer !== null) window.clearTimeout(this.renderTimer);
@@ -508,7 +508,7 @@ export class HighlightManager {
     this.clearRenderedMarks();
     this.liveRegion?.remove();
     this.liveRegion = null;
-    document.getElementById(STYLE_ID)?.remove();
+    this.surface.destroy();
     // Last: after an extension update this context is invalidated and the call can throw, which
     // must not leave the old marks, editor and listeners on the page.
     try {

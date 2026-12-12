@@ -8,6 +8,7 @@
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import type { PluginSettings } from '@/features/plugins/types';
 
+import { startSelectionToolbarHost } from '../selectionToolbar/host';
 import { setHighlightTimelineMarkersEnabled, startHighlightAction } from './highlightAction';
 
 /** On unless the setting is off, as the stored key has always read. */
@@ -15,21 +16,42 @@ const timelineMarkersOf = (settings: PluginSettings): boolean => settings.timeli
 
 /** Own Highlight's action and annotation UI; storage and the shared toolbar stay in core. */
 export function activateGeminiHighlight(scope: PluginScope, settings: PluginSettings): void {
-  scope.effect(() => {
-    const stop = startHighlightAction();
-    setHighlightTimelineMarkersEnabled(timelineMarkersOf(settings));
-    let stopped = false;
-    const stopOnce = () => {
-      if (stopped) return;
-      stopped = true;
-      scope.signal.removeEventListener('abort', stopOnce);
-      stop();
-    };
-    // Abort must destroy a manager still initializing before async ledger disposal can wait.
-    scope.signal.addEventListener('abort', stopOnce, { once: true });
-    if (scope.signal.aborted) stopOnce();
-    return stopOnce;
-  }, 'gemini-highlight');
+  activateHighlight(scope, timelineMarkersOf(settings), false);
+}
+
+export function activateEnterpriseHighlight(scope: PluginScope): void {
+  activateHighlight(scope, false, true);
+}
+
+function activateHighlight(
+  scope: PluginScope,
+  timelineMarkers: boolean,
+  ownToolbar: boolean,
+): void {
+  scope.effect(
+    () => {
+      // Gemini starts this service at page startup. Enterprise only needs it for this opt-in.
+      const stopHost = ownToolbar ? startSelectionToolbarHost() : undefined;
+      const stop = startHighlightAction();
+      setHighlightTimelineMarkersEnabled(timelineMarkers);
+      let stopped = false;
+      const stopOnce = () => {
+        if (stopped) return;
+        stopped = true;
+        scope.signal.removeEventListener('abort', stopOnce);
+        try {
+          stop();
+        } finally {
+          stopHost?.();
+        }
+      };
+      // Abort must destroy a manager still initializing before async ledger disposal can wait.
+      scope.signal.addEventListener('abort', stopOnce, { once: true });
+      if (scope.signal.aborted) stopOnce();
+      return stopOnce;
+    },
+    ownToolbar ? 'enterprise-highlight' : 'gemini-highlight',
+  );
 }
 
 export function updateGeminiHighlightSettings(settings: PluginSettings): void {

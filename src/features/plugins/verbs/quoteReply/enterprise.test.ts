@@ -138,6 +138,17 @@ it('quotes a composed selection into the end of a shadow draft without submittin
   expect(button()).toBeNull();
 });
 
+it('quotes an existing Voyager highlight without making native controls quotable', () => {
+  answer.innerHTML =
+    '<mark class="gv-highlight-mark" role="button">A passage</mark><span role="button">More</span>';
+  select(answer.querySelector('span')!);
+  expect(button()).toBeNull();
+  select(answer.querySelector('mark')!);
+  expect(button()).not.toBeNull();
+  button()!.click();
+  expect(readComposer(field)).toBe('Draft\n\n> A passage\n');
+});
+
 it('preserves the Enterprise TeX source in an initially empty ProseMirror paragraph', () => {
   field.innerHTML = '<p><br class="ProseMirror-trailingBreak"></p>';
   answer.innerHTML =

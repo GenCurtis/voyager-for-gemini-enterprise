@@ -6,6 +6,7 @@ import {
   areHighlightColorsEqual,
   getHighlightColorHex,
 } from '@/core/types/highlight';
+import { composedEventTarget, watchShadowScroll } from '@/core/utils/composedTarget';
 
 import { guardDeleteButton } from './deleteGuard';
 import { getSaveFailureMessage, translate } from './messages';
@@ -34,9 +35,14 @@ export class HighlightEditor {
   private popoverReturnFocus: HTMLElement | null = null;
   private popoverFocusTimer: number | null = null;
   private releaseDeleteGuard: (() => void) | null = null;
+  private stopShadowScroll?: () => void;
   private readonly onOutsideClick = (event: MouseEvent): void => {
-    const target = event.target instanceof Node ? event.target : null;
-    if (target && !this.popover?.contains(target) && !this.popoverReturnFocus?.contains(target)) {
+    const target = composedEventTarget(event);
+    if (
+      target instanceof Node &&
+      !this.popover?.contains(target) &&
+      !this.popoverReturnFocus?.contains(target)
+    ) {
       this.close();
     }
   };
@@ -153,6 +159,8 @@ export class HighlightEditor {
     document.body.appendChild(popover);
     this.popover = popover;
     this.popoverReturnFocus = anchorElement;
+    if (anchorElement.getRootNode() instanceof ShadowRoot)
+      this.stopShadowScroll = watchShadowScroll(anchorElement, () => this.close());
     document.addEventListener('click', this.onOutsideClick, true);
     document.addEventListener('keydown', this.onKeydown, true);
     window.addEventListener('resize', this.onViewportChange, { passive: true });
@@ -280,6 +288,8 @@ export class HighlightEditor {
   }
 
   close(restoreFocus = false): void {
+    this.stopShadowScroll?.();
+    this.stopShadowScroll = undefined;
     const returnFocus = this.popoverReturnFocus;
     document.removeEventListener('click', this.onOutsideClick, true);
     document.removeEventListener('keydown', this.onKeydown, true);

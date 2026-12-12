@@ -12,6 +12,21 @@ export function composedEventTarget(event: Event): EventTarget | null {
   return origin ?? event.target;
 }
 
+/** Scroll events do not cross shadow boundaries. Only watch the roots of a visible control. */
+export function watchShadowScroll(node: Node, dismiss: () => void): () => void {
+  const listeners = new AbortController();
+  let root = node.getRootNode();
+  while (root instanceof ShadowRoot) {
+    root.addEventListener('scroll', dismiss, {
+      capture: true,
+      passive: true,
+      signal: listeners.signal,
+    });
+    root = root.host.getRootNode();
+  }
+  return () => listeners.abort();
+}
+
 /** The focused element, descending through open shadow roots. */
 export function deepActiveElement(root: Document | ShadowRoot = document): Element | null {
   let active = root.activeElement;

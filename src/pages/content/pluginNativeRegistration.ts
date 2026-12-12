@@ -267,6 +267,9 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
   'voyager.gemini-quote-reply': lazyNativeHandler(() =>
     import('./quoteReply/pluginHandler').then((m) => ({ activate: m.activateGeminiQuoteReply })),
   ),
+  'voyager.gemini-enterprise-highlight': lazyNativeHandler(() =>
+    import('./highlight/pluginHandler').then((m) => ({ activate: m.activateEnterpriseHighlight })),
+  ),
   'voyager.gemini-highlight': lazyNativeHandler(
     () =>
       import('./highlight/pluginHandler').then((m) => ({

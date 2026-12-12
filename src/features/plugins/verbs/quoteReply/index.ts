@@ -4,7 +4,11 @@ import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { DARK_READER_SKIP_CLASS } from '@/core/ui/darkReader';
 import { LAYER_ATTR, isVoyagerLayerEvent } from '@/core/ui/layer';
 import { createToaster } from '@/core/ui/toast/toaster';
-import { composedSelectionRange, editorSelection } from '@/core/utils/composedTarget';
+import {
+  composedSelectionRange,
+  editorSelection,
+  watchShadowScroll,
+} from '@/core/utils/composedTarget';
 import { formatQuotedText } from '@/core/utils/quotedText';
 import { extractQuoteText } from '@/features/formulaCopy/extractQuoteText';
 import { extractFormulaSelectionText } from '@/features/formulaCopy/selectionCopy';
@@ -12,7 +16,6 @@ import { getTranslationSync, onCachedLanguageChange } from '@/utils/i18n';
 
 import { getPrimitiveContract } from '../contracts';
 import type { Primitive } from '../types';
-import { watchSelectionScroll } from './enterprise';
 import './messages';
 
 export type QuoteReplyParams = Readonly<Record<string, never>>;
@@ -126,7 +129,9 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
         for (const excluded of [
           adapter.selectors.userTurn,
           adapter.selectors.thinkingBlock,
-          enterprise ? 'button, [role="button"], [hidden], [inert]' : undefined,
+          enterprise
+            ? 'button, [role="button"]:not(mark.gv-highlight-mark), [hidden], [inert]'
+            : undefined,
         ]) {
           if (!excluded) continue;
           // Range.intersectsNode cannot see excluded ancestors across a shadow boundary.
@@ -167,7 +172,7 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
         saved = { range: range.cloneRange(), ...turn, text, path: doc.location.pathname };
         if (enterprise) {
           stopScroll?.();
-          stopScroll = watchSelectionScroll(range, hide);
+          stopScroll = watchShadowScroll(range.startContainer, hide);
         }
         if (!button.isConnected) doc.body.append(button);
         const size = button.getBoundingClientRect();

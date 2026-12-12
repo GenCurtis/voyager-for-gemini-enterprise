@@ -5,7 +5,10 @@ import {
   type GeminiTurnView,
 } from '@/core/gemini/selectors';
 import { isOriginalGeminiTranscriptElement } from '@/core/gemini/turnOwnership';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { composedSelectionRange, watchShadowScroll } from '@/core/utils/composedTarget';
 import { getAssistantTurnSelectors, getUserTurnSelectors } from '@/core/utils/selectors';
+import { isUserEvent } from '@/core/utils/userEvent';
 import { onCachedLanguageChange } from '@/utils/i18n';
 
 import type { StopNativeFeature } from '../featureLifecycle';
@@ -82,7 +85,28 @@ function sortedRegistrations(): Registration[] {
   );
 }
 
+/** A live Range follows DOM edits, including a row reused for another answer. */
+function guardEnterpriseSelection(range: Range) {
+  const element =
+    range.startContainer instanceof Element
+      ? range.startContainer
+      : range.startContainer.parentElement;
+  const row = element?.closest<HTMLElement>('[data-turn-id]');
+  const turnId = row?.dataset.turnId;
+  const path = location.pathname;
+  const text = range.toString();
+  return () =>
+    path === location.pathname &&
+    row?.isConnected &&
+    row.dataset.turnId === turnId &&
+    row.contains(range.startContainer) &&
+    range.toString() === text;
+}
+
 function createHost(): SelectionToolbarHost {
+  const enterprise = isEnterpriseDocument(document);
+  let guard: ReturnType<typeof guardEnterpriseSelection> | undefined;
+  let stopScroll: (() => void) | undefined;
   const style = createSelectionToolbarStyle();
   document.head.appendChild(style);
   const mounted = new Map<Registration, MountedAction>();
@@ -113,8 +137,15 @@ function createHost(): SelectionToolbarHost {
         ? range.getClientRects()[0] || rangeRect
         : rangeRect;
     let top = firstLineRect.top - toolbarRect.height - BUTTON_SELECTION_GAP_PX;
+    const quote = enterprise
+      ? document.querySelector('.gv-quote-reply-button')?.getBoundingClientRect()
+      : null;
+    // Quote flips above the last line near the bottom of the viewport.
+    if (quote && top < quote.bottom && top + toolbarRect.height > quote.top) {
+      top = quote.top - toolbarRect.height - BELOW_SELECTION_GAP_PX;
+    }
     if (top < MIN_EDGE_OFFSET_PX) {
-      const belowTop = rangeRect.bottom + BELOW_SELECTION_GAP_PX;
+      const belowTop = Math.max(rangeRect.bottom, quote?.bottom ?? 0) + BELOW_SELECTION_GAP_PX;
       if (belowTop + toolbarRect.height <= window.innerHeight - MIN_EDGE_OFFSET_PX) {
         top = belowTop;
       }
@@ -149,6 +180,7 @@ function createHost(): SelectionToolbarHost {
       isInternalClick = true;
     });
     button.addEventListener('click', (event) => {
+      if (enterprise && !isUserEvent(event)) return;
       event.preventDefault();
       event.stopPropagation();
       runAction(registration);
@@ -217,12 +249,18 @@ function createHost(): SelectionToolbarHost {
 
   function showToolbar(): void {
     ensureToolbar();
+    if (enterprise && range) {
+      stopScroll?.();
+      stopScroll = watchShadowScroll(range.startContainer, dropSelection);
+    }
     updatePosition();
     window.addEventListener('scroll', onScrollOrResize, { capture: true, passive: true });
     window.addEventListener('resize', onScrollOrResize, { passive: true });
   }
 
   function hideToolbar(): void {
+    stopScroll?.();
+    stopScroll = undefined;
     controls().forEach((control) => control.hide());
     toolbar?.classList.add(CSS_CLASSES.HIDDEN);
     window.removeEventListener('scroll', onScrollOrResize, { capture: true });
@@ -235,6 +273,7 @@ function createHost(): SelectionToolbarHost {
 
   function dropSelection(): void {
     hideToolbar();
+    guard = undefined;
     range = null;
     token = null;
   }
@@ -243,9 +282,11 @@ function createHost(): SelectionToolbarHost {
   function hasOtherSelection(accepted: Range): boolean {
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0) return false;
-    const current = selection.getRangeAt(0);
+    const current = enterprise ? composedSelectionRange(document) : selection.getRangeAt(0);
     // Picking a color can collapse the selection to a caret; that is not a new selection.
+    if (!current) return !selection.isCollapsed;
     if (current.collapsed) return false;
+    if (current.startContainer.getRootNode() !== accepted.startContainer.getRootNode()) return true;
     return (
       current.compareBoundaryPoints(Range.START_TO_START, accepted) !== 0 ||
       current.compareBoundaryPoints(Range.END_TO_END, accepted) !== 0
@@ -274,6 +315,10 @@ function createHost(): SelectionToolbarHost {
       evaluateSelection();
     }
     if (!range || token === null) return;
+    if (guard && !guard()) {
+      dropSelection();
+      return;
+    }
     if (mounted.get(registration)?.button.classList.contains(CSS_CLASSES.HIDDEN)) return;
     const accepted = token;
     const acceptedRange = range;
@@ -334,21 +379,21 @@ function createHost(): SelectionToolbarHost {
 
   function evaluateSelection(): void {
     const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
-      dropSelection();
-      return;
-    }
-    if (!selection.toString().trim()) {
-      dropSelection();
-      return;
-    }
-    if (!selection.anchorNode) return;
-    const candidate = readConversationRange(selection);
+    const candidate = enterprise
+      ? composedSelectionRange(document)
+      : selection &&
+          selection.rangeCount &&
+          !selection.isCollapsed &&
+          selection.toString().trim() &&
+          selection.anchorNode
+        ? readConversationRange(selection)
+        : null;
     if (!candidate || !sortedRegistrations().some(({ action }) => action.isAvailable(candidate))) {
       dropSelection();
       return;
     }
     range = candidate.cloneRange();
+    if (enterprise) guard = guardEnterpriseSelection(range);
     token = ++nextToken;
     ensureToolbar();
     if (!applyAvailability(range)) {
