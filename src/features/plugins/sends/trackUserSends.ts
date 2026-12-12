@@ -14,14 +14,21 @@
  */
 import { getPageSelectorSiteId, getSiteSelectorView } from '@/core/selectors';
 import { hasComposerAttachments, readComposerText } from '@/core/services/composer/draft';
+import { isImeKeyEvent } from '@/core/services/composer/sendKeys/sendKeyIntent';
+import { composedEventTarget } from '@/core/utils/composedTarget';
 import { textWithLatexSource } from '@/core/utils/userLatexSource';
 import { isTemporaryChat } from '@/features/plugins/builtin/chatgptTemporaryHandoff/handoff';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { matchesAnyPattern } from '@/features/plugins/sites/matchPattern';
 import { parseSiteConversation } from '@/features/plugins/sites/siteConversation';
 import type { SiteAdapter } from '@/features/plugins/types';
-import { isSendActionButton } from '@/pages/content/sendBehavior/sendButton';
+import { enterprisePromptBody } from '@/features/timeline/enterprisePromptBody';
+import {
+  isSendActionButton,
+  isUnavailableSendControl,
+} from '@/pages/content/sendBehavior/sendButton';
 
+import { composerEnterIsOwned } from '../verbs/composerEnterOwner';
 import { startPendingSend } from './pendingSend';
 import { sendInputsOf } from './sendInputs';
 import { prepareSendTargets, type TrackingTargets, type SendTargetSource } from './sendTargets';
@@ -94,6 +101,7 @@ export function trackUserSends(
   doc: Document = document,
 ): void {
   const targetsFor = prepareSendTargets(site, doc);
+  const enterprise = site.siteId === 'gemini-enterprise';
   let stopPending: (() => void) | null = null;
   scope.effect(() => () => {
     stopPending?.();
@@ -148,13 +156,62 @@ export function trackUserSends(
           const newest = keyedTurns(targetsFor.readUserTurn?.() ?? targetsFor.bundled.userTurn).at(
             -1,
           );
-          return newest
-            ? { key: newest.key, readPrompt: () => compact(textWithLatexSource(newest.turn)) }
-            : null;
+          if (!newest) return null;
+          const { key, turn } = newest;
+          return {
+            key,
+            readPrompt: () => {
+              // Enterprise renders the prompt inside a shadow root beside its navigation icons.
+              const body =
+                enterprise && turn instanceof HTMLElement ? enterprisePromptBody(turn) : null;
+              return compact(textWithLatexSource(body ?? turn));
+            },
+          };
         },
       },
     );
   };
+
+  if (enterprise) {
+    // The editor and Material submit control live under separate shadow hosts in one search bar.
+    const capture = (event: Event) => {
+      const target = composedEventTarget(event);
+      if (!(target instanceof Element) || event.defaultPrevented) return;
+      const targets = targetsFor.read?.() ?? targetsFor.bundled;
+      if (!targets.composerRoot || !targets.sendButton) return;
+      const root = target.closest(targets.composerRoot);
+      if (!root) return;
+      const surface = root.shadowRoot ?? root;
+      const control =
+        event.type === 'click'
+          ? target.closest(targets.sendButton)
+          : surface.querySelector(targets.sendButton);
+      if (
+        !(control instanceof HTMLElement) ||
+        !root.contains(control) ||
+        control.hasAttribute('disabled') ||
+        isUnavailableSendControl(control.shadowRoot?.querySelector('button') ?? control)
+      )
+        return;
+      const field = surface.querySelector(targets.composer);
+      if (!field || (event.type === 'keydown' && !field.contains(target))) return;
+      if (event.type === 'submit' && !target.contains(field)) return;
+      onSend([field], root, targets);
+    };
+    scope.on(
+      doc,
+      'keydown',
+      (event) => {
+        if (event.key !== 'Enter' || event.shiftKey || event.altKey || isImeKeyEvent(event)) return;
+        // When the shortcut owns Enter, only its resulting click confirms send intent.
+        if (!composerEnterIsOwned(doc)) capture(event);
+      },
+      { capture: true },
+    );
+    scope.on(doc, 'click', capture, { capture: true });
+    scope.on(doc, 'submit', capture, { capture: true });
+    return;
+  }
 
   const composerForm = (target: Element, selectors: TrackingTargets): Element | null => {
     // A repaired editor may no longer match the bundled root selector; keep its proved owner.
