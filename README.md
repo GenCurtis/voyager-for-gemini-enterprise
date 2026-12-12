@@ -21,6 +21,12 @@ The composer also supports saved-prompt completion, send shortcuts, local drafts
 
 If the prompt panel is missing, check that `vertexaisearch.cloud.google.com` is included in Prompt Manager’s website coverage. See the [feature matrix](.github/docs/enterprise/FEATURE_PARITY.md) for browser evidence and the differences from upstream Voyager.
 
+### Chromium development build (2.4.1.0, unreleased)
+
+- Turn on Prompt Manager for the Enterprise site to fold a matching sent prompt into a label. Click it to see the template and filled values. Rich text stays visible, and exports keep the original message.
+- Enable message timestamps to record new sends from the Enterprise editor. Stars and send times are scoped by account route, region, organization and conversation. Exports keep consecutive questions and named attachments, and flag incomplete captures.
+- Enable **Site check** in the popup to diagnose missing controls. Preview the report before sharing it in a [bug report](https://github.com/GenCurtis/voyager-for-gemini-enterprise/issues/new?template=bug_report.yml). Nothing is submitted automatically.
+
 ## Compatibility
 
 The verified deployment uses `vertexaisearch.cloud.google.com` and organization routes shaped like `/u/<account>/<region>/home/cid/<organization>`. Browser verification covers Brave and one Enterprise deployment. Other browsers and Enterprise deployments have their own verification status in the [feature matrix](.github/docs/enterprise/FEATURE_PARITY.md).
@@ -31,7 +37,7 @@ Folders, bulk deletion, Gems, Deep Research export, and Google Drive sync are ou
 
 ## Feature settings and privacy
 
-Enterprise enables its timeline, reading width and export controls by default. Turn on the draft counter in the popup if you want a live count as you type. For other sites, the [upstream availability table](https://github.com/voyager-crew/voyager/blob/de09596e81d4d48ecb61930eb5d78bb337213ffb/README.md#what-you-get) marks supported features with a check. Check the popup for enabled features and site access on your installation.
+Enterprise enables its timeline, reading width and export controls by default. Turn on the draft counter in the popup if you want a live count as you type. For other sites, the [upstream availability table](https://github.com/voyager-crew/voyager/blob/fa562c70474465a19a662daa382a38ecb2b9528c/README.md#what-you-get) marks supported features with a check. Check the popup for enabled features and site access on your installation.
 
 When online plugin updates are enabled, Voyager requests the current site's catalog from `voyager.nagi.fun` without cookies or conversation content. Remote announcements use a separately configurable public feed from upstream Voyager on GitHub. The optional CLI bridge connects to the local computer at `127.0.0.1`. See the [upstream privacy policy](https://voyager.nagi.fun/en/privacy) for the shared extension's network behavior.
 

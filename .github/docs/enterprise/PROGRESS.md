@@ -1,5 +1,13 @@
 # Enterprise 治理进度
 
+## 2026-12-11 · Chromium 2.4.1.0 本地验证
+
+`sync/enterprise-2.4.1` 从 fork 的 `71891a155` 合入上游 `fa562c704`，保留 63 个提交的祖先关系。已处理 Windows 钩子、目录契约、站点权限与阅读宽度。未发布。
+
+九项探针从六项失败到全部通过。隔离 Brave 在同一测试页记录四次发送，已发布版显示两次，新版四次。真实页面只读确认编辑器及索引文本结构。单段模板明暗主题、模板删除、站点检查缺失与恢复均由隔离标准包验证。全量测试 19,937 项通过，1 项跳过。实页结构补测 27 项通过。见[对照](FEATURE_PARITY.md)和[决策](DECISIONS.md)。
+
+## 历史分支说明
+
 隔离分支 `architecture/enterprise-governance` 位于 `.worktrees/enterprise-governance`。保持原工作区 `main`、索引与 57 个已有移植文件。原版对照 `78422b583`，原样移植快照 `00dc77b96`。[架构地图](ARCHITECTURE.md) · [对照](FEATURE_PARITY.md) · [任务池](BACKLOG.md)
 
 ## 2026-11-27 · 基线和工具

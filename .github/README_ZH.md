@@ -19,6 +19,12 @@
 
 正式包默认在 Enterprise 加载主内容脚本，开发包也会在标准 Gemini 和 AI Studio 加载。两个包均将 ChatGPT 访问设为可选权限。已支持的站点共享编辑器改进，Gemini 和 ChatGPT 的 Markdown 导出会显示本项目的页脚以及本地 UTC 偏移。
 
+### Chromium 开发版 2.4.1.0（尚未发布）
+
+- 在 Enterprise 网站开启提示词库后，匹配已保存模板的单段纯文本会折叠为标签，点击可查看原文和填入的值。富文本保持原样，导出仍用原文。
+- 开启消息时间戳后，插件会记录新发送消息的时间。星标和发送时间按账号路径、区域、组织和对话区分。导出会保留连续提问和附件名，遇到内容不全会标明。
+- 在弹窗开启**站点检查**，可定位缺失的网页控件。预览脱敏报告后可自行选择要提交到[本项目问题表单](https://github.com/GenCurtis/voyager-for-gemini-enterprise/issues/new?template=bug_report.yml)的内容。插件不会自动提交。
+
 ## 安装与开发
 
 已发布的扩展包及对应安装说明会出现在 [GitHub Releases](https://github.com/GenCurtis/voyager-for-gemini-enterprise/releases)。也可按[源码安装步骤](../README.md#install)在 Chrome 或 Brave 加载。开发命令、分支和验证要求见[贡献指南](CONTRIBUTING.md#贡献指南)。

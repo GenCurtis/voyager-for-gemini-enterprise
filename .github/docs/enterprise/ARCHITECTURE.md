@@ -51,6 +51,13 @@ flowchart TD
 | 会话观察器                     | `public/enterprise-session-bridge.js` 与隔离世界的 `enterpriseSessionReader.ts`                                                    | 被动观察宿主响应。跨世界读校验请求路径和会话身份，切换账号或会话后的异步结果失效。      |
 | 时间线星标、文件夹、草稿与历史 | 各域自己的 data stores，账号隔离由服务和站点契约共同维护                                                                           | 任何读写调整逐条核对旧键、备份/还原、Drive 合并、账号切换和重挂载行为。                 |
 
+### Chromium 2.4.1.0 的所有权补充
+
+- `enterpriseChatRoute.ts` 解析组织和会话路径。站点会话、时间线、星标及发送时间共享同一会话键。账号位次是 URL 的一部分，不能充当跨设备的用户身份。
+- `trackUserSends.ts` 识别原始发送控件。提示词识别与时间线文字共用 `enterprisePromptBody.ts`。模板匹配在 `promptTextMatch.ts`，标签挂载及清理归 `SentPromptChips.ts`。网站覆盖列表决定是否开启。
+- `enterpriseSessionReader.ts` 判定捕获完整度并保留提问及附件名。`catalogReader.ts` 传递部分导出状态，继续使用现有选择、格式转换及文件输出。
+- 站点清单启用共享 `siteCheck`。诊断报告在本地生成，问题表单地址从 `package.json` 的仓库字段派生。
+
 ## 静态依赖基线
 
 TypeScript AST 基线解析了 `src/` 中 1,907 个生产 TS/TSX 模块、5,947 条静态值导入和重导出边、2,051 条显式类型边。最新一次扫描得到 1,912 个生产模块、5,966 条静态值边、2,062 条显式类型边，静态运行时循环为 0。本工作树的 `output/import-edges.json` 保存了逐文件依赖。扫描排除了测试、类型声明、资源和 Vite glob 展开，动态边只计可解析的字面量导入。
