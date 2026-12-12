@@ -71,6 +71,8 @@ flowchart TD
 
 ### 2.4.1.0 追加模块
 
+`core/services/enterpriseHighlightScope.ts` 定义会话和工作区，`pages/background/enterpriseHighlightMessages.ts` 核验发送页。`pages/content/highlight/enterpriseDom.ts` 判定可标注的回答，`HighlightSurface.ts` 随标记管理样式和编辑入口。收藏列表由 `prompt/savedLibraryData.ts` 读取对应范围。
+
 | 入口（相对 `src/`）                                        | 职责与状态                                                                                       |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `features/folder/sites/enterpriseFolders.ts`               | 由当前路由构造本地存储键、链接身份和文件交换范围。现有文件夹 UI 消费该范围，不持有另一份数据。   |
