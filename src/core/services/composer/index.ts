@@ -1,3 +1,5 @@
+import { deepActiveElement, editorSelection } from '@/core/utils/composedTarget';
+
 import { isEditable, isTextField } from './find';
 import { insertLexicalText, isLexicalComposer } from './lexical';
 import { insertQuillText, replaceQuillText } from './quill';
@@ -90,6 +92,61 @@ function insertTextField(
   setTextFieldValue(field, next, start + text.length);
 }
 
+export function isShadowProseMirror(field: HTMLElement): boolean {
+  return (
+    field.getRootNode() instanceof ShadowRoot &&
+    !isTextField(field) &&
+    field.classList.contains('ProseMirror')
+  );
+}
+
+/** End inside the final ProseMirror paragraph, before the layout-only trailing break. */
+function composerRange(field: HTMLElement, replace: boolean, shadow: boolean): Range {
+  const range = field.ownerDocument.createRange();
+  range.selectNodeContents(field);
+  const first = field.firstChild;
+  const last = field.lastChild;
+  if (shadow && last instanceof HTMLParagraphElement) {
+    // Chromium normalizes a selection around paragraphs to their text endpoints.
+    // Request those exact endpoints so the post-focus check still rejects a stale caret.
+    if (replace && first instanceof HTMLParagraphElement) {
+      range.setStart(first.firstChild instanceof Text ? first.firstChild : first, 0);
+    }
+    const tail = last.lastChild;
+    if (tail instanceof Text) range.setEnd(tail, tail.length);
+    else if (tail instanceof Element && tail.matches('br.ProseMirror-trailingBreak'))
+      range.setEndBefore(tail);
+    else range.setEnd(last, last.childNodes.length);
+  }
+  if (!replace) range.collapse(false);
+  return range;
+}
+
+/** The outer document can report the host instead of the actual ProseMirror caret. */
+function setEditorSelection(
+  field: HTMLElement,
+  selection: Selection,
+  range: Range,
+  verify: boolean,
+): boolean {
+  const { startContainer, startOffset, endContainer, endOffset } = range;
+  field.focus();
+  if (verify && (!field.isConnected || deepActiveElement(field.ownerDocument) !== field))
+    return false;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  if (!verify) return true;
+  if (selection.rangeCount !== 1) return false;
+  const actual = selection.getRangeAt(0);
+  return (
+    field.contains(actual.commonAncestorContainer) &&
+    actual.startContainer === startContainer &&
+    actual.startOffset === startOffset &&
+    actual.endContainer === endContainer &&
+    actual.endOffset === endOffset
+  );
+}
+
 /** Returns true when the host editor took the edit itself and renders it later (Lexical). */
 function insertContentEditable(
   field: HTMLElement,
@@ -97,24 +154,33 @@ function insertContentEditable(
   mode: ComposerInsertMode,
 ): boolean {
   const doc = field.ownerDocument;
-  const selection = doc.getSelection();
+  const shadow = isShadowProseMirror(field);
+  const selection = shadow ? editorSelection(field) : doc.getSelection();
   if (!selection) return false;
   const current = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
   const useCurrent =
     mode === 'insertAtCursor' && current && field.contains(current.commonAncestorContainer);
-  const range = useCurrent ? current.cloneRange() : doc.createRange();
-  if (!useCurrent) {
-    range.selectNodeContents(field);
-    if (mode !== 'replace') range.collapse(false);
+  // A delete at a collapsed caret would remove the previous character.
+  if (
+    mode === 'insertAtCursor' &&
+    !text &&
+    (selection.rangeCount !== 1 || !useCurrent || current.collapsed)
+  )
+    return false;
+  const range = useCurrent
+    ? current.cloneRange()
+    : composerRange(field, mode === 'replace', shadow);
+  try {
+    if (!setEditorSelection(field, selection, range, shadow)) return false;
+  } catch {
+    // A remounted editor can invalidate a live range during focus.
+    return false;
   }
-  field.focus();
-  selection.removeAllRanges();
-  selection.addRange(range);
   // Lexical drops a native insert that opens new blocks, so a quote below a draft vanished.
   if (text.length > 0 && isLexicalComposer(field) && insertLexicalText(field, text)) return true;
   try {
     // ProseMirror needs a native editing transaction; DOM/beforeinput fallbacks lose host state.
-    if (mode === 'replace' && text.length === 0) doc.execCommand('delete', false);
+    if (text.length === 0) doc.execCommand('delete', false);
     else doc.execCommand('insertText', false, text);
   } catch {
     // Unavailable editing commands leave the host document unchanged.
@@ -128,7 +194,9 @@ export function insertIntoComposer(
   text: string,
   mode: ComposerInsertMode,
 ): boolean {
-  if (!isEditable(field) || (text.length === 0 && mode !== 'replace')) return false;
+  if (!isEditable(field)) return false;
+  if (!text && mode !== 'replace' && !(mode === 'insertAtCursor' && isShadowProseMirror(field)))
+    return false;
   const before = readComposer(field);
   if (isTextField(field)) {
     insertTextField(field, text, mode);

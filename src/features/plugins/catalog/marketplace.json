@@ -392,6 +392,11 @@
       "name": "gemini-enterprise-formula-copy",
       "source": "sites/gemini-enterprise/plugins/formula-copy/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-quote-reply",
+      "source": "sites/gemini-enterprise/plugins/quote-reply/plugin.json",
+      "official": true
     }
   ]
 }

@@ -78,6 +78,40 @@ afterEach(() => {
   }
 });
 
+it('replaces a shadow draft when Chromium normalizes the paragraph selection to text offsets', () => {
+  const root = document.body
+    .appendChild(document.createElement('div'))
+    .attachShadow({ mode: 'open' });
+  const field = root.appendChild(editable());
+  field.innerHTML = '<p>abc</p>';
+  const text = field.querySelector('p')!.firstChild!;
+  let actual: Range | undefined;
+  Object.defineProperty(root, 'getSelection', {
+    value: () => ({
+      get rangeCount() {
+        return actual ? 1 : 0;
+      },
+      getRangeAt: () => actual,
+      removeAllRanges: () => {
+        actual = undefined;
+      },
+      addRange: (range: Range) => {
+        actual = range.cloneRange();
+        if (range.startContainer === field) actual.selectNodeContents(text);
+      },
+    }),
+  });
+  Object.defineProperty(document, 'execCommand', {
+    configurable: true,
+    value: (_command: string, _ui: boolean, value: string) => {
+      actual!.deleteContents();
+      actual!.insertNode(document.createTextNode(value));
+    },
+  });
+  expect(insertIntoComposer(field, 'abcd', 'replace')).toBe(true);
+  expect(readComposer(field)).toBe('abcd');
+});
+
 describe('findComposer', () => {
   it('finds the current ChatGPT composer through an adapter selector without a legacy id', () => {
     const field = editable();

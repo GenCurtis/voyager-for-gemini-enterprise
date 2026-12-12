@@ -1,13 +1,22 @@
-import { findComposer, insertIntoComposer, readComposer } from '@/core/services/composer';
+import {
+  findComposer,
+  insertIntoComposer,
+  isShadowProseMirror,
+  readComposer,
+} from '@/core/services/composer';
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { DARK_READER_SKIP_CLASS } from '@/core/ui/darkReader';
 import { LAYER_ATTR, isVoyagerLayerEvent } from '@/core/ui/layer';
 import { createToaster } from '@/core/ui/toast/toaster';
+import { composedSelectionRange, editorSelection } from '@/core/utils/composedTarget';
 import { formatQuotedText } from '@/core/utils/quotedText';
 import { extractQuoteText } from '@/features/formulaCopy/extractQuoteText';
+import { extractFormulaSelectionText } from '@/features/formulaCopy/selectionCopy';
 import { getTranslationSync, onCachedLanguageChange } from '@/utils/i18n';
 
 import { getPrimitiveContract } from '../contracts';
 import type { Primitive } from '../types';
+import { watchSelectionScroll } from './enterprise';
 import './messages';
 
 export type QuoteReplyParams = Readonly<Record<string, never>>;
@@ -63,6 +72,8 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
     const selector = adapter?.selectors.assistantTurn;
     const view = doc.defaultView;
     if (!selector || !adapter?.selectors.composer || !view) return;
+    const enterprise = adapter.id === ENTERPRISE_SITE_ID;
+    const readSelection = enterprise ? extractFormulaSelectionText : extractQuoteText;
     context.setTargetCounter(
       () => doc.querySelectorAll(adapter.selectors.assistantTurn ?? selector).length,
     );
@@ -81,7 +92,14 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
       const toaster = createToaster();
       const listeners = new view.AbortController();
       const options = { signal: listeners.signal };
-      let saved: { range: Range; turn: Element; text: string } | null = null;
+      let saved: {
+        range: Range;
+        turn: Element;
+        content: Element;
+        text: string;
+        path: string;
+      } | null = null;
+      let stopScroll: (() => void) | undefined;
 
       const relabel = () => {
         const label = getTranslationSync('quoteReplyAction');
@@ -91,42 +109,55 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
       relabel();
       const stopLanguage = onCachedLanguageChange(relabel);
       const hide = () => {
+        stopScroll?.();
+        stopScroll = undefined;
         saved = null;
         button.remove();
       };
-      const allowedTurn = (range: Range): Element | null => {
+      const allowedTurn = (range: Range) => {
         if (range.collapsed) return null;
         // The frozen catalog data still needs current response ownership at selection and click.
-        const turn = enclosingElement(range.commonAncestorContainer)?.closest(
-          adapter.selectors.assistantTurn ?? selector,
-        );
+        const source = enclosingElement(range.commonAncestorContainer);
+        const turn = source?.closest(adapter.selectors.assistantTurn ?? selector);
         if (
           !turn?.isConnected ||
           !turn.contains(range.startContainer) ||
           !turn.contains(range.endContainer)
         )
           return null;
-        for (const excluded of [adapter.selectors.userTurn, adapter.selectors.thinkingBlock]) {
+        const content = enterprise ? source?.closest('.markdown-document') : turn;
+        if (!content || (enterprise && !content.closest('ucs-response-markdown'))) return null;
+        for (const excluded of [
+          adapter.selectors.userTurn,
+          adapter.selectors.thinkingBlock,
+          enterprise ? 'button, [role="button"], [hidden], [inert]' : undefined,
+        ]) {
           if (!excluded) continue;
-          for (const element of doc.querySelectorAll(excluded)) {
+          // Range.intersectsNode cannot see excluded ancestors across a shadow boundary.
+          if (enterprise && source?.closest(excluded)) return null;
+          for (const element of (enterprise ? content : doc).querySelectorAll(excluded)) {
             if (range.intersectsNode(element)) return null;
           }
         }
-        return turn;
+        return { turn, content };
       };
       const showSelection = () => {
         if (scope.isDisposed) return;
         // Safari may collapse the page selection when Tab focuses Quote; keep its captured range usable.
-        if (doc.activeElement === button && saved && allowedTurn(saved.range) === saved.turn)
+        if (doc.activeElement === button && saved && allowedTurn(saved.range)?.turn === saved.turn)
           return;
-        const selection = doc.getSelection();
-        const range = selection?.rangeCount === 1 ? selection.getRangeAt(0) : null;
+        const selection = enterprise ? null : doc.getSelection();
+        const range = enterprise
+          ? composedSelectionRange(doc)
+          : selection?.rangeCount === 1
+            ? selection.getRangeAt(0)
+            : null;
         const turn = range && allowedTurn(range);
         if (!range || !turn) {
           hide();
           return;
         }
-        const text = extractQuoteText(range);
+        const text = readSelection(range);
         if (!text) {
           hide();
           return;
@@ -137,7 +168,11 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
           hide();
           return;
         }
-        saved = { range: range.cloneRange(), turn, text };
+        saved = { range: range.cloneRange(), ...turn, text, path: doc.location.pathname };
+        if (enterprise) {
+          stopScroll?.();
+          stopScroll = watchSelectionScroll(range, hide);
+        }
         if (!button.isConnected) doc.body.append(button);
         const size = button.getBoundingClientRect();
         const left = doc.body.classList.contains('gv-rtl') ? rect.left : rect.right - size.width;
@@ -162,14 +197,21 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
           event.stopPropagation();
           if (
             !saved ||
-            allowedTurn(saved.range) !== saved.turn ||
-            extractQuoteText(saved.range) !== saved.text
+            (enterprise && saved.path !== doc.location.pathname) ||
+            allowedTurn(saved.range)?.turn !== saved.turn ||
+            readSelection(saved.range) !== saved.text
           ) {
             hide();
             return;
           }
-          const composer = findComposer(adapter, { doc });
-          if (!composer) {
+          const composer = findComposer(adapter, { doc, requireUnique: enterprise });
+          if (
+            !composer ||
+            (enterprise &&
+              (!adapter.selectors.composerRoot ||
+                !composer.closest(adapter.selectors.composerRoot) ||
+                !isShadowProseMirror(composer)))
+          ) {
             toaster.show({
               message: getTranslationSync('quoteReplyComposerMissing'),
               tone: 'error',
@@ -180,11 +222,16 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
           }
           const prefix = readComposer(composer).length ? '\n\n' : '';
           const quote = `${prefix}${formatQuotedText(saved.text)}\n`;
+          const { range } = saved;
           if (!insertIntoComposer(composer, quote, 'append')) {
             // A composer that refused the quote must not look like success: keep the selection to retry.
-            const selection = doc.getSelection();
+            const source = enclosingElement(range.commonAncestorContainer);
+            const selection =
+              enterprise && source instanceof HTMLElement
+                ? editorSelection(source)
+                : doc.getSelection();
             selection?.removeAllRanges();
-            selection?.addRange(saved.range);
+            selection?.addRange(range);
             toaster.show({
               message: getTranslationSync('quoteReplyInsertFailed'),
               tone: 'error',
@@ -217,7 +264,10 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
       const observer = new view.MutationObserver((records) => {
         if (
           saved &&
-          (!saved.turn.isConnected || records.some((record) => saved?.turn.contains(record.target)))
+          // Enterprise mounts hover styles next to the Markdown document in its shadow root.
+          (!saved.turn.isConnected ||
+            !saved.content.isConnected ||
+            records.some((record) => saved?.content.contains(record.target)))
         )
           hide();
       });
