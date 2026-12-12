@@ -20,18 +20,18 @@ export class SyncService {
     return this.instance;
   }
 
-  private async getServerUrl(): Promise<string> {
+  async serverPort(): Promise<number> {
     const key = StorageKeys.CONTEXT_SYNC_PORT;
     const result = await chrome.storage.sync.get(key);
     const port =
       result[key] === undefined ? DEFAULT_CONTEXT_SYNC_PORT : contextSyncPort(result[key]);
     if (port === null) throw new Error('Invalid CoBridge port');
-    return contextSyncUrl(port);
+    return port;
   }
 
   async checkServerStatus(): Promise<boolean> {
     try {
-      const url = await this.getServerUrl();
+      const url = contextSyncUrl(await this.serverPort());
       const response = await chrome.runtime.sendMessage({
         type: 'gv.checkSyncStatus',
         url,
@@ -43,9 +43,9 @@ export class SyncService {
     }
   }
 
-  async syncToIDE(data: DialogNode[]): Promise<SyncResponse> {
+  async syncToIDE(data: DialogNode[], approvedPort?: number): Promise<SyncResponse> {
     logger.debug('Syncing to the code editor server', { nodes: data.length });
-    const url = await this.getServerUrl();
+    const url = contextSyncUrl(approvedPort ?? (await this.serverPort()));
     const response = await chrome.runtime.sendMessage({ type: 'gv.syncToIDE', url, data });
     if (!response?.ok) throw new Error(response?.error || 'Code Editor Server not responding.');
     return response.data;

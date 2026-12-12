@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
 
+import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import { CHATGPT_EXPORT_PLUGIN_ID } from '@/features/plugins/builtin/chatgptExport/openMessage';
+import { ENTERPRISE_CONTEXT_SYNC_MANIFEST } from '@/features/plugins/builtin/enterpriseTools';
 import { isPluginEnabled } from '@/features/plugins/storage/pluginDefaults';
 import type { TranslationKey } from '@/utils/translations';
 
@@ -14,10 +16,13 @@ import {
 import type { usePopupPlugins } from './hooks/usePopupPlugins';
 import type { PromptDataTransferController } from './hooks/usePromptDataTransfer';
 import type { PromptSwitch } from './hooks/usePromptSwitch';
+import { EnterpriseContextSyncPanel } from './officialPlugins/EnterpriseContextSyncPanel';
 import { PluginSiteOfficialRows } from './officialPlugins/PluginSiteOfficialRows';
+import type { ContextSyncRequest } from './officialPlugins/useContextSyncRequest';
 import type { useOfficialPluginList } from './officialPlugins/useOfficialPluginList';
 
 export interface PopupPluginSiteHostProps {
+  readonly contextSync: ContextSyncRequest;
   readonly promptSwitch: PromptSwitch | null;
   readonly promptTransfer: PromptDataTransferController;
   readonly plugins: ReturnType<typeof usePopupPlugins>;
@@ -40,6 +45,7 @@ export function PopupPluginSiteHost({
   catalogTimeline,
   onViewStarredHistory,
   officialRows,
+  contextSync,
   officialPlugins,
   sourceTabId,
   language,
@@ -47,6 +53,7 @@ export function PopupPluginSiteHost({
   t,
 }: PopupPluginSiteHostProps) {
   // A plugin site's rail is a row of its plugin list; its options open under that row.
+  const source = tab.activeTabContextLoaded ? enterpriseSession(tab.activeUrl) : null;
   const timelineRail = catalogTimeline
     ? {
         pluginId: catalogTimeline.pluginId,
@@ -79,6 +86,22 @@ export function PopupPluginSiteHost({
         catalogHost: plugins.pluginCatalogHost,
         statuses: plugins.pluginStatuses,
         timelineRail,
+        builtinPanel: source
+          ? {
+              pluginId: ENTERPRISE_CONTEXT_SYNC_MANIFEST.id,
+              content: (
+                <EnterpriseContextSyncPanel
+                  key={source.path}
+                  enterprisePath={new URL(tab.activeUrl).pathname}
+                  values={officialPlugins.panelValues}
+                  write={officialPlugins.writePanel}
+                  t={t}
+                  contextSync={contextSync}
+                  idPrefix="gv-enterprise-context-sync"
+                />
+              ),
+            }
+          : undefined,
         officialRows: (
           <PluginSiteOfficialRows
             rows={officialRows}

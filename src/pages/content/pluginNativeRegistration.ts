@@ -90,6 +90,9 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       activate: m.activateGeminiWatermarkPreview,
     })),
   ),
+  'voyager.gemini-enterprise-context-sync': lazyNativeHandler(() =>
+    import('./contextSync/enterprise').then((m) => ({ activate: m.activateEnterpriseContextSync })),
+  ),
   'voyager.gemini-context-sync': lazyNativeHandler(() =>
     import('./contextSync/pluginHandler').then((m) => ({ activate: m.activateGeminiContextSync })),
   ),

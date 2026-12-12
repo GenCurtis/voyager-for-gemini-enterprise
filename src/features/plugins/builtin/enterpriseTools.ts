@@ -66,3 +66,46 @@ export const ENTERPRISE_FORK_MANIFEST = enterpriseTool('fork', {
     'انسخ النص حتى هذا السؤال ضمنًا إلى مسودة محادثة جديدة أو نزّله بصيغة Markdown. لا يتم الإرسال تلقائيًا.',
   ],
 });
+
+export const ENTERPRISE_CONTEXT_SYNC_MANIFEST = enterpriseTool('context-sync', {
+  en: [
+    'Context sync',
+    'Click Sync to IDE to send this entire conversation as text to CoBridge on this computer. Attachments and session identifiers are excluded.',
+  ],
+  zh: [
+    '上下文同步',
+    '点击同步到 IDE 时，将当前对话的全部文本发送到本机 CoBridge，不附带附件和会话标识。',
+  ],
+  zh_TW: [
+    '上下文同步',
+    '點選同步到 IDE 時，會將當前對話的全部文字傳送至本機 CoBridge，不含附件和對話識別碼。',
+  ],
+  ja: [
+    'コンテキスト同期',
+    'IDE と同期を押すと、この会話の全文を端末の CoBridge に送信します。添付ファイルとセッション ID は除きます。',
+  ],
+  ko: [
+    '컨텍스트 동기화',
+    'IDE 동기화를 누르면 이 대화의 전체 텍스트가 로컬 CoBridge로 전송됩니다. 첨부 파일과 세션 ID는 제외됩니다.',
+  ],
+  fr: [
+    'Synchronisation du contexte',
+    'Le bouton de synchronisation envoie toute la conversation en texte à CoBridge sur cet ordinateur, sans les pièces jointes ni les identifiants de session.',
+  ],
+  es: [
+    'Sincronizar contexto',
+    'Al sincronizar con el IDE se envía la conversación completa como texto a CoBridge en este equipo, sin adjuntos ni identificadores de sesión.',
+  ],
+  pt: [
+    'Sincronizar contexto',
+    'Ao sincronizar com o IDE, o texto completo da conversa é enviado ao CoBridge neste computador, sem anexos nem IDs de sessão.',
+  ],
+  ru: [
+    'Синхронизация контекста',
+    'При синхронизации с IDE весь текст чата передаётся в локальный CoBridge без вложений и идентификаторов сеанса.',
+  ],
+  ar: [
+    'مزامنة السياق',
+    'عند المزامنة مع بيئة التطوير يُرسل نص المحادثة بالكامل إلى CoBridge على هذا الجهاز دون المرفقات أو معرّفات الجلسة.',
+  ],
+});

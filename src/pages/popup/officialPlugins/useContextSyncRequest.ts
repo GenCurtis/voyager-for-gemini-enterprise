@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 
+import type { EnterpriseIdeRequest } from '@/features/contextSync/types';
 import type { TranslationKey } from '@/utils/translations';
 
-import type { CurrentTab } from '../hooks/currentTab';
+import type { ActivePopupTab } from '../hooks/useActivePopupTab';
 
 export type ContextSyncStatus =
   | { readonly kind: 'info' | 'ok'; readonly key: TranslationKey }
@@ -12,7 +13,7 @@ export type ContextSyncStatus =
 export interface ContextSyncRequest {
   readonly syncing: boolean;
   readonly status: ContextSyncStatus | null;
-  readonly sync: () => void;
+  readonly sync: (request?: EnterpriseIdeRequest) => void;
   /** Clear `shown` once it has been read, unless a newer status replaced it. */
   readonly dismiss: (shown: ContextSyncStatus) => void;
 }
@@ -33,30 +34,33 @@ function syncFailure(response: unknown): string | null {
  */
 export function useContextSyncRequest({
   requestTab,
-}: Pick<CurrentTab, 'requestTab'>): ContextSyncRequest {
+}: Pick<ActivePopupTab, 'requestTab'>): ContextSyncRequest {
   const [syncing, setSyncing] = useState(false);
   const [status, setStatus] = useState<ContextSyncStatus | null>(null);
   const inFlight = useRef(false);
 
-  const sync = useCallback(() => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setSyncing(true);
-    setStatus({ kind: 'info', key: 'capturing' });
-    void (async () => {
-      try {
-        if (!requestTab) throw new Error('No active tab found');
-        const failure = syncFailure(await requestTab({ action: 'sync_to_ide' }));
-        if (failure) throw new Error(failure);
-        setStatus({ kind: 'ok', key: 'syncedSuccess' });
-      } catch (error) {
-        setStatus({ kind: 'err', message: (error as Error).message });
-      } finally {
-        inFlight.current = false;
-        setSyncing(false);
-      }
-    })();
-  }, [requestTab]);
+  const sync = useCallback(
+    (request?: EnterpriseIdeRequest) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      setSyncing(true);
+      setStatus({ kind: 'info', key: 'capturing' });
+      void (async () => {
+        try {
+          if (!requestTab) throw new Error('No active tab found');
+          const failure = syncFailure(await requestTab(request ?? { action: 'sync_to_ide' }));
+          if (failure) throw new Error(failure);
+          setStatus({ kind: 'ok', key: 'syncedSuccess' });
+        } catch (error) {
+          setStatus({ kind: 'err', message: (error as Error).message });
+        } finally {
+          inFlight.current = false;
+          setSyncing(false);
+        }
+      })();
+    },
+    [requestTab],
+  );
 
   const dismiss = useCallback(
     (shown: ContextSyncStatus) => setStatus((current) => (current === shown ? null : current)),

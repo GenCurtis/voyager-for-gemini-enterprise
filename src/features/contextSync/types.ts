@@ -25,3 +25,10 @@ export interface AdapterConfig {
   aiMarkers?: string[];
   userMarkers?: string[];
 }
+
+/** Only the extension popup and its options fallback can request an Enterprise transfer. */
+export interface EnterpriseIdeRequest {
+  readonly action: 'sync_enterprise_to_ide';
+  readonly enterprisePath: string;
+  readonly port: number;
+}

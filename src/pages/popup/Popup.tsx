@@ -292,6 +292,7 @@ export default function Popup({ sourceTabId }: PopupProps = {}) {
             tab={tab}
             catalogTimeline={catalogTimeline}
             onViewStarredHistory={() => setShowStarredHistory(true)}
+            contextSync={contextSync}
             officialRows={pluginSiteOfficialRows}
             officialPlugins={officialPlugins}
             sourceTabId={sourceTabId}

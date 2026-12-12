@@ -29,11 +29,19 @@ const SUCCESS_MESSAGE_MS = 3000;
  * shows without an Options click, so opening the popup alone should not start
  * polling localhost.
  */
-export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: OfficialPanelProps) {
+export function ContextSyncPanel({
+  values,
+  write,
+  contextSync,
+  idPrefix,
+  t,
+  enterprisePath,
+}: OfficialPanelProps & { enterprisePath?: string }) {
   const port = contextSyncPort(values[StorageKeys.CONTEXT_SYNC_PORT]) ?? DEFAULT_CONTEXT_SYNC_PORT;
   // What the field shows while typing; a cleared field is not a port to save.
   const [draft, setDraft] = useState(String(port));
-  const [isOnline, setIsOnline] = useState(false);
+  const [onlinePort, setOnlinePort] = useState<number | null>(null);
+  const isOnline = onlinePort === port;
   const rootRef = useRef<HTMLDivElement | null>(null);
   // Without IntersectionObserver there is no telling, so the panel probes as the old card did.
   const [onScreen, setOnScreen] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -54,15 +62,15 @@ export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: Of
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
-      await fetch(contextSyncUrl(port), {
+      const response = await fetch(contextSyncUrl(port), {
         redirect: 'error',
         credentials: 'omit',
         method: 'GET',
         signal: controller.signal,
       });
-      setIsOnline(true);
+      setOnlinePort(response.ok || response.status === 405 ? port : null);
     } catch {
-      setIsOnline(false);
+      setOnlinePort((old) => (old === port ? null : old));
     } finally {
       clearTimeout(timeout);
     }
@@ -108,6 +116,8 @@ export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: Of
           type="number"
           inputMode="numeric"
           value={draft}
+          aria-invalid={contextSyncPort(draft) === null}
+          onBlur={() => setDraft(String(port))}
           onChange={handlePortChange}
           min={MIN_PORT}
           max={MAX_PORT}
@@ -126,7 +136,13 @@ export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: Of
           variant="outline"
           size="sm"
           className="text-xs"
-          onClick={() => contextSync?.sync()}
+          onClick={() =>
+            contextSync?.sync(
+              enterprisePath
+                ? { action: 'sync_enterprise_to_ide', enterprisePath, port }
+                : undefined,
+            )
+          }
           disabled={!contextSync || !isOnline || syncing || contextSyncPort(draft) !== port}
         >
           {t('syncToIDE')}

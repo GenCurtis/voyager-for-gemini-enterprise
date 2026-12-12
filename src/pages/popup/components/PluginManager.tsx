@@ -105,6 +105,8 @@ export interface PluginManagerProps {
    */
   readonly nameSources?: readonly PluginManifest[];
   readonly timelineRail?: TimelineRailOptions;
+  /** Only a packaged native tool can contribute a privileged popup action. */
+  readonly builtinPanel?: { readonly pluginId: string; readonly content: ReactNode };
   /** Official plugin rows that also cover this site, listed ahead of its plugins. */
   readonly officialRows?: ReactNode;
   /**
@@ -132,6 +134,7 @@ export function PluginManager({
   statuses,
   nameSources,
   timelineRail,
+  builtinPanel,
   officialRows,
   promptSwitch,
   footer,
@@ -265,6 +268,10 @@ export function PluginManager({
               />
             )}
 
+            {enabled &&
+              sourceIds?.[plugin.id] === 'builtin' &&
+              builtinPanel?.pluginId === plugin.id &&
+              builtinPanel.content}
             {timelineRail?.pluginId === plugin.id &&
               timelineRail.render(railKeys ?? [], localizedName, enabled)}
 

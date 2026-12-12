@@ -6,15 +6,19 @@ import {
   type AccountPlatform,
   detectAccountPlatformFromUrl,
 } from '@/core/services/AccountIsolationService';
+import type { EnterpriseIdeRequest } from '@/features/contextSync/types';
+import type { PanelTabRequest } from '@/features/panel/tabRequests';
 
-import type { CurrentTab, TabRequester } from './currentTab';
+import type { CurrentTab } from './currentTab';
 
 /** The popup's way to ask a tab's content script: straight through `tabs`. */
-export function popupTabRequester(tabId: number): TabRequester {
-  return (request) => browser.tabs.sendMessage(tabId, request);
+export function popupTabRequester(tabId: number) {
+  return (request: PanelTabRequest | EnterpriseIdeRequest) =>
+    browser.tabs.sendMessage(tabId, request);
 }
 
 export interface ActivePopupTab extends CurrentTab {
+  readonly requestTab: ReturnType<typeof popupTabRequester> | null;
   readonly activeTabId: number | null;
   /** `null`: the tab is a web page without a folder bucket (ChatGPT, Claude, DeepSeek, …). */
   readonly activeAccountPlatform: AccountPlatform | null;
