@@ -6,6 +6,7 @@
   "selectors": {
     "userTurn": ".question-wrapper",
     "assistantTurn": "ucs-summary",
+    "codeBlock": "pre:has(> code)",
     "composer": ".ProseMirror[contenteditable=\"true\"]",
     "sidebar": "ucs-nav-panel",
     "scrollContainer": ".chat-mode-scroller",

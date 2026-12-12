@@ -1,0 +1,66 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-code-collapse",
+  "name": "Gemini Enterprise · Code Folding",
+  "version": "1.0.0",
+  "description": "Fold or expand all code blocks in answers. Native controls stay in place. Long plain blocks start folded.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 代码折叠",
+      "description": "一键折叠或展开回答中的所有代码块。保留原生控件，普通长代码块默认折叠。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 程式碼摺疊",
+      "description": "一鍵摺疊或展開回覆中的所有程式碼區塊。保留原生控制項，一般長程式碼區塊預設摺疊。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · コードの折りたたみ",
+      "description": "回答内のコードブロックを一括で折りたたんだり展開したりできます。標準の操作ボタンはそのまま残り、通常の長いブロックは最初から折りたたまれます。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 코드 접기",
+      "description": "답변의 모든 코드 블록을 한 번에 접거나 펼칩니다. 기존 버튼은 유지하며 일반 긴 코드 블록은 처음에 접어 둡니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Repli du code",
+      "description": "Repliez ou dépliez tous les blocs de code des réponses. Les commandes natives restent en place. Les longs blocs simples sont repliés par défaut."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Plegado de código",
+      "description": "Contrae o expande todos los bloques de código de las respuestas. Se conservan los controles nativos. Los bloques largos sin controles se contraen al inicio."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Recolher código",
+      "description": "Recolha ou expanda todos os blocos de código das respostas. Os controles nativos são mantidos. Blocos longos simples começam recolhidos."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Сворачивание кода",
+      "description": "Сворачивайте и разворачивайте все блоки кода в ответах. Встроенные кнопки сохраняются. Длинные обычные блоки изначально свёрнуты."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · طي الشيفرة",
+      "description": "اطوِ جميع كتل الشيفرة في الإجابات أو وسّعها. تظل أزرار الموقع كما هي، وتُطوى الكتل العادية الطويلة افتراضيًا."
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "requires": {
+    "handlers": ["codeCollapse"]
+  },
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "codeCollapse",
+        "params": {
+          "code": "code"
+        }
+      }
+    ]
+  }
+}

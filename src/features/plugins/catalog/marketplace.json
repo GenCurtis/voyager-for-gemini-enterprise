@@ -382,6 +382,11 @@
       "name": "gemini-enterprise-site-check",
       "source": "sites/gemini-enterprise/plugins/site-check/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-code-collapse",
+      "source": "sites/gemini-enterprise/plugins/code-collapse/plugin.json",
+      "official": true
     }
   ]
 }

@@ -9,12 +9,13 @@ Semantic anchors Gemini Enterprise declares (use them as { "kind": "semantic", "
 - userTurn: a user message container
 - assistantTurn: an assistant message container
 - thinkingBlock: the reasoning / "thinking" section inside an assistant turn
+- codeBlock: a rendered code block
 - composer: the prompt input the user types into
 - sidebar: the conversation list / navigation rail
 - scrollContainer: the element that scrolls the conversation
 - composerRoot: the container around the prompt input and its action buttons
 - sendButton: the button that sends the prompt (may exist only while the prompt is non-empty)
 
-Gemini Enterprise does not declare codeBlock, sidePanel, headerActions: a plugin that relies on one of these is refused. Use a CSS selector instead.
+Gemini Enterprise does not declare sidePanel, headerActions: a plugin that relies on one of these is refused. Use a CSS selector instead.
 
 Primitives (native ops) and an optional "theme" accent are allowed on Gemini Enterprise.

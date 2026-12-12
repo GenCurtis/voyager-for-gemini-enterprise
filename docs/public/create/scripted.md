@@ -80,6 +80,7 @@ The user needs desktop Chrome or Edge 133 or later, with "Allow User Scripts" tu
   - userTurn: `.question-wrapper`
   - reply (one per AI reply): `ucs-summary`
   - thinkingBlock: `.thinking-group, .summary-avatar, .answer-footer, .suggestions-wrapper, .show-search-results-container, .sr-only`
+  - codeBlock: `pre:has(> code)`
   - composer: `.ProseMirror[contenteditable="true"]`
   - sidebar: `ucs-nav-panel`
   - scrollContainer: `.chat-mode-scroller`

@@ -18,14 +18,19 @@
  * toggle in the block's button row, diagram blocks skipped, and the clip and
  * fade left to Voyager's content stylesheet. Params do not apply there.
  *
+ * Enterprise's own folding controls participate only in explicit bulk actions.
+ * Plain blocks still use the shared engine.
+ *
  * A block is claimed before it is touched (`data-gv-code-collapse-owner`):
  * a second code collapse on the same page, another plugin or the native
  * module, leaves a block the first holds alone until it lets go.
  */
 import { getPageSelectorSiteId, getSiteSelectorView } from '@/core/selectors';
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import type { CollapseReadSession } from '@/core/ui/collapse/engine';
+import { createShadowStyles } from '@/core/ui/shadowStyles';
+import { isUserEvent } from '@/core/utils/userEvent';
 import {
-  type CodeBlockCollapse,
   type CodeBlockCollapseSite,
   createCodeBlockCollapse,
 } from '@/pages/content/codeBlockCollapse/engine';
@@ -38,6 +43,7 @@ import { getPrimitiveContract } from '../contracts';
 import { iconButtonCss } from '../iconButton';
 import type { Primitive } from '../types';
 import { COLLAPSE_ALL_CLASS, createCollapseAllBar } from './codeCollapseAll';
+import { createEnterpriseCodeBlocks } from './enterprise';
 
 export interface CodeCollapseParams {
   readonly code?: string;
@@ -48,6 +54,16 @@ const PARAM_NAMES: readonly string[] = ['code', 'action'];
 const MAX_SELECTOR_LENGTH = 2_000;
 const DEFAULT_CODE = 'pre';
 const STYLE_ID = 'gv-code-collapse-style';
+
+const ENTERPRISE_BLOCK_CSS = `
+pre.gv-code-block-collapsible > code.gv-code-block-clip {
+  display: block;
+}
+pre.gv-code-block-collapsible > button.gv-code-block-toggle {
+  display: flex;
+  margin-inline-start: auto;
+}
+`;
 
 const PAGE_CSS = `
 .gv-code-block-collapsed .gv-code-block-clip,
@@ -136,8 +152,9 @@ export const codeCollapsePrimitive: Primitive<CodeCollapseParams> = {
       return { updateSettings() {} };
     }
 
-    let engine: CodeBlockCollapse | null = null;
-    const bar = createCollapseAllBar(doc, () => engine!);
+    const enterprise = adapter.id === ENTERPRISE_SITE_ID;
+    const css = enterprise ? PAGE_CSS + ENTERPRISE_BLOCK_CSS : PAGE_CSS;
+    const shadowStyles = enterprise ? createShadowStyles(css, STYLE_ID) : null;
     const code = (host: HTMLElement) => first(host, params.code ?? DEFAULT_CODE) ?? host;
     const actions = (host: HTMLElement) => {
       const action = params.action ? first(host, params.action) : null;
@@ -156,17 +173,42 @@ export const codeCollapsePrimitive: Primitive<CodeCollapseParams> = {
       context.setTargetCounter(
         () => doc.querySelectorAll(adapter.selectors.assistantTurn ?? turn).length,
       );
-    engine = createCodeBlockCollapse({
+    const native = enterprise ? createEnterpriseCodeBlocks(sync) : null;
+    const controls = () =>
+      native?.controls(
+        (block) =>
+          block.matches(adapter.selectors.codeBlock ?? hostSelector) &&
+          accepts(block, adapter.selectors.assistantTurn ?? turn, adapter.selectors.thinkingBlock),
+      ) ?? [];
+    const bar = createCollapseAllBar(doc, (collapse, event) => {
+      if (native) {
+        if (!isUserEvent(event)) return;
+        for (const control of controls()) {
+          if (control.collapsed !== collapse) control.button.click();
+        }
+        if (running.blocks().length === 0) return;
+      }
+      running.setAllCollapsed(collapse);
+    });
+    function sync() {
+      const blocks = running.blocks();
+      const mounted = bar.sync(blocks, controls());
+      shadowStyles?.sync(mounted ? [...blocks, mounted] : blocks);
+    }
+    const running = createCodeBlockCollapse({
       root: () => doc.body,
       hostSelector,
-      ...(remote
+      // An added Markdown host can already contain a complete shadow tree. Its own
+      // querySelectorAll cannot see that tree, so resolve the batch from the page.
+      ...(remote || enterprise
         ? {
             resolveHosts(ownerRoot: ParentNode): CollapseReadSession {
               // A valid alias can later match a foreign editor; re-prove it before each scan writes.
               const currentHost = adapter.selectors.codeBlock ?? hostSelector;
               const currentTurn = adapter.selectors.assistantTurn ?? turn;
               const currentThinking = adapter.selectors.thinkingBlock;
-              const hosts = Array.from(ownerRoot.querySelectorAll<HTMLElement>(currentHost));
+              const candidates = Array.from(ownerRoot.querySelectorAll<HTMLElement>(currentHost));
+              const hosts = native?.standalone(candidates) ?? candidates;
               return {
                 hosts,
                 closest: (element) =>
@@ -185,15 +227,14 @@ export const codeCollapsePrimitive: Primitive<CodeCollapseParams> = {
       actions,
       clip: (_host, content) => content,
       collapseByDefault: true,
-      onChange: () => bar.sync(),
+      onChange: sync,
     });
-    const running = engine;
 
     // One effect owns the whole lifetime, so unmount restores the page in one synchronous step.
     scope.effect(() => {
       const style = doc.createElement('style');
       style.id = STYLE_ID;
-      style.textContent = PAGE_CSS;
+      style.textContent = css;
       doc.head.append(style);
       running.start();
       const stopFollowingLanguage = onCachedLanguageChange(() => {
@@ -202,8 +243,10 @@ export const codeCollapsePrimitive: Primitive<CodeCollapseParams> = {
       });
       return () => {
         stopFollowingLanguage();
+        native?.dispose();
         running.stop();
         bar.remove();
+        shadowStyles?.dispose();
         style.remove();
       };
     }, 'code-collapse');

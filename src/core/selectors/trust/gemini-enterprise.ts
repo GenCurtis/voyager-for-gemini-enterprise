@@ -3,6 +3,7 @@ import type { TrustMap } from './types';
 /** Enterprise uses the sidebar for placement. The other selectors affect input or turn data. */
 export const GEMINI_ENTERPRISE_TRUST = {
   assistantTurn: { tier: 'A' },
+  codeBlock: { tier: 'A' },
   composer: { tier: 'A' },
   composerRoot: { tier: 'A' },
   scrollContainer: { tier: 'A' },

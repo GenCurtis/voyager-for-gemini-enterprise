@@ -1,0 +1,5 @@
+{
+  "code.host": ["ucs-code-block"],
+  "code.collapse": ["md-icon-button.collapse-button"],
+  "code.expand": ["md-icon-button.expand-button"]
+}

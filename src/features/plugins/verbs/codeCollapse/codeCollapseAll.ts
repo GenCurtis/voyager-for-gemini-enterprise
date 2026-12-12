@@ -1,9 +1,8 @@
 /**
  * Expand-all / collapse-all controls of the `codeCollapse` primitive: one
  * small bar right before the first collapsible block in document order, shown
- * once a page has two or more, acting on every block through the shared engine.
+ * once a page has two or more, including host-owned blocks.
  */
-import type { CodeBlockCollapse } from '@/pages/content/codeBlockCollapse/engine';
 import { isCollapsed } from '@/pages/content/codeBlockCollapse/toggle';
 import { getTranslationSync } from '@/utils/i18n';
 
@@ -19,24 +18,48 @@ declare module '@/utils/translations' {
 export const COLLAPSE_ALL_CLASS = 'gv-code-collapse-all';
 
 export interface CollapseAllBar {
-  /** Places, shows or hides the bar and its enabled states for the engine's current blocks. */
-  sync(): void;
+  /** Returns the mounted bar so its shadow root can receive the controls' stylesheet. */
+  sync(
+    blocks: readonly HTMLElement[],
+    native: readonly { host: HTMLElement; collapsed: boolean }[],
+  ): HTMLElement | null;
   relabel(): void;
   remove(): void;
 }
 
+// A plain block and a host-owned block can come from separate renderer trees.
+// Compare their shadow hosts in the nearest shared tree in that case.
+function shadowPath(element: Element): Element[] {
+  const path = [element];
+  let root = element.getRootNode();
+  while (root instanceof ShadowRoot) {
+    path.unshift(root.host);
+    root = root.host.getRootNode();
+  }
+  return path;
+}
+
 function firstInDocument(blocks: readonly HTMLElement[]): HTMLElement {
-  return blocks.reduce((first, block) =>
-    first.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_PRECEDING ? block : first,
-  );
+  return blocks.reduce((first, block) => {
+    let order = first.compareDocumentPosition(block);
+    if (order & Node.DOCUMENT_POSITION_DISCONNECTED) {
+      const left = shadowPath(first);
+      const right = shadowPath(block);
+      const index = left.findIndex((node, i) => node !== right[i]);
+      if (index < 0 || !right[index]) return first;
+      order = left[index].compareDocumentPosition(right[index]);
+    }
+    return order & Node.DOCUMENT_POSITION_PRECEDING ? block : first;
+  });
 }
 
 export function createCollapseAllBar(
   doc: Document,
-  engine: () => CodeBlockCollapse,
+  setAll: (collapse: boolean, event: MouseEvent) => void,
 ): CollapseAllBar {
   const bar = doc.createElement('div');
   bar.className = COLLAPSE_ALL_CLASS;
+  bar.dataset.gvComponent = 'code-collapse-all';
   const button = (icon: SVGSVGElement, collapse: boolean): HTMLButtonElement => {
     const element = doc.createElement('button');
     element.type = 'button';
@@ -44,7 +67,7 @@ export function createCollapseAllBar(
     element.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      engine().setAllCollapsed(collapse);
+      setAll(collapse, event);
     });
     bar.append(element);
     return element;
@@ -65,17 +88,19 @@ export function createCollapseAllBar(
   relabel();
 
   return {
-    sync() {
-      const blocks = engine().blocks();
+    sync(managed, native) {
+      const blocks = [...managed, ...native.map(({ host }) => host)];
       if (blocks.length < 2) {
         bar.remove();
-        return;
+        return null;
       }
       const first = firstInDocument(blocks);
       if (bar.nextElementSibling !== first) first.before(bar);
-      const collapsed = blocks.filter(isCollapsed).length;
+      const collapsed =
+        managed.filter(isCollapsed).length + native.filter((b) => b.collapsed).length;
       expandAll.disabled = collapsed === 0;
       collapseAll.disabled = collapsed === blocks.length;
+      return bar;
     },
     relabel,
     remove: () => bar.remove(),
