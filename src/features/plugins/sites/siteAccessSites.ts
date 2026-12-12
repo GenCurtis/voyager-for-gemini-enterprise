@@ -69,8 +69,7 @@ export const CATALOG_SITES: readonly AccessSite[] = DEFAULT_ADAPTERS.filter(
 /**
  * The catalog site a stored Prompt Manager entry belongs to: the one whose page
  * host it covers, as the page decides it (`deepseek.com` covers
- * `chat.deepseek.com`). Every other entry is an "other website", including one
- * that only shares a site's domain (`console.claude.ai`, `claude.ai:8443`).
+ * `chat.deepseek.com`). A built-in site's own coverage is handled separately.
  */
 export function catalogSiteForEntry(entry: string): AccessSite | undefined {
   return CATALOG_SITES.find((site) =>
@@ -110,8 +109,16 @@ export function siteCoverageEntries(entries: readonly string[], site: AccessSite
   return entries.filter((entry) => catalogSiteForEntry(entry)?.id === site.id);
 }
 
+/** Only the exact built-in host belongs to its switch. Parent domains and ports stay editable. */
+export function isBuiltInPromptEntry(entry: string): boolean {
+  return (
+    STATIC_CONTENT_MATCHES.some((pattern) => patternHost(pattern) === entry) &&
+    promptCoverageBindingForUrl(`https://${entry}/`) !== null
+  );
+}
+
 export function otherWebsiteEntries(entries: readonly string[]): string[] {
-  return entries.filter((entry) => !catalogSiteForEntry(entry));
+  return entries.filter((entry) => !isBuiltInPromptEntry(entry) && !catalogSiteForEntry(entry));
 }
 
 /**

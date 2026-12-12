@@ -11,6 +11,7 @@ import {
   coverage,
   coverageGrants,
   grant,
+  otherWebsites,
   pluginSwitch,
   promptSwitch,
   siteRow,
@@ -35,6 +36,42 @@ const pluginCard = () => {
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 describe('Prompt Manager on a supported site', () => {
+  it('keeps an Enterprise opt-in across popup opens with only the built-in HTTPS grant', async () => {
+    const host = 'vertexaisearch.cloud.google.com';
+    grant(`https://${host}/*`);
+    openTab(`https://${host}/u/1/us/home/cid/team`);
+    await mount();
+    expect(promptSwitch().checked).toBe(false);
+    await act(async () => promptSwitch().click());
+    expect(coverage()).toEqual([host]);
+
+    await unmount();
+    await mount();
+    await settle();
+    expect(coverage()).toEqual([host]);
+    expect(promptSwitch().checked).toBe(true);
+    expect(otherWebsites()).not.toContain(host);
+
+    await act(async () => promptSwitch().click());
+    await unmount();
+    await mount();
+    expect(coverage()).toEqual([]);
+    expect(promptSwitch().checked).toBe(false);
+    expect(extensionApi.permissions.request).not.toHaveBeenCalled();
+    expect(extensionApi.permissions.remove).not.toHaveBeenCalled();
+  });
+
+  it('hides only the exact built-in Enterprise entry from other websites after a restore', async () => {
+    const host = 'vertexaisearch.cloud.google.com';
+    const custom = ['cloud.google.com', `test.${host}`, `${host}:8443`];
+    sync[StorageKeys.PROMPT_CUSTOM_WEBSITES] = [host, ...custom];
+    grant('<all_urls>');
+    await mount();
+    await settle();
+    expect(otherWebsites()).toEqual(custom);
+    expect(coverage()).toEqual([host, ...custom]);
+  });
+
   it('is one row, its catalog plugin, first in the site’s features, and counted once for the site', async () => {
     openTab('https://claude.ai/new');
     sync[StorageKeys.PROMPT_CUSTOM_WEBSITES] = ['claude.ai'];

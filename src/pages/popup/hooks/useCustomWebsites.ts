@@ -11,7 +11,10 @@ import {
 } from '@/core/utils/customWebsites';
 import { pluginsToOriginPatterns } from '@/features/plugins/runtime/siteRegistration';
 import { matchesAnyPattern, patternWithinAny } from '@/features/plugins/sites/matchPattern';
-import { promptManagerHostsCoveredBy } from '@/features/plugins/sites/siteAccessSites';
+import {
+  isBuiltInPromptEntry,
+  promptManagerHostsCoveredBy,
+} from '@/features/plugins/sites/siteAccessSites';
 import { withPluginStorageLock } from '@/features/plugins/storage/pluginStorageLock';
 import {
   type PromptCoverageBinding,
@@ -173,6 +176,8 @@ export function useCustomWebsites({
         if (!loaded.length || !browser.permissions?.contains) return;
         const holds = async (origin: string) => browser.permissions.contains({ origins: [origin] });
         const hasAnyPermission = async (domain: string) => {
+          // A built-in page has its own content script and needs no optional wildcard grant.
+          if (isBuiltInPromptEntry(domain)) return true;
           try {
             const origins = customWebsiteOriginPatterns(domain);
             if (!origins) return false;
