@@ -142,7 +142,10 @@ it('reads a selection from the Markdown root and leaves drag selection and nativ
   expect(result.setData).toHaveBeenCalledWith('text/plain', 'Take $x^2$ now.\n$$y^3$$');
   expect(result.setData).toHaveBeenCalledWith('text/html', paragraph.parentElement!.innerHTML);
   await configure(true, { selectionLatex: false });
+  const nativeCopy = vi.fn();
+  paragraph.addEventListener('copy', nativeCopy, { once: true });
   expect(copy().event.defaultPrevented).toBe(false);
+  expect(nativeCopy).toHaveBeenCalledOnce();
 });
 
 it('recovers the composed selection when Ctrl+C targets the body, preserving the selected HTML', async () => {
@@ -169,8 +172,16 @@ it('recovers the composed selection when Ctrl+C targets the body, preserving the
     const event = new Event('copy', { bubbles: true, composed: true, cancelable: true });
     const setData = vi.fn();
     Object.defineProperty(event, 'clipboardData', { value: { setData } });
-    document.body.dispatchEvent(event);
+    // The live app replaces both clipboard formats as the event bubbles back to the document.
+    const hostCopy = () => setData('text/plain', 'x²');
+    document.addEventListener('copy', hostCopy);
+    try {
+      document.body.dispatchEvent(event);
+    } finally {
+      document.removeEventListener('copy', hostCopy);
+    }
     expect(event.defaultPrevented).toBe(true);
+    expect(setData).not.toHaveBeenCalledWith('text/plain', 'x²');
     expect(setData).toHaveBeenCalledWith('text/plain', '$x^2$');
     expect(setData).toHaveBeenCalledWith('text/html', 'x²');
     glyph.click();

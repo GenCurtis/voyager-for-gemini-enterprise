@@ -313,12 +313,15 @@ export class FormulaCopyService {
 
   /** A selection copy while the service is running. Destroy removes this listener. */
   private handleCopy = (event: Event): void => {
-    if (!this.selectionLatexEnabled) return;
+    if (!this.selectionLatexEnabled || (this.enterprise && event.defaultPrevented)) return;
     // A keyboard copy can target the page body even when the selected text is several roots deep.
     const selection = this.enterprise
       ? composedSelectionRange(document, composedEventTarget(event))
       : document.getSelection();
     writeSelectionCopy(event, selection);
+    // Enterprise rewrites the clipboard on bubble, even for a canceled event.
+    // Leave plain selections, native editors and unsuccessful conversions alone.
+    if (this.enterprise && event.defaultPrevented) event.stopPropagation();
   };
 
   /** Document listeners see only the outer Enterprise app unless we follow the composed path. */
