@@ -112,6 +112,7 @@ export function buildNativeConversationTitleMap(): Map<string, string> {
       ) as HTMLAnchorElement | null;
       if (link) {
         register(extractConversationIdFromHref(link.href));
+        register(link.getAttribute('data-conversation-id'));
       }
     }
   } catch (e) {
@@ -155,11 +156,16 @@ export function syncConversationTitleFromNative(conversationId: string): string 
         }
       }
 
-      // Also check by href
+      // Also check by href or data-conversation-id
       const link = convEl.querySelector(
         geminiSidebarSelector('sidebar.conversationLinks', getBundledGeminiSelectorView()),
       ) as HTMLAnchorElement | null;
-      if (link && link.href.includes(conversationId)) {
+      const linkDataId = normalizeConversationId(link?.getAttribute('data-conversation-id'));
+      const targetId = normalizeConversationId(conversationId);
+      if (
+        link &&
+        (link.href.includes(conversationId) || (targetId !== null && linkDataId === targetId))
+      ) {
         const currentTitle = extractNativeConversationTitle(convEl as HTMLElement);
         if (currentTitle) {
           debugLog('Synced title from native (by href):', currentTitle);
@@ -322,12 +328,12 @@ function readTopBarTitle(): string | null {
   return null;
 }
 
-// Gemini sets document.title in the "Title - Gemini" format.
+// Gemini sets document.title as "Title - Gemini" or "Title - Google Gemini".
 function readDocumentTitle(): string | null {
   try {
     const docTitle = document.title?.trim();
     if (!docTitle) return null;
-    const cleaned = docTitle.replace(/\s*[-–—]\s*Gemini\s*$/i, '').trim();
+    const cleaned = docTitle.replace(/\s*[-–—|]\s*(?:Google\s+)?Gemini\s*$/i, '').trim();
     return cleaned && !DISALLOWED_PAGE_TITLES.has(cleaned) ? cleaned : null;
   } catch {
     return null;

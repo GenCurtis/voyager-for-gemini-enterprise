@@ -18,7 +18,7 @@ fixtures with alias imports, relative imports, and cycles.
 `src/**/*.tsx` paths, excluding `.test.ts(x)`, `.spec.ts(x)`, `__tests__/`, and
 `src/tests/`. A nested `src/` directory outside the repository root is not
 production source. `isTestCode` adds the shared helpers in `src/tests/` to the
-test scope. All five rules report errors in their respective scopes.
+test scope. The production rules below may further narrow their scope by owner.
 Collectors can also select `nodeTypes` in those options; the double-cast rule
 visits assertion nodes only, avoiding a second traversal of production ASTs.
 The existing test collectors still run at `Program:exit`.
@@ -46,6 +46,18 @@ The existing test collectors still run at `Program:exit`.
   `src/tests/`, and skips a file that declares a non-DOM
   `@vitest-environment` such as `node`. `navigator` stays allowed: it is
   configurable on jsdom's window.
+
+## Production boundaries
+
+- `no-full-page-reload` and `no-unapproved-host-request` guard in-app navigation
+  and passive observation of host traffic.
+- `no-raw-is-trusted` routes user input checks through `isUserEvent`.
+- `no-default-export` requires named exports in production source.
+- `gv-class-prefix` reserves `gv-` for classes added to host pages.
+- `no-html-sink` keeps HTML string sinks out of the plugin engine.
+
+The file predicates in `baseline.mjs` and the registrations in `index.mjs`
+define the exact scope of each rule.
 
 ## Baseline ratchet
 

@@ -22,6 +22,7 @@ import { NativeSidebarObserver } from '@/pages/content/folder/NativeSidebarObser
 import { FloatingFolderUI } from '@/pages/content/folder/floatingFolderUI';
 import { createFolderDialogs } from '@/pages/content/folder/folderDialogs';
 import { folderDebug } from '@/pages/content/folder/folderManagerDebug';
+import { startFolderMountDiagnostics } from '@/pages/content/folder/folderMountDiagnostics';
 import { openNativeRename } from '@/pages/content/folder/gemini/nativeRename';
 import { createFolderHeaderMenus } from '@/pages/content/folder/headerMenus';
 import { HideArchivedNudgeState } from '@/pages/content/folder/hideArchivedNudgeState';
@@ -29,14 +30,29 @@ import { NativeArchivedRows } from '@/pages/content/folder/nativeArchivedRows';
 import { createNativePaginationNudge } from '@/pages/content/folder/nativeListPagination';
 import { getNativeConversationElements } from '@/pages/content/folder/nativeSidebarDom';
 import { removePageSheets } from '@/pages/content/folder/pageSheet';
-import { ligatureIcon } from '@/pages/content/folder/selectionToolbar';
+import { hasReactSidebar } from '@/pages/content/folder/reactSidebar';
+import {
+  type SelectionToolbarOptions,
+  ligatureIcon,
+} from '@/pages/content/folder/selectionToolbar';
 import type {
   GeminiFolderSession,
   GeminiFolderView,
 } from '@/pages/content/folder/session/geminiFolderSession';
 import { onCachedLanguageChange } from '@/utils/i18n';
 
+import { sectionToolbarIcon } from '../sectionHeader';
 import { listenForGeminiFolderSettings, readFloatingModeSetting } from './settings';
+
+/** React-only toolbar choices (SVG icons, body portal) apply once the React sidebar is recognised. */
+function geminiToolbar(host: () => HTMLElement | null): SelectionToolbarOptions {
+  return {
+    host,
+    placement: 'floating',
+    icon: (name) => (hasReactSidebar() ? sectionToolbarIcon(name) : ligatureIcon(name)),
+    portalWhenTrapped: () => hasReactSidebar(),
+  };
+}
 
 /** Sets the session before the view's fields, which are built on it. */
 abstract class GeminiFolderSessionView {
@@ -101,6 +117,7 @@ export class GeminiFoldersView extends GeminiFolderSessionView {
     dialogs: this.dialogs,
     transfer: this.transfer,
     navigation: this.navigation,
+    feedback: this.feedback,
     isActive: () => !this.isDestroyed,
     isFloatingMode: () => this.sidebarRuntime.isFloatingMode,
     getSortMode: () => this.treeView.sortMode,
@@ -192,11 +209,7 @@ export class GeminiFoldersView extends GeminiFolderSessionView {
     runtime: this.sidebarRuntime,
     navigation: this.navigation,
     feedback: this.feedback,
-    toolbar: {
-      host: () => this.sidebarRuntime.panel,
-      placement: 'floating',
-      icon: ligatureIcon,
-    },
+    toolbar: geminiToolbar(() => this.sidebarRuntime.panel),
     nativeSelection: () => this.batchDelete?.selection() ?? null,
     onFinishNativeDrop: () => this.batchDelete?.exit(),
     onFolderSelectionChange: () => this.treeView.refreshSite(),
@@ -270,6 +283,12 @@ export class GeminiFoldersView extends GeminiFolderSessionView {
       await this.loadSettings();
       if (this.isDestroyed) return;
       this.setupStorageListener();
+      this.lifetimeCleanup.push(
+        startFolderMountDiagnostics({
+          status: () => this.sidebarRuntime.mountStatus,
+          floatingChosen: () => this.floatingModeEnabled,
+        }),
+      );
       this.attachBatchDelete();
       // The session tracks activity for the view only while it shows the folders.
       await this.session.startActivity();
@@ -310,6 +329,7 @@ export class GeminiFoldersView extends GeminiFolderSessionView {
     this.session.stopActivity();
     this.sidebarRuntime.stop();
     this.paginationNudge.cancel();
+    this.archivedRows.stop();
     // With the folders off nothing would show the native rows hide-filed hid.
     this.hideArchivedConversations = false;
     this.applyHideArchivedSetting();
@@ -321,7 +341,7 @@ export class GeminiFoldersView extends GeminiFolderSessionView {
   private attachBatchDelete(): void {
     this.batchDelete ??= geminiBatchDeleteService.register({
       runtime: this.sidebarRuntime,
-      toolbar: { host: () => this.sidebarRuntime.panel, placement: 'floating', icon: ligatureIcon },
+      toolbar: geminiToolbar(() => this.sidebarRuntime.panel),
       activation: () => this.session.activation,
       menus: this.nativeConversationMenus,
       feedback: this.feedback,

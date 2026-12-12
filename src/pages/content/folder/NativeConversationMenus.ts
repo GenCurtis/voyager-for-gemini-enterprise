@@ -27,14 +27,18 @@ import {
 } from './nativeDeleteTracker';
 import {
   NATIVE_ACTION_TIMING,
-  clickBackdropToCloseMenu,
   clickMoreButton,
+  closeOwnedMenu,
+  closeRowMenu,
+  controlledIds,
   confirmDeleteIfNeeded,
   menuDebug as debug,
   delay,
   waitForDeleteButtonAndClick,
+  waitForOwnedMenuClose,
   waitForRenameButtonAndClick,
 } from './nativeMenuActions';
+import { hasOpenNativeDialog } from './nativeOwnership';
 import {
   type NativeSidebarReadContext,
   findConversationElementForTrigger,
@@ -68,9 +72,12 @@ function mayHostMenuPanel(node: HTMLElement): boolean {
   const className = typeof node.className === 'string' ? node.className : '';
   return (
     node.tagName === 'GEM-MENU' ||
+    node.getAttribute('role') === 'menu' ||
     className.includes('mat-mdc-menu-panel') ||
     className.includes('cdk-overlay') ||
     node.parentElement?.closest('.cdk-overlay-container') != null ||
+    (!className.includes('gv-') &&
+      node.querySelector('[role="menu"]:not([class*="gv-"])') !== null) ||
     (hasOnlineMenuTargets() &&
       (node.closest(menuPackaged['menu.nativePanels']) !== null ||
         node.querySelector(menuPackaged['menu.nativePanels']) !== null))
@@ -91,16 +98,6 @@ function wasInjectedConversationMenu(node: HTMLElement): boolean {
     (node.querySelector?.(CONVERSATION_MENU_PANEL_SELECTOR) &&
       node.querySelector('.gv-move-to-folder-btn'))
   );
-}
-
-function parseMenuTriggerPanelIds(trigger: HTMLElement): string[] {
-  const raw = `${trigger.getAttribute('aria-controls') || ''} ${
-    trigger.getAttribute('aria-owns') || ''
-  }`;
-  return raw
-    .split(/\s+/)
-    .map((id) => id.trim())
-    .filter(Boolean);
 }
 
 /** Owns native menu interaction and explicit deletion tracking across sidebar remounts. */
@@ -206,30 +203,37 @@ export class NativeConversationMenus {
   private tryInjectMoveToFolderOnPanel(
     panel: HTMLElement,
     retriesLeft: number = MOVE_MENU_INJECTION_RETRY_LIMIT,
+    explicitTrigger?: HTMLElement | null,
   ): void {
     if (this.callbacks.getContext().isDestroyed || !panel.isConnected) return;
 
-    if (!getConversationMenuContext(panel)) return;
+    // The ⋮ trigger this click opened; only a Base UI panel may fall back to it.
+    const knownTrigger = explicitTrigger?.isConnected ? explicitTrigger : null;
+    if (!getConversationMenuContext(panel, knownTrigger)) return;
 
     const label = getTranslationSyncUnsafe('conversation_move_to_folder');
-    const injected = injectConversationMenuMoveToFolderButton(panel, {
-      label,
-      tooltip: label,
-      onClick: () => {
-        // Gemini can link the expanded trigger after the panel is injected.
-        const context = getConversationMenuContext(panel);
-        const info = context ? this.resolveConversationInfoForMenu(context) : null;
-        if (info) {
-          this.callbacks.onMoveToFolder(info, context?.trigger ?? null);
-        } else {
-          debug('warn', 'Move to folder: could not resolve conversation info on click');
-        }
+    const injected = injectConversationMenuMoveToFolderButton(
+      panel,
+      {
+        label,
+        tooltip: label,
+        onClick: () => {
+          // Gemini can link the expanded trigger after the panel is injected.
+          const context = getConversationMenuContext(panel, knownTrigger);
+          const info = context ? this.resolveConversationInfoForMenu(context) : null;
+          if (info) {
+            this.callbacks.onMoveToFolder(info, context?.trigger ?? null);
+          } else {
+            debug('warn', 'Move to folder: could not resolve conversation info on click');
+          }
+        },
       },
-    });
+      knownTrigger,
+    );
 
     if (!injected && retriesLeft > 0) {
       this.injectionTasks.schedule(
-        () => this.tryInjectMoveToFolderOnPanel(panel, retriesLeft - 1),
+        () => this.tryInjectMoveToFolderOnPanel(panel, retriesLeft - 1, knownTrigger),
         MOVE_MENU_INJECTION_RETRY_DELAY_MS,
       );
     }
@@ -317,7 +321,7 @@ export class NativeConversationMenus {
   }
 
   private injectIntoTriggerPanels(trigger: HTMLElement): void {
-    const panelIds = parseMenuTriggerPanelIds(trigger);
+    const panelIds = controlledIds(trigger);
     for (let attempt = 0; attempt <= MOVE_MENU_INJECTION_RETRY_LIMIT; attempt++) {
       this.injectionTasks.schedule(() => {
         if (this.callbacks.getContext().isDestroyed) return;
@@ -325,11 +329,13 @@ export class NativeConversationMenus {
           panelIds.forEach((id) => {
             const panel = document.getElementById(id);
             if (panel instanceof HTMLElement && isMenuPanel(panel)) {
-              this.tryInjectMoveToFolderOnPanel(panel);
+              this.tryInjectMoveToFolderOnPanel(panel, MOVE_MENU_INJECTION_RETRY_LIMIT, trigger);
             }
           });
         } else {
-          getMenuPanels().forEach((panel) => this.tryInjectMoveToFolderOnPanel(panel));
+          getMenuPanels().forEach((panel) =>
+            this.tryInjectMoveToFolderOnPanel(panel, MOVE_MENU_INJECTION_RETRY_LIMIT, trigger),
+          );
         }
       }, attempt * MOVE_MENU_INJECTION_RETRY_DELAY_MS);
     }
@@ -348,15 +354,15 @@ export class NativeConversationMenus {
       // move-to-folder dialog, any CDK dialog) — those manage their own focus.
       if (
         document.querySelector(
-          '.cdk-overlay-backdrop, .mat-mdc-dialog-container, .gv-folder-dialog-overlay',
-        )
+          '.cdk-overlay-backdrop-showing, .mat-mdc-dialog-container, .gv-folder-dialog-overlay',
+        ) ||
+        hasOpenNativeDialog()
       ) {
         return;
       }
+      // Focus can land on the <button> inside a <gem-icon-button> trigger.
       const active = document.activeElement as HTMLElement | null;
-      if (active && active.matches?.(CONVERSATION_MENU_TRIGGER_SELECTOR)) {
-        active.blur();
-      }
+      if (active?.closest?.(CONVERSATION_MENU_TRIGGER_SELECTOR)) active.blur();
     }, 0);
   }
 
@@ -428,28 +434,29 @@ export class NativeConversationMenus {
 
     await delay(NATIVE_ACTION_TIMING.MENU_APPEAR_DELAY, action.signal);
     if (!isCurrent()) return false;
-    return this.deleteFromOpenMenu(conversationId, action, isCurrent);
+    return this.deleteFromOpenMenu(conversationId, action, isCurrent, moreButton);
   }
 
   private async deleteFromOpenMenu(
     conversationId: string,
     action: NativeDeleteAction,
     isCurrent: () => boolean,
+    trigger: HTMLElement,
   ): Promise<boolean> {
-    const deleteSuccess = await waitForDeleteButtonAndClick(isCurrent, action.signal);
+    const deleteClick = await waitForDeleteButtonAndClick(isCurrent, action.signal, trigger);
     if (!isCurrent()) return false;
-    if (!deleteSuccess) {
+    if (!deleteClick) {
       console.warn(
         `[FolderManager] Batch delete: Delete menu item not found after ${NATIVE_ACTION_TIMING.MAX_BUTTON_WAIT_TIME}ms for ${conversationId}`,
       );
-      clickBackdropToCloseMenu();
+      closeRowMenu(trigger);
       return false;
     }
 
     await delay(NATIVE_ACTION_TIMING.DIALOG_APPEAR_DELAY, action.signal);
     if (!isCurrent()) return false;
-    await confirmDeleteIfNeeded(isCurrent, action.signal);
-    if (!isCurrent()) return false;
+    const confirmed = await confirmDeleteIfNeeded(isCurrent, action.signal, deleteClick);
+    if (!isCurrent() || !confirmed) return false;
     await delay(NATIVE_ACTION_TIMING.DELETION_COMPLETE_DELAY, action.signal);
 
     return isCurrent();
@@ -483,7 +490,16 @@ export class NativeConversationMenus {
     }
   }
 
-  waitForRenameButtonAndClick(): Promise<boolean> {
-    return waitForRenameButtonAndClick();
+  waitForRenameButtonAndClick(trigger?: HTMLElement): Promise<boolean> {
+    return waitForRenameButtonAndClick(trigger);
+  }
+
+  // Base UI popup only: Angular rename leaves its menu as main did.
+  closeOpenMenu(trigger: HTMLElement): void {
+    closeOwnedMenu(trigger);
+  }
+
+  waitForMenuClose(trigger: HTMLElement): Promise<void> {
+    return waitForOwnedMenuClose(trigger);
   }
 }

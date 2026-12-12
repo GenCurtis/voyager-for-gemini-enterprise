@@ -2288,6 +2288,22 @@
     "message": "Sitios web investigados",
     "description": "Encabezado de sección de sitios web investigados de Deep Research"
   },
+  "deepResearch_embedFigures": {
+    "message": "Incrustar las figuras interactivas",
+    "description": "Interruptor de la exportación Markdown de Deep Research que escribe el HTML de cada figura interactiva en la nota"
+  },
+  "deepResearch_embedFiguresHint": {
+    "message": "Escribe el HTML de cada figura en el propio .md en lugar de guardarlo como un archivo .html aparte.",
+    "description": "Ayuda del interruptor de figuras: desactivado, cada figura se guarda en el zip como un archivo .html propio"
+  },
+  "deepResearch_figureLink": {
+    "message": "Figura interactiva {number}",
+    "description": "Texto del enlace, en una nota exportada de Deep Research, a una figura guardada como archivo .html propio; {number} es la posición de la figura en el informe"
+  },
+  "deepResearch_figureNotIncluded": {
+    "message": "La figura interactiva {number} no se incluye: Voyager no pudo leerla del entorno aislado de Gemini.",
+    "description": "Se escribe en una nota exportada de Deep Research en lugar de una figura que Voyager no puede leer; {number} es la posición de la figura en el informe"
+  },
   "visualEffect": {
     "message": "Efectos visuales",
     "description": "Visual effect selector label"
@@ -2665,8 +2681,12 @@
     "description": "Floating folder panel hint explaining folder gestures and context menu actions"
   },
   "floatingPanelAddCurrentHere": {
-    "message": "Añadir la conversación actual aquí",
-    "description": "Floating folder panel folder menu item that files the open conversation into that folder"
+    "message": "Añadir conversación actual",
+    "description": "Folder menu item that files the open conversation into this folder"
+  },
+  "floatingPanelAlreadyInFolder": {
+    "message": "Ya está en esta carpeta",
+    "description": "Disabled folder menu item, shown in place of the add-current item when the open conversation is already in this folder"
   },
   "chatgptFoldersHint": {
     "message": "Para archivar una conversación: ábrela y pulsa el botón de marcador o haz clic derecho en una carpeta.",
@@ -2713,7 +2733,7 @@
     "description": "Body of the one-time guide pointing at the folder section in the DeepSeek sidebar"
   },
   "folder_new_chat_in_folder": {
-    "message": "Nuevo chat en esta carpeta",
+    "message": "Nueva conversación",
     "description": "Folder context menu item to create a new chat and auto-assign it to this folder"
   },
   "folder_new_chat_unavailable": {
@@ -3697,6 +3717,14 @@
   "highlightNotePlaceholder": {
     "message": "Añadir una nota (opcional)"
   },
+  "highlightDeleteConfirm": {
+    "message": "La nota también se borrará",
+    "description": "Highlight editor, after Delete on a highlight with a note: says the note goes too, beside Keep and Delete"
+  },
+  "highlightDeleteKeep": {
+    "message": "Conservar",
+    "description": "Highlight editor button that cancels deleting a highlight with a note"
+  },
   "highlightColor": {
     "message": "Color del resaltado"
   },
@@ -4339,6 +4367,14 @@
   "bridgeAllowAccess": {
     "message": "Permitir acceso",
     "description": "Button that asks again for 127.0.0.1 access"
+  },
+  "bridgeAllowMediaDownloads": {
+    "message": "Permitir descargar vídeo y audio",
+    "description": "Button on the Local Bridge card that asks for the optional hosts Google AI sites serve generated video and audio from"
+  },
+  "bridgeMediaAccessHint": {
+    "message": "Los vídeos y el audio que crean los sitios de Google AI se pueden descargar con el puente local cuando lo permitas.",
+    "description": "Line above the button that allows the Local Bridge to download generated video and audio"
   },
   "bridgePolicyDenied": {
     "message": "Voyager ha desactivado el puente por ahora. Vuelve a comprobarlo tras la próxima actualización.",

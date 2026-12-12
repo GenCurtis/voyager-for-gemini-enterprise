@@ -1,7 +1,13 @@
+import { GEMINI_REACT_EXCHANGE_OWNER } from '@/core/gemini/turnOwners';
 import { extractConversationIdFromUrl } from '@/core/utils/conversationIdentity';
 import type { TimelineMarker } from '@/features/timeline/types';
 
-import { getLegacyTurnIndex } from '../fork/turnId';
+import {
+  getLegacyTurnIndex,
+  makeStableTurnId,
+  REACT_TURN_ID_ATTRIBUTE,
+  readReactTurnKey,
+} from '../fork/turnId';
 import { GeminiTimelineTurnSource } from '../timeline/GeminiTimelineTurnSource';
 import { MessageTimestamps } from './MessageTimestamps';
 import type { TimestampService } from './TimestampService';
@@ -24,7 +30,11 @@ export class MessageTimestampCollector {
   private readonly url = location.href;
   private readonly lifetime = new AbortController();
   private readonly source = new GeminiTimelineTurnSource(false);
+  /** The turn source's own markers, which its identity planning needs back unchanged. */
+  private sourceMarkers: TimelineMarker[] = [];
   private markers: TimelineMarker[] = [];
+  /** Ids `readReactTurnKey` gave turns that the source could only number. */
+  private reactKeys = new Set<string>();
   private observer: MutationObserver | null = null;
   private scanTimer: number | null = null;
   private readonly timestamps: MessageTimestamps;
@@ -42,6 +52,9 @@ export class MessageTimestampCollector {
           const aliases = historyTimestampStore.getTurnIdAliases(nativeCid, id);
           return aliases.length > 0 ? aliases : [id];
         },
+        // A React turn takes the current time only as the newest prompt: one that loads above it
+        // was sent earlier, and history may have no matching id to correct it.
+        mayRecordFirstSeen: (id) => !this.reactKeys.has(id) || this.markers.at(-1)?.id === id,
       },
       service,
       // The page service mounts a collector only while the setting is on.
@@ -60,6 +73,9 @@ export class MessageTimestampCollector {
         this.stop();
         return;
       }
+      // Already scheduled to scan within SCAN_THROTTLE_MS: avoid refreshing root and
+      // walking .closest('.gv-timestamp') on every streamed token.
+      if (this.scanTimer !== null) return;
       const root = this.source.root;
       this.source.refresh();
       const relevant = records.filter((record) => !isTimestampMutation(record));
@@ -72,7 +88,13 @@ export class MessageTimestampCollector {
       )
         this.scheduleScan();
     });
-    this.observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    // A React reply can get its turn id after it mounts, with no text change to follow (#1113).
+    this.observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: [REACT_TURN_ID_ATTRIBUTE],
+    });
     this.scan();
   }
 
@@ -93,8 +115,40 @@ export class MessageTimestampCollector {
     if (!this.isCurrent) return;
     this.source.refresh();
     const previous = this.markers;
-    this.markers = this.source.root?.isConnected ? this.source.read(previous).markers : [];
+    this.sourceMarkers = this.source.root?.isConnected
+      ? this.source.read(this.sourceMarkers).markers
+      : [];
+    this.reactKeys = new Set();
+    this.markers = this.sourceMarkers.map((marker, index) => this.keyForTimestamps(marker, index));
     this.timestamps.update(previous, this.markers);
+  }
+
+  /**
+   * A positional marker cannot carry a time (its index may shift). A React-frontend prompt is
+   * chosen by where it sits, not by its id: the turn source keeps any `data-turn-id` already on the
+   * section (its own `u-N`, or a value Gemini might add), so it takes the key of its exchange
+   * (#1113), and without one a positional id that is never recorded or labelled.
+   */
+  private keyForTimestamps(marker: TimelineMarker, index: number): TimelineMarker {
+    if (!marker.element.closest(GEMINI_REACT_EXCHANGE_OWNER)) return marker;
+    const key = readReactTurnKey(marker.element);
+    if (!key) return { ...marker, id: makeStableTurnId(index) };
+    this.reactKeys.add(key);
+    return { ...marker, id: key };
+  }
+
+  /** For the site check (#1113): the keys this route's markers got, and what the labels did. */
+  diagnose(): {
+    readonly observing: boolean;
+    readonly markerIds: readonly string[];
+    readonly startupEnded: boolean;
+    readonly shown: number;
+  } {
+    return {
+      observing: this.observer !== null,
+      markerIds: this.markers.map((marker) => marker.id),
+      ...this.timestamps.diagnose(),
+    };
   }
 
   stop(): void {

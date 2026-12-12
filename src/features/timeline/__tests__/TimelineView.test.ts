@@ -108,6 +108,13 @@ describe('TimelineView', () => {
     expect(anchor.children).toHaveLength(0);
   });
 
+  it('marks its stylesheet so Dark Reader cannot blank the rail and dots (#1132)', () => {
+    const { view } = fixture(2);
+    // Dark Reader's shouldManageStyle skips `.stylus` sheets by that literal name.
+    expect(document.head.querySelector('style[data-gv-timeline]')?.classList).toContain('stylus');
+    view.destroy();
+  });
+
   it('persists plugin placement without changing Gemini placement keys', () => {
     const { view, bar } = fixture(2, { storagePrefix: 'claudeTimeline' });
     bar.dispatchEvent(pointer('pointerdown', 110));
@@ -277,6 +284,25 @@ describe('TimelineView', () => {
     window.dispatchEvent(pointer('pointermove', 100));
     expect(view.placement.barWidth).toBe(20);
     expect(chrome.storage.sync.set).toHaveBeenCalledWith({ geminiTimelineBarWidth: 20 });
+  });
+
+  it('tracks progress when each turn starts at the top of its own positioned parent', () => {
+    const { view, viewport, track } = fixture(80);
+    const turns = [0, 1000].map((top) => {
+      const turn = document.createElement('div');
+      vi.spyOn(turn, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 100, 50));
+      return turn;
+    });
+    view.measureMarkers(turns);
+    view.syncTimelineTrackToMain();
+    const firstPosition = track.scrollTop;
+    viewport.scrollTop = 500;
+    view.syncTimelineTrackToMain();
+    const middlePosition = track.scrollTop;
+    viewport.scrollTop = 1000;
+    view.syncTimelineTrackToMain();
+    expect(middlePosition).toBeGreaterThan(firstPosition);
+    expect(middlePosition).toBeLessThan(track.scrollTop);
   });
 
   it('resumes scroll synchronization after a slider pointercancel', () => {

@@ -1,3 +1,7 @@
+import {
+  isDeepResearchReportMenuPanel,
+  isDeepResearchReportOpen,
+} from '@/core/gemini/deepResearch/reportSurface';
 import packaged from '@/features/plugins/catalog/sites/gemini/selector-data/menu-packaged.json';
 
 import {
@@ -5,13 +9,18 @@ import {
   updateMenuItemTemplateLabel,
 } from '../shared/nativeMenuItemTemplate';
 import {
-  associatedMenuTrigger,
   onlineMenuActionIsCurrent,
   isOnlineMenuActionCurrent,
   retireOnlineMenuAction,
   retireOnlineMenuActions,
 } from './menuLifetime';
-import { findMenuContent, usesOnlineMenuPanel, isMenuPanel } from './menuTargets';
+import {
+  associatedMenuTrigger,
+  findMenuContent,
+  usesOnlineMenuPanel,
+  isMenuPanel,
+  isSelfContainedRoleMenu,
+} from './menuTargets';
 
 export { MENU_PANEL_SELECTOR, findMenuContent } from './menuTargets';
 
@@ -34,6 +43,12 @@ export type ResponseMenuContext = {
 
 const MENU_BUTTON_CLASS = 'gv-export-conversation-menu-btn';
 const RESPONSE_MENU_BUTTON_CLASS = 'gv-export-response-menu-btn';
+const REPORT_MENU_BUTTON_CLASS = 'gv-export-report-menu-btn';
+const EXPORT_MENU_ITEMS = [MENU_BUTTON_CLASS, RESPONSE_MENU_BUTTON_CLASS, REPORT_MENU_BUTTON_CLASS]
+  .map((className) => `.${className}`)
+  .join(', ');
+/** The report's own items, added by Deep Research export (`deepResearch/menuButton.ts`). */
+const DEEP_RESEARCH_MENU_ITEMS = '.gv-deep-research-download, .gv-deep-research-save-report';
 const MOVE_TO_FOLDER_BUTTON_CLASS = 'gv-move-to-folder-btn';
 const SIDEBAR_CONTAINER_SELECTOR = packaged['menu.sidebar'];
 const EXPANDED_MENU_TRIGGER_SELECTOR = packaged['menu.expandedTrigger'];
@@ -107,6 +122,25 @@ function closeMenuOverlay(menuPanel: HTMLElement): void {
     return;
   }
 
+  // React owns a Base UI panel: removing its node breaks the next render. Close it the way a
+  // keyboard user does, with Escape from inside the menu, so it never reaches as a page-wide key.
+  if (isSelfContainedRoleMenu(menuPanel)) {
+    menuPanel.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    // Still open: close it through the one expanded trigger that controls this panel, never
+    // through a page-wide outside press that could dismiss something else.
+    if (menuPanel.isConnected && menuPanel.hasAttribute('data-open')) {
+      associatedMenuTrigger(menuPanel)?.click();
+    }
+    return;
+  }
+
   try {
     menuPanel.remove();
   } catch {}
@@ -151,7 +185,10 @@ function createMenuItemButton({
   return button;
 }
 
-export function isConversationMenuPanel(menuPanel: HTMLElement): boolean {
+export function isConversationMenuPanel(
+  menuPanel: HTMLElement,
+  knownTrigger?: HTMLElement | null,
+): boolean {
   if (!isMenuPanel(menuPanel)) return false;
   if (menuPanel.classList.contains('gds-mode-switch-menu')) return false;
   if (menuPanel.querySelector('.bard-mode-list-button')) return false;
@@ -172,16 +209,41 @@ export function isConversationMenuPanel(menuPanel: HTMLElement): boolean {
   if (hasDeepResearchReportMarkers(menuContent)) return false;
 
   const hasShareButton = Boolean(menuContent.querySelector('[data-test-id="share-button"]'));
-  if (!hasShareButton) return false;
-
-  const trigger = resolveExpandedMenuTrigger(menuPanel);
+  const trigger = resolveConversationMenuTrigger(menuPanel, knownTrigger);
   const triggerTestId = trigger?.getAttribute('data-test-id') || '';
-  return CONVERSATION_MENU_TRIGGER_TEST_IDS.has(triggerTestId);
+  if (hasShareButton) {
+    return CONVERSATION_MENU_TRIGGER_TEST_IDS.has(triggerTestId);
+  }
+
+  // Base UI conversation menus have no share item; only a Base UI panel opened by a
+  // conversation ⋮ trigger qualifies. Angular panels keep the share-button rule above.
+  return (
+    isSelfContainedRoleMenu(menuPanel) &&
+    CONVERSATION_MENU_TRIGGER_TEST_IDS.has(triggerTestId) &&
+    menuContent.querySelector(MENU_ITEM_SELECTOR) !== null
+  );
 }
 
-export function getConversationMenuContext(menuPanel: HTMLElement): ConversationMenuContext | null {
-  if (!isConversationMenuPanel(menuPanel)) return null;
-  const trigger = resolveExpandedMenuTrigger(menuPanel);
+/**
+ * The expanded trigger, or for a Base UI panel only, the ⋮ trigger the person just
+ * clicked when Gemini has not linked it yet. Angular panels never borrow a trigger.
+ */
+function resolveConversationMenuTrigger(
+  menuPanel: HTMLElement,
+  knownTrigger?: HTMLElement | null,
+): HTMLElement | null {
+  const expanded = resolveExpandedMenuTrigger(menuPanel);
+  if (expanded) return expanded;
+  if (!knownTrigger?.isConnected || !isSelfContainedRoleMenu(menuPanel)) return null;
+  return knownTrigger;
+}
+
+export function getConversationMenuContext(
+  menuPanel: HTMLElement,
+  knownTrigger?: HTMLElement | null,
+): ConversationMenuContext | null {
+  if (!isConversationMenuPanel(menuPanel, knownTrigger)) return null;
+  const trigger = resolveConversationMenuTrigger(menuPanel, knownTrigger);
   return {
     menuType: trigger && isSidebarConversationTrigger(trigger) ? 'sidebar' : 'top',
     trigger,
@@ -261,17 +323,78 @@ export function injectConversationMenuExportButton(
 
 /** Remove every export item injected into a menu that is still open. */
 export function removeExportMenuItems(root: ParentNode = document): void {
-  retireOnlineMenuActions(`.${MENU_BUTTON_CLASS}, .${RESPONSE_MENU_BUTTON_CLASS}`, root);
-  root
-    .querySelectorAll(`.${MENU_BUTTON_CLASS}, .${RESPONSE_MENU_BUTTON_CLASS}`)
-    .forEach((item) => item.remove());
+  retireOnlineMenuActions(EXPORT_MENU_ITEMS, root);
+  root.querySelectorAll(EXPORT_MENU_ITEMS).forEach((item) => item.remove());
+}
+
+/**
+ * The Share & Export menu of an open Deep Research report. While the report is
+ * open, conversation export lives here instead of in the floating toolbar.
+ */
+export function isReportMenuPanel(menuPanel: HTMLElement): boolean {
+  if (!isMenuPanel(menuPanel) || !isDeepResearchReportOpen(menuPanel.ownerDocument)) return false;
+  // A conversation menu that also exports to Docs keeps its own item.
+  if (isConversationMenuPanel(menuPanel)) return false;
+  return isDeepResearchReportMenuPanel(menuPanel);
+}
+
+/** Adds conversation export to a report's Share & Export menu, ahead of the report's own items. */
+export function injectReportMenuExportButton(
+  menuPanel: HTMLElement,
+  options: ConversationMenuExportOptions,
+): HTMLElement | null {
+  if (!isReportMenuPanel(menuPanel)) return null;
+  const menuContent = findMenuContent(menuPanel);
+  if (!menuContent) return null;
+
+  const existing = menuContent.querySelector<HTMLElement>(`.${REPORT_MENU_BUTTON_CLASS}`);
+  if (existing) {
+    updateButtonLabelAndTooltip(existing, options.label, options.tooltip);
+    return existing;
+  }
+
+  const button = createMenuItemFromNativeTemplate({
+    menuContent,
+    injectedClassName: REPORT_MENU_BUTTON_CLASS,
+    iconName: 'download',
+    label: options.label,
+    tooltip: options.tooltip,
+    // Share opens a submenu; the report's own items carry their own labels.
+    excludedClassNames: [
+      'share-button',
+      MENU_BUTTON_CLASS,
+      RESPONSE_MENU_BUTTON_CLASS,
+      'gv-deep-research-download',
+      'gv-deep-research-save-report',
+    ],
+  });
+  if (!button) return null;
+  // No conversation or reply trigger opens this menu, so the online trigger
+  // check the other items use cannot pass here. The item only has to still be
+  // in the open menu.
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!menuPanel.isConnected || !menuPanel.contains(button)) return;
+    options.onClick();
+    closeMenuOverlay(menuPanel);
+  });
+  // The report's items append themselves, so they always follow this one.
+  const reportItem = menuContent.querySelector(DEEP_RESEARCH_MENU_ITEMS);
+  if (reportItem?.parentElement === menuContent) {
+    menuContent.insertBefore(button, reportItem);
+  } else {
+    menuContent.appendChild(button);
+  }
+  return button;
 }
 
 export function injectConversationMenuMoveToFolderButton(
   menuPanel: HTMLElement,
   options: ConversationMenuExportOptions,
+  knownTrigger?: HTMLElement | null,
 ): HTMLElement | null {
-  if (!isConversationMenuPanel(menuPanel)) return null;
+  if (!isConversationMenuPanel(menuPanel, knownTrigger)) return null;
   const menuContent = findMenuContent(menuPanel);
   if (!menuContent) return null;
 

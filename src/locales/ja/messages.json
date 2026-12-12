@@ -2288,6 +2288,22 @@
     "message": "調査済みサイト",
     "description": "深層研究の調査済みウェブサイトセクションヘッダー"
   },
+  "deepResearch_embedFigures": {
+    "message": "インタラクティブな図をノートに埋め込む",
+    "description": "Deep Research の Markdown エクスポートで、各インタラクティブ図の HTML をノートに書き込むスイッチ"
+  },
+  "deepResearch_embedFiguresHint": {
+    "message": "各図の HTML を別の .html ファイルにせず、.md に直接書き込みます。",
+    "description": "図の埋め込みスイッチの説明：オフのときは各図が個別の .html ファイルとして zip に入る"
+  },
+  "deepResearch_figureLink": {
+    "message": "インタラクティブな図 {number}",
+    "description": "Deep Research からエクスポートしたノートで、個別の .html ファイルとして保存した図へのリンクテキスト。{number} はレポート内での図の番号"
+  },
+  "deepResearch_figureNotIncluded": {
+    "message": "インタラクティブな図 {number} は含まれていません：Voyager が Gemini のサンドボックスから読み取れませんでした。",
+    "description": "Deep Research からエクスポートしたノートで、読み取れない図の代わりに書き込まれる注記。{number} はレポート内での図の番号"
+  },
   "visualEffect": {
     "message": "視覚効果",
     "description": "Visual effect selector label"
@@ -2665,8 +2681,12 @@
     "description": "Floating folder panel hint explaining folder gestures and context menu actions"
   },
   "floatingPanelAddCurrentHere": {
-    "message": "現在の会話をここに追加",
-    "description": "Floating folder panel folder menu item that files the open conversation into that folder"
+    "message": "現在の会話を追加",
+    "description": "Folder menu item that files the open conversation into this folder"
+  },
+  "floatingPanelAlreadyInFolder": {
+    "message": "このフォルダに追加済み",
+    "description": "Disabled folder menu item, shown in place of the add-current item when the open conversation is already in this folder"
   },
   "chatgptFoldersHint": {
     "message": "会話を整理するには：会話を開き、ブックマークボタンを押すか、フォルダを右クリックします。",
@@ -2713,7 +2733,7 @@
     "description": "Body of the one-time guide pointing at the folder section in the DeepSeek sidebar"
   },
   "folder_new_chat_in_folder": {
-    "message": "このフォルダで新規チャット",
+    "message": "新しい会話",
     "description": "Folder context menu item to create a new chat and auto-assign it to this folder"
   },
   "folder_new_chat_unavailable": {
@@ -3697,6 +3717,14 @@
   "highlightNotePlaceholder": {
     "message": "メモを追加（任意）"
   },
+  "highlightDeleteConfirm": {
+    "message": "メモも一緒に削除されます",
+    "description": "Highlight editor, after Delete on a highlight with a note: says the note goes too, beside Keep and Delete"
+  },
+  "highlightDeleteKeep": {
+    "message": "残す",
+    "description": "Highlight editor button that cancels deleting a highlight with a note"
+  },
   "highlightColor": {
     "message": "ハイライトの色"
   },
@@ -4339,6 +4367,14 @@
   "bridgeAllowAccess": {
     "message": "アクセスを許可",
     "description": "Button that asks again for 127.0.0.1 access"
+  },
+  "bridgeAllowMediaDownloads": {
+    "message": "動画と音声のダウンロードを許可",
+    "description": "Button on the Local Bridge card that asks for the optional hosts Google AI sites serve generated video and audio from"
+  },
+  "bridgeMediaAccessHint": {
+    "message": "Google AI のサイトで生成された動画や音声は、許可するとローカルブリッジでダウンロードできます。",
+    "description": "Line above the button that allows the Local Bridge to download generated video and audio"
   },
   "bridgePolicyDenied": {
     "message": "Voyager は現在ブリッジを停止しています。次回の更新後にもう一度お試しください。",

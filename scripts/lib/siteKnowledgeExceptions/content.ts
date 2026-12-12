@@ -183,8 +183,9 @@ export const CONTENT_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
     values: {
       gemini: 3,
       aistudio: 5,
+      'gemini-enterprise': 1,
     },
-    reason: 'existing native Gemini and AI Studio startup dispatch.',
+    reason: 'Native startup dispatch, including loading Enterprise services only on that host.',
   },
   {
     file: 'src/pages/content/inputCollapse/targets.ts',

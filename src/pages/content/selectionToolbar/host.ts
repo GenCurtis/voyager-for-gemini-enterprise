@@ -11,9 +11,11 @@ import { onCachedLanguageChange } from '@/utils/i18n';
 import type { StopNativeFeature } from '../featureLifecycle';
 import { createSelectionToolbarStyle } from './styles';
 
-const SELECTION_DEBOUNCE_MS = 250;
+const MOUSE_SELECTION_DEBOUNCE_MS = 50;
+const KEYBOARD_SELECTION_DEBOUNCE_MS = 250;
 const MIN_EDGE_OFFSET_PX = 10;
 const BUTTON_SELECTION_GAP_PX = 16;
+const BELOW_SELECTION_GAP_PX = 12;
 const CSS_CLASSES = {
   TOOLBAR: 'gv-selection-toolbar',
   ACTION: 'gv-selection-action',
@@ -110,7 +112,13 @@ function createHost(): SelectionToolbarHost {
       typeof range.getClientRects === 'function'
         ? range.getClientRects()[0] || rangeRect
         : rangeRect;
-    const top = firstLineRect.top - toolbarRect.height - BUTTON_SELECTION_GAP_PX;
+    let top = firstLineRect.top - toolbarRect.height - BUTTON_SELECTION_GAP_PX;
+    if (top < MIN_EDGE_OFFSET_PX) {
+      const belowTop = rangeRect.bottom + BELOW_SELECTION_GAP_PX;
+      if (belowTop + toolbarRect.height <= window.innerHeight - MIN_EDGE_OFFSET_PX) {
+        top = belowTop;
+      }
+    }
     const left = rangeRect.left + rangeRect.width / 2 - toolbarRect.width / 2;
     const maxLeft = window.innerWidth - toolbarRect.width - MIN_EDGE_OFFSET_PX;
     toolbar.style.top = `${Math.max(MIN_EDGE_OFFSET_PX, top)}px`;
@@ -258,13 +266,15 @@ function createHost(): SelectionToolbarHost {
 
   function runAction(registration: Registration): void {
     // Unregistered buttons can survive in a detached subtree; they must not begin a new action.
-    if (
-      stopped ||
-      registry.get(registration.action.id) !== registration ||
-      !range ||
-      token === null
-    )
-      return;
+    if (stopped || registry.get(registration.action.id) !== registration) return;
+    // A click soon after the selection changed would otherwise do nothing: read it now.
+    if (token === null && debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+      evaluateSelection();
+    }
+    if (!range || token === null) return;
+    if (mounted.get(registration)?.button.classList.contains(CSS_CLASSES.HIDDEN)) return;
     const accepted = token;
     const acceptedRange = range;
     const result = registration.action.run(range.cloneRange(), accepted);
@@ -349,7 +359,7 @@ function createHost(): SelectionToolbarHost {
     if (rect.width !== 0 || rect.height !== 0) showToolbar();
   }
 
-  function scheduleEvaluation(): void {
+  function scheduleEvaluation(delayMs: number): void {
     // The selection may already have changed: an action finishing now belongs to the old one.
     token = null;
     // Let the selection settle; rapid key events would otherwise each re-measure.
@@ -357,7 +367,7 @@ function createHost(): SelectionToolbarHost {
     debounceTimer = setTimeout(() => {
       debounceTimer = null;
       evaluateSelection();
-    }, SELECTION_DEBOUNCE_MS);
+    }, delayMs);
   }
 
   function onMouseUp(event: MouseEvent): void {
@@ -366,12 +376,21 @@ function createHost(): SelectionToolbarHost {
       return;
     }
     controls().forEach((control) => control.handleDismissal(event));
-    scheduleEvaluation();
+    scheduleEvaluation(MOUSE_SELECTION_DEBOUNCE_MS);
   }
 
   function onKeyUp(event: KeyboardEvent): void {
     if (controls().some((control) => control.handleDismissal(event))) return;
-    if (event.key === 'Shift' || event.key.startsWith('Arrow')) scheduleEvaluation();
+    if (event.key === 'Shift' || event.key.startsWith('Arrow')) {
+      scheduleEvaluation(KEYBOARD_SELECTION_DEBOUNCE_MS);
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    if (!toolbar || toolbar.classList.contains(CSS_CLASSES.HIDDEN)) return;
+    if (controls().some((control) => control.handleDismissal(event))) return;
+    dropSelection();
   }
 
   function relabel(): void {
@@ -386,6 +405,7 @@ function createHost(): SelectionToolbarHost {
   // Mouseup waits for a finished drag; keyup also supports keyboard selections.
   document.addEventListener('mouseup', onMouseUp);
   document.addEventListener('keyup', onKeyUp);
+  document.addEventListener('keydown', onKeyDown);
   // Relabel once the new language has loaded, not when storage changes.
   const stopFollowingLanguage = onCachedLanguageChange(relabel);
 
@@ -415,6 +435,7 @@ function createHost(): SelectionToolbarHost {
       debounceTimer = null;
       document.removeEventListener('mouseup', onMouseUp);
       document.removeEventListener('keyup', onKeyUp);
+      document.removeEventListener('keydown', onKeyDown);
       stopFollowingLanguage();
       Array.from(mounted.keys()).forEach(unmountAction);
       toolbar?.remove();

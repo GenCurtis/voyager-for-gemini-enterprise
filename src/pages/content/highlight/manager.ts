@@ -11,6 +11,7 @@ import {
   type HighlightUpdatePatch,
   normalizeHighlightColorPalette,
 } from '@/core/types/highlight';
+import { DARK_READER_SKIP_CLASS } from '@/core/ui/darkReader';
 import { buildConversationIdFromUrl } from '@/core/utils/conversationIdentity';
 
 import {
@@ -39,6 +40,7 @@ function injectStyles(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
+  style.classList.add(DARK_READER_SKIP_CLASS);
   style.textContent = highlightStyles;
   document.head.appendChild(style);
 }
@@ -53,6 +55,7 @@ export class HighlightManager {
   );
   private destroyed = false;
   private observer: MutationObserver | null = null;
+  private observingCharacterData = false;
   private renderTimer: number | null = null;
   private reloadTimer: number | null = null;
   private currentRoute = '';
@@ -132,7 +135,9 @@ export class HighlightManager {
     if (this.destroyed) return;
     injectStyles();
     this.ensureLiveRegion();
-    if (!(await this.refreshScopeForCurrentRoute()) || this.destroyed) return;
+    // Without a scope yet, still watch the page: an account named later loads its records.
+    await this.refreshScopeForCurrentRoute();
+    if (this.destroyed) return;
 
     document.addEventListener('click', this.onDocumentClick, true);
     document.addEventListener('keydown', this.onDocumentKeydown, true);
@@ -223,13 +228,25 @@ export class HighlightManager {
     if (this.destroyed || !this.accountHints) return false;
     const followed = followPageAccount(this.accountHints);
     if (followed !== 'switched') {
+      const emailAppeared = this.accountHints.email === null && followed.email !== null;
       this.accountHints = followed;
+      if (emailAppeared) void this.adoptNamedAccount();
       return false;
     }
     this.routeEpoch++;
     this.loadGeneration++;
     this.leavePage();
     return true;
+  }
+
+  /**
+   * The page named its account only after the records loaded, so they came from the scope its
+   * `/u/N` slot alone gave. Load the named account's records when that scope differs.
+   */
+  private async adoptNamedAccount(): Promise<void> {
+    const loadedKey = this.accountScope?.accountKey;
+    if (!(await this.refreshScopeForCurrentRoute()) || this.destroyed) return;
+    if (this.accountScope?.accountKey !== loadedKey) await this.reload();
   }
 
   /** Forget everything shown for the previous chat or account and load the current one. */
@@ -376,17 +393,31 @@ export class HighlightManager {
         return;
       }
       if (this.checkAccount()) return;
+      if (this.records.size === 0 && this.marks.elements.size === 0) return;
       this.renderAll();
     }, RENDER_DEBOUNCE_MS);
   }
 
   private observeDocument(): void {
     if (!this.observer || this.destroyed || !document.body) return;
-    this.observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const needCharacterData = this.records.size > 0;
+    this.observingCharacterData = needCharacterData;
+    this.observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: needCharacterData,
+    });
   }
 
   private renderAll(): void {
     if (this.destroyed) return;
+    if (this.records.size === 0 && this.marks.elements.size === 0) {
+      if (this.observingCharacterData) {
+        this.observer?.disconnect();
+        this.observeDocument();
+      }
+      return;
+    }
     this.observer?.disconnect();
     try {
       this.marks.render(this.records);
@@ -418,7 +449,7 @@ export class HighlightManager {
     const updated = await this.client.update(scope, record.conversationId, record.id, patch);
     if (!this.isCurrentMutation(identity)) return;
     this.records.set(updated.id, updated);
-    this.marks.updateColor(updated.id, updated.color);
+    this.marks.update(updated);
     this.timelineAnnotations.render();
   }
 
@@ -469,7 +500,6 @@ export class HighlightManager {
     document.removeEventListener('keydown', this.onDocumentKeydown, true);
     window.removeEventListener('hashchange', this.onHashChange);
     window.removeEventListener('popstate', this.onRouteEvent);
-    chrome.runtime.onMessage.removeListener(this.onRuntimeMessage);
     if (this.renderTimer !== null) window.clearTimeout(this.renderTimer);
     if (this.reloadTimer !== null) window.clearTimeout(this.reloadTimer);
     this.navigation.destroy();
@@ -479,5 +509,10 @@ export class HighlightManager {
     this.liveRegion?.remove();
     this.liveRegion = null;
     document.getElementById(STYLE_ID)?.remove();
+    // Last: after an extension update this context is invalidated and the call can throw, which
+    // must not leave the old marks, editor and listeners on the page.
+    try {
+      chrome.runtime.onMessage.removeListener(this.onRuntimeMessage);
+    } catch {}
   }
 }

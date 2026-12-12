@@ -2288,6 +2288,22 @@
     "message": "조사한 웹사이트",
     "description": "Deep Research 조사한 웹사이트 섹션 헤더"
   },
+  "deepResearch_embedFigures": {
+    "message": "인터랙티브 그림을 노트에 포함",
+    "description": "Deep Research Markdown 내보내기에서 각 인터랙티브 그림의 HTML을 노트에 넣는 스위치"
+  },
+  "deepResearch_embedFiguresHint": {
+    "message": "각 그림의 HTML을 별도 .html 파일로 저장하지 않고 .md에 직접 넣습니다.",
+    "description": "그림 포함 스위치 설명: 끄면 각 그림이 별도 .html 파일로 zip에 들어감"
+  },
+  "deepResearch_figureLink": {
+    "message": "인터랙티브 그림 {number}",
+    "description": "Deep Research에서 내보낸 노트에서 별도 .html 파일로 저장된 그림을 가리키는 링크 텍스트. {number}는 보고서 안에서의 그림 번호"
+  },
+  "deepResearch_figureNotIncluded": {
+    "message": "인터랙티브 그림 {number}은(는) 포함되지 않았습니다: Voyager가 Gemini 샌드박스에서 읽지 못했습니다.",
+    "description": "Deep Research에서 내보낸 노트에서 읽을 수 없는 그림 대신 들어가는 안내. {number}는 보고서 안에서의 그림 번호"
+  },
   "visualEffect": {
     "message": "시각 효과",
     "description": "Visual effect selector label"
@@ -2665,8 +2681,12 @@
     "description": "Floating folder panel hint explaining folder gestures and context menu actions"
   },
   "floatingPanelAddCurrentHere": {
-    "message": "현재 대화를 여기에 추가",
-    "description": "Floating folder panel folder menu item that files the open conversation into that folder"
+    "message": "현재 대화 추가",
+    "description": "Folder menu item that files the open conversation into this folder"
+  },
+  "floatingPanelAlreadyInFolder": {
+    "message": "이미 이 폴더에 있음",
+    "description": "Disabled folder menu item, shown in place of the add-current item when the open conversation is already in this folder"
   },
   "chatgptFoldersHint": {
     "message": "대화를 정리하려면: 대화를 연 다음 북마크 버튼을 누르거나 폴더를 우클릭하세요.",
@@ -2713,7 +2733,7 @@
     "description": "Body of the one-time guide pointing at the folder section in the DeepSeek sidebar"
   },
   "folder_new_chat_in_folder": {
-    "message": "이 폴더에서 새 채팅",
+    "message": "새 대화",
     "description": "Folder context menu item to create a new chat and auto-assign it to this folder"
   },
   "folder_new_chat_unavailable": {
@@ -3697,6 +3717,14 @@
   "highlightNotePlaceholder": {
     "message": "메모 추가(선택 사항)"
   },
+  "highlightDeleteConfirm": {
+    "message": "메모도 함께 삭제됩니다",
+    "description": "Highlight editor, after Delete on a highlight with a note: says the note goes too, beside Keep and Delete"
+  },
+  "highlightDeleteKeep": {
+    "message": "유지",
+    "description": "Highlight editor button that cancels deleting a highlight with a note"
+  },
   "highlightColor": {
     "message": "하이라이트 색상"
   },
@@ -4339,6 +4367,14 @@
   "bridgeAllowAccess": {
     "message": "접근 허용",
     "description": "Button that asks again for 127.0.0.1 access"
+  },
+  "bridgeAllowMediaDownloads": {
+    "message": "동영상 및 오디오 다운로드 허용",
+    "description": "Button on the Local Bridge card that asks for the optional hosts Google AI sites serve generated video and audio from"
+  },
+  "bridgeMediaAccessHint": {
+    "message": "Google AI 사이트에서 만든 동영상과 오디오는 허용하면 로컬 브리지로 다운로드할 수 있습니다.",
+    "description": "Line above the button that allows the Local Bridge to download generated video and audio"
   },
   "bridgePolicyDenied": {
     "message": "Voyager가 브리지를 잠시 껐습니다. 다음 업데이트 후 다시 확인하세요.",

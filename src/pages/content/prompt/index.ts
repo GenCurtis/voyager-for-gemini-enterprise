@@ -1,23 +1,4 @@
-/* Prompt Manager content module
- * - Injects a floating trigger button using the extension icon
- * - Opens a small anchored panel above the trigger (default)
- * - Panel supports: i18n language switch, add prompt, tag chips, search, copy
- * - Optional lock to pin panel position; when locked, panel is draggable and persisted
- *
- * This file assembles the panel and switches between its two views; each part
- * lives in its own module:
- * - promptTrigger.ts: the ball, its position and visibility, the release-notes announcement
- * - promptPanelChrome.ts: header, search bar, tag strip and footer elements
- * - promptPanelPlacement.ts: anchoring, lock, drag
- * - promptListView.ts: tag filter and prompt rows
- * - savedLibraryView.ts: starred messages and highlights
- * - promptEditForm.ts: add and edit a prompt
- * - promptPreview.ts: the hover card with the rendered prompt (via promptMarkdownLoader.ts)
- * - promptVersionBadge.ts, promptThemeToggle.ts, promptViewModeToggle.ts: header controls
- * - promptPrefs.ts: how panel and trigger preferences are read and written
- * - promptStartup.ts: settings read before mounting, legacy preference migration
- * - promptI18n.ts, promptSettingsButton.ts, promptSupportLink.ts: language, footer links
- */
+/** Mounts the prompt trigger, panel and saved library for one host page. */
 import browser from 'webextension-polyfill';
 
 import { createStarIcon } from '@/core/icons/folderIcons';
@@ -231,6 +212,7 @@ export async function startPromptManager(
       preview,
       settings: listSettings,
       savedTags,
+      isOpen: () => open,
       t: i18n.t,
       setNotice,
       insert: site.insert,
@@ -249,6 +231,9 @@ export async function startPromptManager(
     let panelView: PMPanelView = 'prompts';
     let promptSearchValue = '';
     let starredSearchValue = '';
+    let tagsDirty = true;
+    let listDirty = true;
+    let searchDebounceTimer: number | null = null;
 
     function setNotice(text: string, kind: 'ok' | 'err' = 'ok') {
       if (!text) {
@@ -298,6 +283,11 @@ export async function startPromptManager(
     }
 
     function renderActiveList(): void {
+      if (!open) {
+        listDirty = true;
+        return;
+      }
+      listDirty = false;
       if (panelView === 'starred') saved.render();
       else listView.render();
     }
@@ -349,7 +339,22 @@ export async function startPromptManager(
       void library.retry();
       panel.classList.remove('gv-hidden');
       placement.place();
+      if (panelView === 'starred') {
+        void saved.load();
+      } else {
+        if (tagsDirty) {
+          tagsDirty = false;
+          listView.renderTags();
+        }
+        if (listDirty) {
+          listDirty = false;
+          listView.render();
+        } else {
+          listView.flushPendingMarkdown();
+        }
+      }
       listView.scheduleTagScrollHint();
+      searchInput.focus({ preventScroll: true });
     }
 
     function closePanel(): void {
@@ -370,21 +375,20 @@ export async function startPromptManager(
       placement.applyTexts();
       viewMode.applyTexts();
       applyPanelViewUI();
-      listView.renderTags();
-      renderActiveList();
+      if (open) {
+        tagsDirty = false;
+        listView.renderTags();
+        renderActiveList();
+      } else {
+        tagsDirty = true;
+        listDirty = true;
+      }
     }
 
     // Events
     const togglePanel = () => {
       if (open) closePanel();
-      else {
-        openPanel();
-        if (panelView === 'starred') void saved.load();
-        else {
-          listView.renderTags();
-          listView.render();
-        }
-      }
+      else openPanel();
     };
     trigger.enable(togglePanel, () => open || togglePanel());
 
@@ -420,11 +424,15 @@ export async function startPromptManager(
       if (open) closePanel();
     });
 
-    // Close on Escape
+    // Close on Escape (dismiss sub-views/forms before closing the whole panel)
     const onWindowKeyDown = (ev: KeyboardEvent) => {
       if (!open) return;
       if (ev.key !== 'Escape') return;
       if (saved.handleEscape()) return;
+      if (form.isOpen()) {
+        form.hide();
+        return;
+      }
       closePanel();
     };
     window.addEventListener('keydown', onWindowKeyDown, { passive: true });
@@ -462,8 +470,14 @@ export async function startPromptManager(
     };
 
     function showLibrary(changedElsewhere: boolean): void {
-      listView.renderTags();
-      renderActiveList();
+      if (open) {
+        tagsDirty = false;
+        listView.renderTags();
+        renderActiveList();
+      } else {
+        tagsDirty = true;
+        listDirty = true;
+      }
       if (changedElsewhere) setNotice(i18n.t('syncSuccess') || 'Synced', 'ok');
     }
 
@@ -479,22 +493,42 @@ export async function startPromptManager(
     });
 
     searchInput.addEventListener('input', () => {
-      if (panelView === 'starred') starredSearchValue = searchInput.value || '';
-      else promptSearchValue = searchInput.value || '';
-      renderActiveList();
+      const value = searchInput.value || '';
+      if (panelView === 'starred') starredSearchValue = value;
+      else promptSearchValue = value;
+      if (searchDebounceTimer !== null) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+      }
+      if (!value) {
+        renderActiveList();
+        return;
+      }
+      searchDebounceTimer = window.setTimeout(() => {
+        searchDebounceTimer = null;
+        renderActiveList();
+      }, 120);
     });
 
     backupBtn.addEventListener('click', () => {
       switchPanelView('starred');
     });
 
-    // Initialize
+    // Initialize shell + lightweight row skeleton (Markdown/KaTeX stays deferred until openPanel)
     refreshUITexts();
+    tagsDirty = false;
+    listDirty = false;
+    listView.renderTags();
+    listView.render();
 
     // Return destroy function
     return {
       destroy: () => {
         try {
+          if (searchDebounceTimer !== null) {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = null;
+          }
           window.removeEventListener('resize', onWindowResize);
           window.removeEventListener('pointerdown', onWindowPointerDown, { capture: true });
           stopSurfaceWatch();

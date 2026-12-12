@@ -2288,6 +2288,22 @@
     "message": "Исследованные сайты",
     "description": "Заголовок раздела исследованных сайтов Deep Research"
   },
+  "deepResearch_embedFigures": {
+    "message": "Встроить интерактивные рисунки",
+    "description": "Переключатель экспорта Deep Research в Markdown, записывающий HTML каждого интерактивного рисунка в заметку"
+  },
+  "deepResearch_embedFiguresHint": {
+    "message": "Записывать HTML каждого рисунка прямо в .md, а не в отдельный файл .html.",
+    "description": "Подсказка переключателя рисунков: если он выключен, каждый рисунок сохраняется в zip отдельным файлом .html"
+  },
+  "deepResearch_figureLink": {
+    "message": "Интерактивный рисунок {number}",
+    "description": "Текст ссылки в экспортированной заметке Deep Research на рисунок, сохранённый отдельным файлом .html; {number} — номер рисунка в отчёте"
+  },
+  "deepResearch_figureNotIncluded": {
+    "message": "Интерактивный рисунок {number} не включён: Voyager не смог прочитать его из песочницы Gemini.",
+    "description": "Пишется в экспортированную заметку Deep Research вместо рисунка, который Voyager не может прочитать; {number} — номер рисунка в отчёте"
+  },
   "visualEffect": {
     "message": "Визуальные эффекты",
     "description": "Visual effect selector label"
@@ -2665,8 +2681,12 @@
     "description": "Floating folder panel hint explaining folder gestures and context menu actions"
   },
   "floatingPanelAddCurrentHere": {
-    "message": "Добавить текущий диалог сюда",
-    "description": "Floating folder panel folder menu item that files the open conversation into that folder"
+    "message": "Добавить текущий диалог",
+    "description": "Folder menu item that files the open conversation into this folder"
+  },
+  "floatingPanelAlreadyInFolder": {
+    "message": "Уже в этой папке",
+    "description": "Disabled folder menu item, shown in place of the add-current item when the open conversation is already in this folder"
   },
   "chatgptFoldersHint": {
     "message": "Чтобы добавить диалог: откройте его и нажмите кнопку закладки или щёлкните папку правой кнопкой.",
@@ -2713,7 +2733,7 @@
     "description": "Body of the one-time guide pointing at the folder section in the DeepSeek sidebar"
   },
   "folder_new_chat_in_folder": {
-    "message": "Новый чат в этой папке",
+    "message": "Новый диалог",
     "description": "Folder context menu item to create a new chat and auto-assign it to this folder"
   },
   "folder_new_chat_unavailable": {
@@ -3697,6 +3717,14 @@
   "highlightNotePlaceholder": {
     "message": "Добавить заметку (необязательно)"
   },
+  "highlightDeleteConfirm": {
+    "message": "Заметка тоже будет удалена",
+    "description": "Highlight editor, after Delete on a highlight with a note: says the note goes too, beside Keep and Delete"
+  },
+  "highlightDeleteKeep": {
+    "message": "Оставить",
+    "description": "Highlight editor button that cancels deleting a highlight with a note"
+  },
   "highlightColor": {
     "message": "Цвет выделения"
   },
@@ -4339,6 +4367,14 @@
   "bridgeAllowAccess": {
     "message": "Разрешить доступ",
     "description": "Button that asks again for 127.0.0.1 access"
+  },
+  "bridgeAllowMediaDownloads": {
+    "message": "Разрешить загрузку видео и аудио",
+    "description": "Button on the Local Bridge card that asks for the optional hosts Google AI sites serve generated video and audio from"
+  },
+  "bridgeMediaAccessHint": {
+    "message": "Видео и аудио, созданные на сайтах Google AI, можно скачивать через локальный мост после разрешения.",
+    "description": "Line above the button that allows the Local Bridge to download generated video and audio"
   },
   "bridgePolicyDenied": {
     "message": "Voyager временно отключил мост. Проверьте снова после следующего обновления.",

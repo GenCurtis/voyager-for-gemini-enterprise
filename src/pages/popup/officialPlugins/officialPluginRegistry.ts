@@ -5,8 +5,7 @@
  * switch, stay with `featureOwners.ts` and the legacy bindings.
  *
  * The rows live in `officialPluginEntries.ts`. A plugin joins that table in the
- * same change that removes its old settings row, so one switch never shows twice (see
- * `README.md` in this directory).
+ * same change that removes its old settings row, so one switch never shows twice.
  */
 import { StorageKeys } from '@/core/types/common';
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
@@ -107,7 +106,7 @@ export interface OfficialPluginSlider {
 }
 
 export type OfficialPanelId = 'formulaCopy' | 'contextSync' | 'visualEffect' | 'timeline';
-export type OfficialControlId = 'responseNotification';
+export type OfficialControlId = 'responseNotification' | 'localBridge';
 
 /**
  * The sync keys each panel shows. The runtime reads them itself (no value

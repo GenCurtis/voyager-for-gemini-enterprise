@@ -428,6 +428,11 @@ export const NON_SETTINGS_BACKUP_POLICIES = {
     disposition: 'device-local',
     reason: 'Per-site panel coordinates belong to this device and viewport.',
   },
+  [StorageKeys.PANEL_CREATE_DRAFT_PREFIX]: {
+    storage: 'local',
+    disposition: 'device-local',
+    reason: "The panel Create tab's unsent request stays on this device, like composer drafts.",
+  },
   [StorageKeys.FOLDER_PROJECT_PENDING_FOLDER_ID]: {
     storage: 'local',
     disposition: 'transient',
@@ -500,6 +505,11 @@ export const NON_SETTINGS_BACKUP_POLICIES = {
     storage: 'local',
     disposition: 'device-local',
     reason: 'Bridge policy high-water mark; restoring an older one could re-allow a revoked op.',
+  },
+  [StorageKeys.BRIDGE_SITE_POLICY_HIGH_WATER_PREFIX]: {
+    storage: 'local',
+    disposition: 'device-local',
+    reason: 'Per-site bridge policy high-water marks must not be rolled back by a restore.',
   },
   [StorageKeys.BRIDGE_OUTBOX]: {
     storage: 'local',

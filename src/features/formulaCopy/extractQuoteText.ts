@@ -4,10 +4,20 @@ import { extractLatexSource, isDisplayMode } from './formulaSource';
 
 const BLOCK = /^(P|DIV|LI|UL|OL|BLOCKQUOTE|PRE|H[1-6]|TR)$/;
 
+function isGeminiUserLine(element: Element): boolean {
+  return (
+    element.tagName === 'P' &&
+    element.parentElement?.querySelector(':scope > .cdk-visually-hidden') !== null
+  );
+}
+
 function selectedText(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? '';
   if (node instanceof Element) {
-    if (node.matches('script, style, [hidden], [aria-hidden="true"]')) return '';
+    if (node.matches('script, style, [hidden]')) return '';
+    // aria-hidden text duplicates or hides content (KaTeX's visual layer, a quote marker), except a
+    // Gemini user line: it is the visible text, read to screen readers through a hidden copy (#1130).
+    if (node.matches('[aria-hidden="true"]') && !isGeminiUserLine(node)) return '';
     if (
       node.matches('p, div') &&
       node.childNodes.length === 1 &&

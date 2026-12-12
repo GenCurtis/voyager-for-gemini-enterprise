@@ -2288,6 +2288,22 @@
     "message": "المواقع المبحوثة",
     "description": "عنوان قسم المواقع المبحوثة في Deep Research"
   },
+  "deepResearch_embedFigures": {
+    "message": "تضمين الأشكال التفاعلية",
+    "description": "مفتاح في تصدير Deep Research بصيغة Markdown يكتب HTML كل شكل تفاعلي داخل الملاحظة"
+  },
+  "deepResearch_embedFiguresHint": {
+    "message": "يكتب HTML كل شكل داخل ملف .md نفسه بدلًا من حفظه في ملف .html منفصل.",
+    "description": "تلميح مفتاح الأشكال: عند إيقافه يُحفظ كل شكل في ملف zip كملف .html مستقل"
+  },
+  "deepResearch_figureLink": {
+    "message": "الشكل التفاعلي {number}",
+    "description": "نص الرابط في ملاحظة Deep Research المُصدَّرة إلى شكل محفوظ كملف .html مستقل؛ {number} هو ترتيب الشكل في التقرير"
+  },
+  "deepResearch_figureNotIncluded": {
+    "message": "لم يُضمَّن الشكل التفاعلي {number}: لم يتمكن Voyager من قراءته من بيئة Gemini المعزولة.",
+    "description": "يُكتب في ملاحظة Deep Research المُصدَّرة مكان شكل لا يستطيع Voyager قراءته؛ {number} هو ترتيب الشكل في التقرير"
+  },
   "visualEffect": {
     "message": "المؤثرات البصرية",
     "description": "Visual effect selector label"
@@ -2665,8 +2681,12 @@
     "description": "Floating folder panel hint explaining folder gestures and context menu actions"
   },
   "floatingPanelAddCurrentHere": {
-    "message": "أضف المحادثة الحالية هنا",
-    "description": "Floating folder panel folder menu item that files the open conversation into that folder"
+    "message": "إضافة المحادثة الحالية",
+    "description": "Folder menu item that files the open conversation into this folder"
+  },
+  "floatingPanelAlreadyInFolder": {
+    "message": "موجودة بالفعل في هذا المجلد",
+    "description": "Disabled folder menu item, shown in place of the add-current item when the open conversation is already in this folder"
   },
   "chatgptFoldersHint": {
     "message": "لحفظ محادثة في مجلد: افتحها، ثم انقر زر الإشارة المرجعية أو انقر بزر الفأرة الأيمن على مجلد.",
@@ -2713,7 +2733,7 @@
     "description": "Body of the one-time guide pointing at the folder section in the DeepSeek sidebar"
   },
   "folder_new_chat_in_folder": {
-    "message": "محادثة جديدة في هذا المجلد",
+    "message": "محادثة جديدة",
     "description": "Folder context menu item to create a new chat and auto-assign it to this folder"
   },
   "folder_new_chat_unavailable": {
@@ -3697,6 +3717,14 @@
   "highlightNotePlaceholder": {
     "message": "إضافة ملاحظة (اختياري)"
   },
+  "highlightDeleteConfirm": {
+    "message": "ستُحذف الملاحظة أيضًا",
+    "description": "Highlight editor, after Delete on a highlight with a note: says the note goes too, beside Keep and Delete"
+  },
+  "highlightDeleteKeep": {
+    "message": "إبقاء",
+    "description": "Highlight editor button that cancels deleting a highlight with a note"
+  },
   "highlightColor": {
     "message": "لون التمييز"
   },
@@ -4339,6 +4367,14 @@
   "bridgeAllowAccess": {
     "message": "السماح بالوصول",
     "description": "Button that asks again for 127.0.0.1 access"
+  },
+  "bridgeAllowMediaDownloads": {
+    "message": "السماح بتنزيل الفيديو والصوت",
+    "description": "Button on the Local Bridge card that asks for the optional hosts Google AI sites serve generated video and audio from"
+  },
+  "bridgeMediaAccessHint": {
+    "message": "يمكن تنزيل الفيديو والصوت اللذين تنشئهما مواقع Google AI عبر الجسر المحلي بعد السماح بذلك.",
+    "description": "Line above the button that allows the Local Bridge to download generated video and audio"
   },
   "bridgePolicyDenied": {
     "message": "أوقف Voyager الجسر مؤقتًا. تحقّق مجددًا بعد التحديث القادم.",

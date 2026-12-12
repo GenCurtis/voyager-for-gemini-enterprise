@@ -1,7 +1,7 @@
 /**
  * Gemini Voyager — Plugin Ecosystem: core type contracts.
  *
- * Design goals (see ./README.md):
+ * Design goals:
  *  - **Declarative-first.** The default plugin tier ships only data (CSS + JSON
  *    describing DOM operations). The interpreting engine lives in the extension
  *    package, so declarative plugins are Chrome MV3 "remotely-hosted code"
@@ -282,7 +282,7 @@ export interface PluginContributions {
  * everywhere, remote-loadable, non-derivative.
  * `scripted` = ships JS; would run via `chrome.userScripts` (gated behind the
  * user's "Allow User Scripts" toggle) and is unavailable on Safari. Only the local
- * gate admits it, on request; no build runs it yet (`scripted/README.md`).
+ * gate admits it, on request; no build runs it yet.
  */
 export type PluginTier = 'declarative' | 'scripted';
 
@@ -340,9 +340,10 @@ export interface PluginRequirements {
   /** Semantic selector keys the plugin expects the site adapter to define. */
   readonly semantic?: readonly string[];
   /**
-   * Device classes the plugin runs on. Absent means `["desktop"]`: a phone
-   * reports `needs-form-factor` until a plugin adds `"mobile"`. A build that
-   * predates the key ignores it and runs the plugin as it always did.
+   * Device classes the plugin runs on. Absent means both
+   * (`DEFAULT_PLUGIN_FORM_FACTORS`); `["desktop"]` makes a phone report
+   * `needs-form-factor`. A build that predates the key ignores it and runs the
+   * plugin as it always did.
    */
   readonly formFactors?: readonly FormFactor[];
 }

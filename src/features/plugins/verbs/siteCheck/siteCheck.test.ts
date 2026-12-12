@@ -12,10 +12,12 @@ import { collectProbes, runProbes } from './probes';
 import {
   LOCAL_SELECTOR_PLACEHOLDER,
   buildSiteCheckReport,
+  conversationChecksSkipped,
   describePick,
   formatSiteCheckMarkdown,
   pluginIds,
   serializeSiteCheckReport,
+  siteCheckOutcome,
 } from './report';
 
 const SECRETS = [
@@ -126,6 +128,21 @@ describe('site check report privacy', () => {
     expect(picked.path.at(-1)?.matches).toContain('site · assistantTurn');
   });
 
+  it("keeps a message's classes out of a pick even when no turn selector finds the message", () => {
+    // A redesign breaks the turn selectors exactly when people are asked to pick elements.
+    document.body.innerHTML = `<main class="app-shell"><article class="turn-card"><div class="response-body">
+      <pre class="code-block"><code id="code" class="code-line">x</code></pre></div></article></main>`;
+    const picked = describePick(document.getElementById('code')!, [], pluginIds([]));
+    const inMessage = picked.path.filter((step) => !step.element.startsWith('main'));
+    expect(inMessage.map((step) => step.element.split('[')[0])).toEqual([
+      'article',
+      'div',
+      'pre',
+      'code',
+    ]);
+    expect(picked.skeleton.join('\n')).not.toMatch(/code-line|turn-card|response-body/);
+  });
+
   it('prefills the issue form with a short title and summary, never the report', () => {
     conversationFixture();
     const { report } = checkPage(
@@ -139,6 +156,37 @@ describe('site check report privacy', () => {
     expect(url.searchParams.get('extension-version')).toBe('2.2.1');
     expect(url.toString().length).toBeLessThan(1000);
     expect(url.toString()).not.toContain('Selectors');
+  });
+});
+
+describe('site check outcome on a conversation URL (#1113)', () => {
+  const reportFor = () =>
+    buildSiteCheckReport({
+      url: URL_WITH_ID,
+      doc: document,
+      adapter: claude,
+      results: runProbes(collectProbes(claude, null, 'self'), {
+        doc: document,
+        conversation: true,
+      }),
+      statuses: [],
+      picked: null,
+      diagnostics,
+    });
+
+  it("says it can't tell before the messages mount, and agrees with the panel's note", () => {
+    conversationFixture();
+    document.querySelector('[data-autoscroll-container]')!.remove();
+    const report = reportFor();
+    expect(siteCheckOutcome(report)).toBe('unknown');
+    expect(conversationChecksSkipped(report)).toBe(true);
+  });
+
+  it('stays broken before the messages mount when the composer is missing', () => {
+    conversationFixture();
+    document.querySelector('[data-autoscroll-container]')!.remove();
+    document.querySelector('[data-composer-card-holder]')!.remove();
+    expect(siteCheckOutcome(reportFor())).toBe('broken');
   });
 });
 
@@ -195,6 +243,52 @@ describe('site check primitive', () => {
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(panel()).toBeUndefined();
+  });
+
+  describe('launcher dot and summary reflect the last check (#1113)', () => {
+    const dotState = () =>
+      document
+        .querySelector('.gv-site-check-launcher')
+        ?.shadowRoot?.querySelector('.gv-sc-dot')
+        ?.getAttribute('data-state');
+    const skippedNote = () => panel()?.querySelector('.gv-sc-skipped');
+
+    it('stays neutral until a check runs, then shows ok on a conversation that matches', () => {
+      activate(claude, { statuses: [], manifests: [] });
+      expect(dotState()).toBeNull();
+      launcher()!.click();
+      expect(dotState()).toBe('ok');
+      expect(skippedNote()).toBeNull();
+    });
+
+    it("says it can't tell on a home page whose empty message area alone matches", () => {
+      // A new chat: the scroll container is mounted, but no message is on screen.
+      document.querySelectorAll('[data-testid$="-message"]').forEach((node) => node.remove());
+      activate(claude, { statuses: [], manifests: [] });
+      launcher()!.click();
+      expect(dotState()).toBe('unknown');
+      expect(skippedNote()?.textContent).toMatch(/could not run on this page/);
+    });
+
+    it('shows broken when an expected element is missing, even with conversation checks skipped', () => {
+      document.querySelector('[data-autoscroll-container]')!.remove();
+      document.querySelector('[data-composer-card-holder]')!.remove();
+      activate(claude, { statuses: [], manifests: [] });
+      launcher()!.click();
+      expect(dotState()).toBe('broken');
+      expect(panel()!.querySelector('.gv-sc-summary')?.getAttribute('data-state')).toBe('broken');
+      expect(skippedNote()).not.toBeNull();
+
+      // Check again after the composer comes back: the dot follows the latest check.
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div data-composer-card-holder><div><div data-testid="chat-input" contenteditable="true"></div></div></div>',
+      );
+      [...panel()!.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Check again')!
+        .click();
+      expect(dotState()).toBe('unknown');
+    });
   });
 
   it('adds the picked element to the report and removes everything when the plugin stops', async () => {

@@ -2288,6 +2288,22 @@
     "message": "Researched Websites",
     "description": "Deep Research researched websites section header"
   },
+  "deepResearch_embedFigures": {
+    "message": "Embed interactive figures",
+    "description": "Label for the Deep Research Markdown export switch that writes each interactive figure's HTML into the note"
+  },
+  "deepResearch_embedFiguresHint": {
+    "message": "Write each figure's HTML into the .md instead of saving it as a separate .html file.",
+    "description": "Hint for the Deep Research embed figures switch: off saves every figure as its own .html file in the zip"
+  },
+  "deepResearch_figureLink": {
+    "message": "Interactive figure {number}",
+    "description": "Link text in an exported Deep Research note pointing to a figure saved as its own .html file; {number} is the figure's place in the report"
+  },
+  "deepResearch_figureNotIncluded": {
+    "message": "Interactive figure {number} is not included: Voyager could not read it from Gemini's sandbox.",
+    "description": "Written into an exported Deep Research note where a figure Voyager cannot read stood; {number} is the figure's place in the report"
+  },
   "visualEffect": {
     "message": "Visual effects",
     "description": "Visual effect selector label"
@@ -2569,7 +2585,7 @@
     "description": "Aria-label for the collapse button (screen readers)"
   },
   "folder_new_chat_in_folder": {
-    "message": "New chat in this folder",
+    "message": "New conversation",
     "description": "Folder context menu item to create a new chat and auto-assign it to this folder"
   },
   "folder_new_chat_unavailable": {
@@ -2673,8 +2689,12 @@
     "description": "Floating folder panel hint explaining folder gestures and context menu actions"
   },
   "floatingPanelAddCurrentHere": {
-    "message": "Add current conversation here",
-    "description": "Floating folder panel folder menu item that files the open conversation into that folder"
+    "message": "Add current conversation",
+    "description": "Folder menu item that files the open conversation into this folder"
+  },
+  "floatingPanelAlreadyInFolder": {
+    "message": "Already in this folder",
+    "description": "Disabled folder menu item, shown in place of the add-current item when the open conversation is already in this folder"
   },
   "chatgptFoldersHint": {
     "message": "To file a conversation: open it, then click the bookmark button or right-click a folder.",
@@ -3697,6 +3717,14 @@
   "highlightNotePlaceholder": {
     "message": "Add a note (optional)"
   },
+  "highlightDeleteConfirm": {
+    "message": "The note will be deleted too",
+    "description": "Highlight editor, after Delete on a highlight with a note: says the note goes too, beside Keep and Delete"
+  },
+  "highlightDeleteKeep": {
+    "message": "Keep",
+    "description": "Highlight editor button that cancels deleting a highlight with a note"
+  },
   "highlightColor": {
     "message": "Highlight color"
   },
@@ -4339,6 +4367,14 @@
   "bridgeAllowAccess": {
     "message": "Allow access",
     "description": "Button that asks again for 127.0.0.1 access"
+  },
+  "bridgeAllowMediaDownloads": {
+    "message": "Allow video and audio downloads",
+    "description": "Button on the Local Bridge card that asks for the optional hosts Google AI sites serve generated video and audio from"
+  },
+  "bridgeMediaAccessHint": {
+    "message": "Videos and audio that Google AI sites make can be downloaded through the bridge once you allow it.",
+    "description": "Line above the button that allows the Local Bridge to download generated video and audio"
   },
   "bridgePolicyDenied": {
     "message": "Voyager has turned the bridge off for now. Check again after the next update.",

@@ -19,7 +19,7 @@ import { initI18n } from '@/utils/i18n';
 import { admitAIStudioFolders } from './aistudioFolderStartup';
 import { startAIStudioSidebarLayout } from './aistudioSidebarStartup';
 import { admitBatchDelete } from './batchDeleteStartup';
-import { answerContentScriptPing, claimContentScript } from './contentScriptHandoff';
+import { claimContentScript } from './contentScriptHandoff';
 import { startDevSettingsBridge } from './devSettingsBridge';
 import { flushDraftsBeforeUnload } from './draftSave/draftUnloadFlush';
 import { installEnterpriseShadowDomSupport } from './enterpriseShadowDom';
@@ -40,6 +40,7 @@ import { NATIVE_FEATURES } from './nativeFeatures';
 import { createOnboardingCoachmarks } from './onboardingCoachmarks';
 import { registerPageErrorHandlers } from './pageErrorHandlers';
 import { PageRetiredError, createPageSteps } from './pageInitSteps';
+import { registerPageLifecycle } from './pageLifecycle';
 import { startPageSelectors } from './pageSelectorStartup';
 import { admitPalette } from './paletteStartup';
 import { ensureScheme, stopScheme } from './platformTheme/scheme';
@@ -300,14 +301,14 @@ function handleVisibilityChange(): void {
     );
     admitVisualEffectsForPage(officialAdmission, isPluginSubframe);
 
-    answerContentScriptPing();
+    registerPageLifecycle(cleanupManager, pageLifetime);
 
     // Saved Library and cloud sync need the same account identity as highlights.
     // This bridge must exist even when optional Folder Manager code never starts.
     if (!isPluginSubframe) void mountForPage(NATIVE_FEATURES.accountContextBridge);
 
     if (!isPluginSubframe) void mountForPage(NATIVE_FEATURES.chatGptJump);
-    if (!isPluginSubframe) {
+    if (!isPluginSubframe && pluginPlatformId === 'gemini-enterprise') {
       void mountForPage(NATIVE_FEATURES.enterpriseTurnInfo);
       void mountForPage(NATIVE_FEATURES.enterpriseDefaultModel);
     }
@@ -448,18 +449,6 @@ function handleVisibilityChange(): void {
 
     // Listen for visibility changes to handle tab switching
     document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    // Setup cleanup on page unload to prevent memory leaks
-    window.addEventListener('beforeunload', () => {
-      try {
-        cleanupManager.executeCleanups();
-      } catch (e) {
-        if (isExtensionContextInvalidatedError(e)) {
-          return;
-        }
-        console.error('[Gemini Voyager] Cleanup error:', e);
-      }
-    });
   } catch (e) {
     if (isExtensionContextInvalidatedError(e)) {
       return;

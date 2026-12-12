@@ -3,7 +3,7 @@
   "default_locale": "en",
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "2.3.7",
+  "version": "2.4.1",
   "action": {
     "default_popup": "src/pages/popup/index.html",
     "default_icon": {
@@ -37,7 +37,21 @@
     "https://lh3.google.com/*",
     "https://*.ggpht.com/*"
   ],
-  "optional_host_permissions": ["https://chatgpt.com/*", "http://127.0.0.1/*", "<all_urls>"],
+  "optional_host_permissions": [
+    "https://chatgpt.com/*",
+    "https://flow.google.com/*",
+    "https://www.flowmusic.app/*",
+    "https://flowmusic.app/*",
+    "https://notebook.google.com/*",
+    "https://notebooklm.google.com/*",
+    "https://*.scf.usercontent.goog/*",
+    "https://*.googlevideo.com/*",
+    "https://*.gvt1.com/*",
+    "https://*.usercontent.google.com/*",
+    "https://flow-content.google/*",
+    "http://127.0.0.1/*",
+    "<all_urls>"
+  ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; worker-src 'self'"
   },
@@ -64,6 +78,13 @@
     {
       "matches": ["https://gemini.google.com/*", "https://business.gemini.google/*"],
       "js": ["src/pages/content/usageObserverLoader.ts"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://gemini.google.com/*", "https://business.gemini.google/*"],
+      "js": ["src/pages/content/figureFrameResponderEntry.ts"],
+      "all_frames": true,
+      "match_origin_as_fallback": true,
       "run_at": "document_start"
     }
   ],

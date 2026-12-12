@@ -2,9 +2,9 @@ import { createToaster } from '@/core/ui/toast/toaster';
 
 import { DefaultModelAutoApply } from './autoApply';
 import { DefaultStars } from './defaultStars';
+import { startModelMenuDiagnostics } from './menuDiagnostics';
 import { ModelPicker } from './modelPicker';
 import { DefaultModelPreferences } from './preferences';
-import './styles.css';
 
 type SessionState = 'idle' | 'starting' | 'running' | 'stopped';
 
@@ -82,5 +82,7 @@ export async function startDefaultModelRuntime({ signal }: { signal: AbortSignal
   if (signal.aborted) return;
   const session = new DefaultModelSession();
   signal.addEventListener('abort', () => session.stop(), { once: true });
+  // Evidence for the site check report only (#1113): it watches the menu, never touches it.
+  startModelMenuDiagnostics(signal);
   await session.start();
 }

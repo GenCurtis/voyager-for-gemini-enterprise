@@ -1,4 +1,5 @@
 import { type TimelineStyle } from '@/core/types/common';
+import { DARK_READER_SKIP_CLASS } from '@/core/ui/darkReader';
 import { applyRTLClass } from '@/core/utils/rtl';
 
 import { TimelineAnnotationLayer } from './TimelineAnnotationLayer';
@@ -96,11 +97,19 @@ export class TimelineView {
   }
   measureMarkers(elements: HTMLElement[]): void {
     this.dotLayer.measureMarkerTops(elements);
-    this.firstUserTurnOffset = elements[0].offsetTop;
-    this.contentSpanPx = Math.max(
-      1,
-      elements[elements.length - 1].offsetTop - elements[0].offsetTop,
-    );
+    const tops = this.dotLayer.markerTops;
+    const measuredSpan =
+      tops.length === elements.length && tops.length >= 2 ? tops[tops.length - 1] - tops[0] : 0;
+    if (measuredSpan > 0) {
+      this.firstUserTurnOffset = tops[0];
+      this.contentSpanPx = measuredSpan;
+    } else {
+      this.firstUserTurnOffset = elements[0].offsetTop;
+      this.contentSpanPx = Math.max(
+        1,
+        elements[elements.length - 1].offsetTop - elements[0].offsetTop,
+      );
+    }
   }
   updateTimelineGeometry(): void {
     if (!this.ui.timelineBar || !this.ui.trackContent) return;
@@ -167,6 +176,8 @@ export class TimelineView {
     for (const stale of document.querySelectorAll(TIMELINE_PAGE_NODES)) stale.remove();
     this.styleElement = document.createElement('style');
     this.styleElement.dataset.gvTimeline = '';
+    // Dark Reader skips `.stylus` sheets; the vars these rules read live in contentStyle.css, which it can't see.
+    this.styleElement.classList.add(DARK_READER_SKIP_CLASS);
     this.styleElement.textContent = [
       timelineStyles,
       contextMenuStyles,
@@ -249,7 +260,7 @@ export class TimelineView {
       'wheel',
       (event) => {
         if (this.scrollContainer) this.scrollContainer.scrollTop += event.deltaY;
-        this.slider?.show();
+        this.slider?.nudgeVisible();
         event.preventDefault();
       },
       { passive: false, signal },

@@ -56,6 +56,19 @@ describe('HighlightEditor', () => {
     document.body.innerHTML = '';
   });
 
+  it('discards a cancelled edit but keeps an accidentally dismissed draft', () => {
+    editor.open(record, anchor, palette);
+    controls().note.value = 'draft';
+    controls().note.dispatchEvent(new Event('input'));
+    editor.close();
+    editor.open(record, anchor, palette);
+    expect(controls().note.value).toBe('draft');
+    controls().cancel.click();
+    editor.open(record, anchor, palette);
+    expect(controls().note.value).toBe(record.note ?? '');
+    expect(actions.save).not.toHaveBeenCalled();
+  });
+
   it('saves the edited note and color once, disables controls while saving, and restores focus', async () => {
     let finishSave = () => {};
     actions.save.mockImplementationOnce(
@@ -128,6 +141,32 @@ describe('HighlightEditor', () => {
     expect(actions.save).toHaveBeenCalledTimes(2);
   });
 
+  it('asks before deleting a highlight that carries a note, and Keep restores the buttons', async () => {
+    editor.open({ ...record, note: 'Saved note' }, anchor, palette);
+    const ui = controls();
+    const choice = () => document.querySelector<HTMLElement>('.gv-highlight-delete-confirm')!;
+
+    ui.delete.click();
+    expect(actions.delete).not.toHaveBeenCalled();
+    expect(choice().hidden).toBe(false);
+    expect(ui.delete.closest<HTMLElement>('.gv-highlight-popover-actions')!.hidden).toBe(true);
+
+    choice()
+      .querySelector<HTMLButtonElement>(
+        '.gv-highlight-popover-button:not(.gv-highlight-popover-button-destructive)',
+      )!
+      .click();
+    expect(choice().hidden).toBe(true);
+    expect(actions.delete).not.toHaveBeenCalled();
+
+    ui.delete.click();
+    choice().querySelector<HTMLButtonElement>('.gv-highlight-popover-button-destructive')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(actions.delete).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: record.id }),
+    );
+  });
+
   it('keeps pending delete drafts separate across accounts and handles a late failure after reopening', async () => {
     let failDelete!: (error: Error) => void;
     actions.delete.mockImplementationOnce(
@@ -140,6 +179,7 @@ describe('HighlightEditor', () => {
     const first = controls();
     first.note.value = 'Draft before delete';
     first.delete.click();
+    document.querySelector<HTMLButtonElement>('.gv-highlight-popover-button-destructive')!.click();
     await vi.advanceTimersByTimeAsync(15_000);
     expect(first.popover.querySelector('.gv-highlight-save-status')?.textContent).toContain(
       'Still waiting for confirmation',

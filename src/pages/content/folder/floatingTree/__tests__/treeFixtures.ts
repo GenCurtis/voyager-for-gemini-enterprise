@@ -23,7 +23,8 @@ type SiteHooks =
   | 'onConversationPress'
   | 'interceptConversationClick'
   | 'onConversationDragStart'
-  | 'onConversationDragEnd';
+  | 'onConversationDragEnd'
+  | 'addCurrentConversationState';
 
 type DataCallbacks = Required<
   Omit<TreeActions, 'confirmConversationRemoval' | 'onDrop' | 'acceptsDrag' | SiteHooks>

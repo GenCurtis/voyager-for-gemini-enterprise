@@ -16,12 +16,15 @@ export function contentStyleAsset(repoRoot: string): PluginOption {
   return {
     name: 'voyager-content-style',
     apply: 'build',
-    buildStart() {
+    async buildStart() {
       for (const part of listContentStyleParts(repoRoot)) this.addWatchFile(part);
+      const rawCss = assembleContentStyle(repoRoot);
+      const { transform } = await import('esbuild');
+      const minifiedCss = (await transform(rawCss, { loader: 'css', minify: true })).code;
       this.emitFile({
         type: 'asset',
         fileName: CONTENT_STYLE_FILE_NAME,
-        source: assembleContentStyle(repoRoot),
+        source: minifiedCss,
       });
     },
   };
@@ -85,7 +88,7 @@ function stripDescriptions(raw: unknown): LocaleMessages {
 }
 
 const LOCALE_MESSAGE_PATH =
-  /(?:^|\/)src\/(?:locales\/([^/]+)\/messages\.json|features\/plugins\/verbs\/[^/]+\/messages\/([^/]+)\.json)$/;
+  /(?:^|\/)src\/(?:locales\/([^/]+)\/messages\.json|(?:features\/plugins\/verbs\/[^/]+|pages\/content\/panelShell|pages\/panel)\/messages\/([^/]+)\.json)$/;
 
 function localeMessageLanguage(id: string): string | undefined {
   // Raw and URL imports must retain Vite's normal asset semantics.

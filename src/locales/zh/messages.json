@@ -2288,6 +2288,22 @@
     "message": "研究网站",
     "description": "深度研究已研究网站章节标题"
   },
+  "deepResearch_embedFigures": {
+    "message": "将交互式图表嵌入笔记",
+    "description": "Deep Research Markdown 导出中把每个交互式图表的 HTML 写进笔记的开关"
+  },
+  "deepResearch_embedFiguresHint": {
+    "message": "把每个图表的 HTML 直接写进 .md，而不是另存为单独的 .html 文件。",
+    "description": "嵌入图表开关的说明：关闭时每个图表都会作为单独的 .html 文件放进 zip"
+  },
+  "deepResearch_figureLink": {
+    "message": "交互式图表 {number}",
+    "description": "Deep Research 导出的笔记中，指向单独保存的 .html 图表的链接文字；{number} 是图表在报告中的序号"
+  },
+  "deepResearch_figureNotIncluded": {
+    "message": "交互式图表 {number} 未能导出：Voyager 没能从 Gemini 的沙盒页面读到它。",
+    "description": "Deep Research 导出的笔记中，代替无法读取的图表写入的说明；{number} 是图表在报告中的序号"
+  },
   "visualEffect": {
     "message": "视觉特效",
     "description": "Visual effect selector label"
@@ -2569,7 +2585,7 @@
     "description": "Aria-label for the collapse button (screen readers)"
   },
   "folder_new_chat_in_folder": {
-    "message": "在此文件夹新建对话",
+    "message": "新建对话",
     "description": "Folder context menu item to create a new chat and auto-assign it to this folder"
   },
   "folder_new_chat_unavailable": {
@@ -2673,8 +2689,12 @@
     "description": "Floating folder panel hint explaining folder gestures and context menu actions"
   },
   "floatingPanelAddCurrentHere": {
-    "message": "将当前对话添加到此处",
-    "description": "Floating folder panel folder menu item that files the open conversation into that folder"
+    "message": "添加当前对话",
+    "description": "Folder menu item that files the open conversation into this folder"
+  },
+  "floatingPanelAlreadyInFolder": {
+    "message": "已在此文件夹",
+    "description": "Disabled folder menu item, shown in place of the add-current item when the open conversation is already in this folder"
   },
   "chatgptFoldersHint": {
     "message": "归档对话：先打开对话，再点击书签按钮，或右键点击文件夹。",
@@ -3697,6 +3717,14 @@
   "highlightNotePlaceholder": {
     "message": "添加备注（可选）"
   },
+  "highlightDeleteConfirm": {
+    "message": "备注会一起删掉",
+    "description": "Highlight editor, after Delete on a highlight with a note: says the note goes too, beside Keep and Delete"
+  },
+  "highlightDeleteKeep": {
+    "message": "保留",
+    "description": "Highlight editor button that cancels deleting a highlight with a note"
+  },
   "highlightColor": {
     "message": "高亮颜色"
   },
@@ -4339,6 +4367,14 @@
   "bridgeAllowAccess": {
     "message": "允许访问",
     "description": "Button that asks again for 127.0.0.1 access"
+  },
+  "bridgeAllowMediaDownloads": {
+    "message": "允许下载视频和音频",
+    "description": "Button on the Local Bridge card that asks for the optional hosts Google AI sites serve generated video and audio from"
+  },
+  "bridgeMediaAccessHint": {
+    "message": "Google AI 网站生成的视频和音频，允许后才能通过本地桥接下载。",
+    "description": "Line above the button that allows the Local Bridge to download generated video and audio"
   },
   "bridgePolicyDenied": {
     "message": "Voyager 暂时关闭了桥接。请在下次更新后再试。",

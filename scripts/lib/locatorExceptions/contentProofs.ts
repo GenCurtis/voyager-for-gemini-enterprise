@@ -60,6 +60,15 @@ export const CONTENT_PROOFS_LITERAL_EXCEPTIONS: readonly LocatorLiteralException
       'hasNativeItemRole treats original gem-menu-item tag/menuitem/menuitemradio roles as native picker identity evidence; a repaired locator cannot invent an actionable model row.',
   },
   {
+    file: 'src/pages/content/defaultModel/modelPickerReact.ts',
+    kind: 'proof',
+    values: {
+      '[data-test-id="prompt-input"][data-lexical-editor="true"]': 1,
+    },
+    reason:
+      'isReactPickerTrigger proves a model trigger belongs to the React composer by the Lexical prompt input in its own form (#1113); a repaired locator cannot move the trigger into Angular input areas.',
+  },
+  {
     file: 'src/pages/content/defaultModel/modelPickerSafety.ts',
     kind: 'proof',
     values: {
@@ -115,6 +124,19 @@ export const CONTENT_PROOFS_LITERAL_EXCEPTIONS: readonly LocatorLiteralException
     },
     reason:
       'Original user-role/native-host evidence is read within the independently accepted turn collection, with a renamed-host fallback. Fixed Copy/feedback control aliases are completion/Stop interaction evidence, not exported response discovery, and cannot be redefined by remote locators.',
+  },
+  {
+    file: 'src/pages/content/timestamp/timestampDiagnostics.ts',
+    kind: 'proof',
+    values: {
+      '[data-test-id="prompt-input"][data-lexical-editor="true"]': 1,
+      'rich-textarea': 1,
+      'input-area-v2': 1,
+      'user-query': 1,
+      'model-response': 1,
+    },
+    reason:
+      'detectGeminiInterface only labels the site check diagnostics react or angular from tags each interface alone renders (#1113); it gates no feature, and a repaired locator must not change which interface a report names.',
   },
   {
     file: 'src/pages/content/usageStatus/usageDom.ts',

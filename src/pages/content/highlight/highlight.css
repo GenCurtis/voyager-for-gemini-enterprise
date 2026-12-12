@@ -33,6 +33,24 @@
   background: rgba(244, 114, 182, 0.28);
 }
 
+/* A highlight with a note: an underline in a deeper shade of its own colour,
+ * as reading apps mark a note. `--gv-highlight-color` is the solid colour each
+ * mark carries inline. A text decoration repeats on every wrapped line and
+ * changes no box size; custom plugins restyle this class (siteFacts.ts). */
+.gv-highlight-mark--annotated {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: color-mix(in oklab, var(--gv-highlight-color, currentColor) 72%, black);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+
+/* On a dark page the tint is dim, so the full colour reads as the deeper shade. */
+html[data-gv-scheme='dark'] .gv-highlight-mark--annotated {
+  text-decoration-color: var(--gv-highlight-color, currentColor);
+}
+
 .gv-highlight-popover {
   position: fixed;
   z-index: 10002;
@@ -173,6 +191,37 @@
   color: var(--gv-ui-danger, oklch(0.55 0.19 25));
 }
 
+/* Delete sits apart from Cancel and Save. */
+.gv-highlight-popover-actions > .gv-highlight-popover-button-danger {
+  margin-right: auto;
+}
+
+.gv-highlight-delete-confirm {
+  align-items: center;
+}
+
+.gv-highlight-popover-actions[hidden] {
+  display: none;
+}
+
+.gv-highlight-delete-confirm-message {
+  margin-right: auto;
+  color: var(--gv-ui-danger, oklch(0.55 0.19 25));
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.gv-highlight-popover-button-destructive,
+.gv-highlight-popover-button-destructive:hover {
+  border-color: transparent;
+  background: oklch(0.55 0.19 25);
+  color: #ffffff;
+}
+
+.gv-highlight-popover-button-destructive:hover {
+  filter: brightness(1.06);
+}
+
 .gv-highlight-live {
   position: fixed;
   width: 1px;
@@ -186,6 +235,12 @@
 body.gv-rtl .gv-highlight-color-row,
 body.gv-rtl .gv-highlight-popover-actions {
   flex-direction: row-reverse;
+}
+
+body.gv-rtl .gv-highlight-popover-actions > .gv-highlight-popover-button-danger,
+body.gv-rtl .gv-highlight-delete-confirm-message {
+  margin-right: 0;
+  margin-left: auto;
 }
 
 @media (forced-colors: active) {

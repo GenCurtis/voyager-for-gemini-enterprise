@@ -7,6 +7,7 @@ import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 import type { FolderFeedback } from './FolderFeedback';
 import type { FolderNavigation } from './FolderNavigation';
 import type { FolderSelection } from './FolderSelection';
+import { addCurrentConversationActions } from './addCurrentConversation';
 import { createFloatingTreeStoreActions } from './floatingPanelActions';
 import { FLOATING_PANEL_CSS as panelCss } from './floatingPanelCss';
 import {
@@ -94,6 +95,7 @@ function projectMenuItems(options: SidebarTreeOptions, folder: Folder): FolderMe
   const newChat: FolderMenuItem = {
     labelKey: 'folder_new_chat_in_folder',
     run: () => navigation.createNewChatInFolder(folder.id),
+    group: 'conversation',
   };
   if (!options.view().projectEnabled) return [newChat];
   return [
@@ -122,12 +124,14 @@ function projectMenuItems(options: SidebarTreeOptions, folder: Folder): FolderMe
 }
 
 function createActions(options: SidebarTreeOptions): TreeActions {
-  const { store, dialogs, navigation, selection, drops, onRenameNative } = options;
+  const { store, commands, dialogs, feedback, navigation, selection, drops, onRenameNative } =
+    options;
   // The row clicked last, for a record replaced in storage since the tree drew it.
   let clicked: { conversation: ConversationReference; bucketId: string } | null = null;
   const selecting = selection.treeActions();
   return {
-    ...createFloatingTreeStoreActions(options.commands, dialogs),
+    ...createFloatingTreeStoreActions(commands, dialogs),
+    ...addCurrentConversationActions({ store, commands, feedback }),
     // Opens the folder's latest stored record, so the route uses current data.
     onNavigate: (conversation) => {
       const bucketId =
@@ -192,7 +196,11 @@ function activeConversation(options: SidebarTreeOptions) {
   };
 }
 
-function siteOptions(options: SidebarTreeOptions, view: SidebarTreeView): TreeSiteOptions {
+function siteOptions(
+  options: SidebarTreeOptions,
+  view: SidebarTreeView,
+  active = activeConversation(options),
+): TreeSiteOptions {
   const { navigation, selection } = options;
   return {
     folderMenuButton: { labelKey: 'folder_settings' },
@@ -200,7 +208,7 @@ function siteOptions(options: SidebarTreeOptions, view: SidebarTreeView): TreeSi
     folderDrag: true,
     ...searchAndSortOptions(view.searching, view.sortMode),
     filter: view.filter,
-    isActiveConversation: activeConversation(options).isActive,
+    isActiveConversation: active.isActive,
     isConversationSelected: (conversation, bucketId) =>
       selection.isFolderConversationSelected(conversation.conversationId, bucketId),
     conversationHref: (conversation) => navigation.getConversationHref(conversation),
@@ -250,25 +258,28 @@ export function mountSidebarTree(options: SidebarTreeOptions): SidebarTree {
     popoverLayer: { css: panelCss },
   });
 
-  const show = () => {
+  const syncChrome = (): TreeSiteOptions => {
     view = options.view();
     host.style.setProperty(FOLDER_INDENT_PROPERTY, `${view.indent}px`);
     if (!marker.isConnected && host.isConnected) host.after(marker);
-    markerTitle.textContent = activeConversation(options).title ?? '';
-    tree.setSite(siteOptions(options, view));
+    const active = activeConversation(options);
+    markerTitle.textContent = active.title ?? '';
+    return siteOptions(options, view, active);
   };
 
   return {
     host,
     render: () => {
-      show();
-      tree.update(store.data, view.sortMode);
+      const nextSite = syncChrome();
+      tree.update(store.data, view.sortMode, nextSite);
     },
     reset: () => {
-      show();
-      tree.reset(store.data, view.sortMode);
+      const nextSite = syncChrome();
+      tree.reset(store.data, view.sortMode, nextSite);
     },
-    refreshSite: show,
+    refreshSite: () => {
+      tree.setSite(syncChrome());
+    },
     startCreateFolder: () => {
       // A second "+" returns to the open name field instead of opening another.
       const open = surface.root.querySelector<HTMLInputElement>(
