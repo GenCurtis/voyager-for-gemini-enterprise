@@ -3,10 +3,8 @@ import type { ResearchPackApplyResult } from '@/features/researchPack/services/p
 import type { AddItemOutcome } from '@/features/researchPack/services/types';
 import { getTranslationSync as t } from '@/utils/i18n';
 
-import { watchRouteChanges } from '../utils/routeWatcher';
 import { createEnterpriseButtons } from './enterpriseButtons';
 import { captureEnterpriseAnswer } from './enterpriseCapture';
-import { navigationApi } from './navigationApi';
 import type { ResearchPackPanel } from './panel';
 import {
   ADD_BUTTON_CLASS,
@@ -98,8 +96,7 @@ export function startResearchPackAnswers({
     // In-app navigation can move the page to another /u/<index>/ account, and
     // the account email often shows up only after the page has loaded.
     checkScope();
-    if (controls) controls.refresh();
-    else ensureAddButtons(document, addButtonOptions);
+    ensureAddButtons(document, addButtonOptions);
   };
 
   const observer = new MutationObserver((mutations) => {
@@ -113,10 +110,6 @@ export function startResearchPackAnswers({
         ),
     );
     if (!relevant) return;
-    if (controls) {
-      controls.refresh(mutations);
-      return;
-    }
     if (observerTimer !== null) clearTimeout(observerTimer);
     observerTimer = setTimeout(() => {
       observerTimer = null;
@@ -124,20 +117,11 @@ export function startResearchPackAnswers({
     }, OBSERVER_DEBOUNCE_MS);
   });
 
-  // Chromium observes main-world pushState immediately. The shared watcher also handles older hosts.
-  const navigation = enterprise ? navigationApi() : null;
-  navigation?.addEventListener('currententrychange', scan);
-  const unwatch = enterprise ? watchRouteChanges(scan) : undefined;
-  scan();
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-    ...(enterprise
-      ? {
-          attributeFilter: ['data-turn-id', 'class', 'hidden', 'inert', 'aria-hidden'],
-        }
-      : {}),
-  });
+  if (controls) controls.observe(checkScope);
+  else {
+    scan();
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
   return {
     relabel() {
       addButtonOptions.label = t('researchPackAdd');
@@ -147,8 +131,6 @@ export function startResearchPackAnswers({
     destroy() {
       stopped = true;
       observer.disconnect();
-      navigation?.removeEventListener('currententrychange', scan);
-      unwatch?.();
       if (observerTimer !== null) clearTimeout(observerTimer);
       for (const timer of flashTimers) clearTimeout(timer);
       flashTimers.clear();

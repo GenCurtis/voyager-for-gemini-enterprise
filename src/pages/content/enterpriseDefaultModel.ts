@@ -5,7 +5,7 @@ import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
 import { getTranslationSync } from '@/utils/i18n';
 
-import { navigationApi } from './researchPack/navigationApi';
+import { navigationApi } from './utils/navigationApi';
 
 const pickerSelector = 'ucs-model-selector';
 const itemSelector = 'md-menu.model-selector-menu > md-menu-item';

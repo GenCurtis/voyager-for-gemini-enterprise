@@ -22,7 +22,7 @@ import {
 } from '@/features/researchPack/services/handoff';
 import type { TranslationKey } from '@/utils/translations';
 
-import { navigationApi } from './navigationApi';
+import { navigationApi } from '../utils/navigationApi';
 
 export interface ContinueInDeps {
   send: (message: HandoffMessage) => Promise<unknown>;

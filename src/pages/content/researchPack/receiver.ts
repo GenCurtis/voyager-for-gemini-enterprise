@@ -32,7 +32,7 @@ import { getTranslationSync } from '@/utils/i18n';
 import type { TranslationKey } from '@/utils/translations';
 
 import type { StopNativeFeature } from '../featureLifecycle';
-import { navigationApi } from './navigationApi';
+import { navigationApi } from '../utils/navigationApi';
 import {
   receiverTransition,
   receiverEffects,
