@@ -22,7 +22,14 @@
 import { resolveGeminiUserLatexLines } from '@/core/gemini/math/userLatex';
 import { getGeminiSelectorView } from '@/core/gemini/selectors';
 import { hasPageSemanticFixes } from '@/core/selectors/semanticSnapshot';
-import { createUserLatexOwner } from '@/core/utils/userLatexSource';
+import { ENTERPRISE_SITE_ID, isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { createShadowStyles } from '@/core/ui/shadowStyles';
+import { composedEventTarget, composedSelectionRange } from '@/core/utils/composedTarget';
+import { katexStylesUrl } from '@/core/utils/katexStyles';
+import { USER_LATEX_OWNER_ATTRIBUTE, createUserLatexOwner } from '@/core/utils/userLatexSource';
+import { getFormulaCopyService } from '@/features/formulaCopy';
+import { writeSelectionCopy } from '@/features/formulaCopy/selectionCopy';
+import { enterprisePromptBody } from '@/features/timeline/enterprisePromptBody';
 import {
   createUserLatexClaims,
   dropStaleUserLatex,
@@ -30,7 +37,6 @@ import {
 } from '@/pages/content/userLatex';
 
 import type { ManifestIssue } from '../../manifest/validate';
-import type { Dispose } from '../../runtime/pluginScope';
 import { getPrimitiveContract } from '../contracts';
 import type { Primitive } from '../types';
 
@@ -111,6 +117,11 @@ export const userLatexPrimitive: Primitive<UserLatexParams> = {
     const { doc } = context;
     const checked = !params.turn && hasPageSemanticFixes(context.adapter, ['userTurn'], doc);
     const wholeTurn = params.unit === 'turn';
+    const enterprise =
+      !params.turn &&
+      !wholeTurn &&
+      context.adapter?.id === ENTERPRISE_SITE_ID &&
+      isEnterpriseDocument(doc);
     // Only the packaged Gemini line profile participates; local selectors keep their own contract.
     const geminiLines =
       context.adapter?.id === 'gemini' && wholeTurn && turn === 'p.query-text-line';
@@ -123,9 +134,46 @@ export const userLatexPrimitive: Primitive<UserLatexParams> = {
           };
     const owner = createUserLatexOwner(context.pluginId);
     const claims = createUserLatexClaims(owner);
+    const shadowStyles = enterprise
+      ? createShadowStyles(`@import url("${katexStylesUrl()}");`, 'gv-user-latex-styles')
+      : null;
+    if (shadowStyles) {
+      scope.on(
+        doc,
+        'copy',
+        (event) => {
+          if (event.defaultPrevented) return;
+          const range = composedSelectionRange(doc, composedEventTarget(event));
+          if (!range || range.collapsed) return;
+          const root = range.commonAncestorContainer;
+          const source = root instanceof Element ? root : root.parentElement;
+          const body = source?.closest<HTMLElement>(turn);
+          if (!body || !enterprisePromptBody(body)?.contains(root)) return;
+          // Formula Copy owns its own selection preference when enabled.
+          if (getFormulaCopyService().isServiceInitialized()) return;
+          const rendered = body.querySelectorAll(`[${USER_LATEX_OWNER_ATTRIBUTE}]`);
+          if (
+            Array.from(rendered).some(
+              (node) =>
+                node.getAttribute(USER_LATEX_OWNER_ATTRIBUTE) === owner &&
+                range.intersectsNode(node),
+            )
+          )
+            writeSelectionCopy(event, range);
+        },
+        { capture: true },
+      );
+    }
     context.setTargetCounter(() => readMessages().value.length);
 
     const skipped = (element: HTMLElement, message: Element): boolean => {
+      if (
+        enterprise &&
+        element.closest(
+          'a, [hidden], [inert], [role="button"], [aria-hidden="true"], [data-latex], [data-math], [data-gv-component]',
+        )
+      )
+        return true;
       // Only up to the message: Voyager stamps gv- classes on the page (body.gv-rtl) around every message.
       for (let node: Element | null = element; node; node = node.parentElement) {
         if (node.matches(SKIP_SELECTOR)) return true;
@@ -169,9 +217,27 @@ export const userLatexPrimitive: Primitive<UserLatexParams> = {
     };
     const renderAll = (): void => {
       claims.prune();
+      const styled: HTMLElement[] = [];
       const operation = readMessages();
       const view = operation.view;
       for (const message of operation.value) {
+        if (enterprise && message instanceof HTMLElement) {
+          // The question wrapper also contains navigation, attachments and a toolbar.
+          const body = enterprisePromptBody(message);
+          if (!body) continue;
+          const path = doc.location.pathname;
+          const accepts = () =>
+            doc.location.pathname === path && enterprisePromptBody(message) === body;
+          for (const line of [
+            body,
+            ...body.querySelectorAll<HTMLElement>('p, span[data-markdown-start-index], li'),
+          ]) {
+            render(line, message, accepts);
+          }
+          const held = `[${USER_LATEX_OWNER_ATTRIBUTE}]`;
+          if (body.matches(held) || body.querySelector(held)) styled.push(body);
+          continue;
+        }
         // A renamed line moved to another turn while KaTeX loaded is no longer this operation's line.
         const host = view?.remoteKeys.has('userLatex.lines') ? message.closest('user-query') : null;
         const accepts = () =>
@@ -187,16 +253,20 @@ export const userLatexPrimitive: Primitive<UserLatexParams> = {
           if (element instanceof HTMLElement) render(element, message, accepts);
         }
       }
+      shadowStyles?.sync(styled);
     };
 
-    // Registered first so it runs last: the observer is gone and scope.signal has
-    // cancelled pending renders before text goes back, detached lines included.
-    scope.effect(() => () => claims.restoreAll(), 'user-latex:restore');
-    let rescan: Dispose | null = null;
-    scope.observe(doc.body, { childList: true, subtree: true }, () => {
-      if (scope.isDisposed) return;
-      void rescan?.();
-      rescan = scope.timer(renderAll, RESCAN_DELAY_MS);
+    // Disconnect the observer and cancel pending renders before restoring even detached lines.
+    scope.effect(
+      () => () => {
+        shadowStyles?.dispose();
+        claims.restoreAll();
+      },
+      'user-latex:restore',
+    );
+    const rescan = scope.debounce(renderAll, RESCAN_DELAY_MS);
+    scope.observe(doc.body, { childList: true, subtree: true, characterData: enterprise }, () => {
+      if (!scope.isDisposed) rescan();
     });
     renderAll();
   },

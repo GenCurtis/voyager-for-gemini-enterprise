@@ -1,3 +1,4 @@
+import { renderedUserLatexSource } from '@/core/utils/userLatexSource';
 import {
   type ContentExtractor,
   type ExtractedContent,
@@ -92,8 +93,12 @@ function cloneMountedTurn(host: HTMLElement, preserveUserBlocks = false): HTMLEl
     }
 
     const clone = element.cloneNode(false);
-    const source = element.shadowRoot ?? element;
-    for (const child of Array.from(source.childNodes)) clone.appendChild(copyComposed(child));
+    const original = preserveUserBlocks ? renderedUserLatexSource(element) : null;
+    if (original !== null) clone.textContent = original;
+    else {
+      const source = element.shadowRoot ?? element;
+      for (const child of Array.from(source.childNodes)) clone.appendChild(copyComposed(child));
+    }
     if (preserveUserBlocks) {
       // textContent has no block boundaries. A user prompt is often a long
       // report with paragraphs and tables; without this it exports as one line.
@@ -254,7 +259,9 @@ export function mountedSnapshots(
       if (site.id === enterpriseSite.id && role === 'assistant')
         formatEnterpriseStopIndicator(element);
       rewriteEnterpriseCitationChips(element);
-      const liveBlocks = Array.from(hostElement.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
+      const liveRoot =
+        site.id === enterpriseSite.id ? (hostElement.shadowRoot ?? hostElement) : hostElement;
+      const liveBlocks = Array.from(liveRoot.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
       const clonedBlocks = Array.from(element.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
       stripExportArtifacts(element);
       element

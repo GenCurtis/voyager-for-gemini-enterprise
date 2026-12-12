@@ -1,0 +1,64 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-user-latex",
+  "name": "Gemini Enterprise · LaTeX in Your Messages",
+  "version": "1.0.0",
+  "description": "Render the $…$ and $$…$$ LaTeX you type in your own Gemini Enterprise messages, keeping the source for export, the timeline and copy.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 渲染我消息中的 LaTeX",
+      "description": "渲染你在 Gemini Enterprise 消息里输入的 $…$ 和 $$…$$ LaTeX，并为导出、时间线和复制保留原文。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 渲染我訊息中的 LaTeX",
+      "description": "渲染你在 Gemini Enterprise 訊息裡輸入的 $…$ 和 $$…$$ LaTeX，並為匯出、時間軸和複製保留原文。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · 自分のメッセージの LaTeX",
+      "description": "Gemini Enterprise で自分が入力したメッセージ内の $…$ と $$…$$ の LaTeX を描画し、エクスポート、タイムライン、コピー用に元のテキストを保持します。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 내 메시지의 LaTeX",
+      "description": "Gemini Enterprise에서 직접 입력한 메시지의 $…$ 및 $$…$$ LaTeX를 렌더링하고, 내보내기·타임라인·복사를 위해 원문을 보존합니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · LaTeX dans vos messages",
+      "description": "Affiche le LaTeX $…$ et $$…$$ que vous tapez dans vos propres messages Gemini Enterprise, en gardant le texte source pour l'export, la chronologie et la copie."
+    },
+    "es": {
+      "name": "Gemini Enterprise · LaTeX en tus mensajes",
+      "description": "Muestra renderizado el LaTeX $…$ y $$…$$ que escribes en tus propios mensajes de Gemini Enterprise, conservando el texto original para exportar, la línea de tiempo y copiar."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · LaTeX nas suas mensagens",
+      "description": "Renderiza o LaTeX $…$ e $$…$$ que você digita nas suas próprias mensagens do Gemini Enterprise, mantendo o texto original para exportação, linha do tempo e cópia."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · LaTeX в ваших сообщениях",
+      "description": "Отображает LaTeX $…$ и $$…$$, который вы вводите в своих сообщениях Gemini Enterprise, сохраняя исходный текст для экспорта, временной шкалы и копирования."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · LaTeX في رسائلك",
+      "description": "يعرض صيغ LaTeX بصيغتي $…$ و$$…$$ التي تكتبها في رسائلك على Gemini Enterprise، مع الاحتفاظ بالنص الأصلي للتصدير والخط الزمني والنسخ."
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "requires": {
+    "handlers": ["userLatex"]
+  },
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "userLatex",
+        "params": {}
+      }
+    ]
+  }
+}

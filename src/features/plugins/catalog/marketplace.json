@@ -407,6 +407,11 @@
       "name": "gemini-enterprise-palette",
       "source": "sites/gemini-enterprise/plugins/palette/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-user-latex",
+      "source": "sites/gemini-enterprise/plugins/user-latex/plugin.json",
+      "official": true
     }
   ]
 }

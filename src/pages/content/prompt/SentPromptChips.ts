@@ -19,6 +19,7 @@
  */
 
 import { createPackageIcon } from '@/core/icons/promptManagerIcons';
+import { textWithLatexSource } from '@/core/utils/userLatexSource';
 import type { PromptScheme } from '@/features/prompt/PromptSiteAdapter';
 import {
   type PromptIdentity,
@@ -247,7 +248,9 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
         if (current) release(bubble);
         continue;
       }
-      const message = lineEls.map((line) => line.textContent ?? '').join('\n');
+      const message = lineEls
+        .map((line) => (privateLabel ? textWithLatexSource(line) : (line.textContent ?? '')))
+        .join('\n');
       const already = bubble.getAttribute(MARKED_ATTR);
       const cached = scanned.get(bubble);
       if (cached && cached.promptGen === promptGen && cached.text === message && already === null) {

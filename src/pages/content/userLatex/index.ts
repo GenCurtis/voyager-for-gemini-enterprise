@@ -12,6 +12,7 @@
  *               ├─ span.cdk-visually-hidden  ("你说" / "You said")
  *               └─ p.query-text-line.ng-star-inserted  ← processed here
  */
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { ensureKatexStyles } from '@/core/utils/katexStyles';
 import { USER_LATEX_OWNER_ATTRIBUTE, hasUserLatexRendering } from '@/core/utils/userLatexSource';
 
@@ -187,6 +188,24 @@ export function parseSegments(text: string): Segment[] {
 /** The nodes a render replaced, put back by {@link restoreUserLatex}. */
 const replacedNodes = new WeakMap<HTMLElement, Node[]>();
 
+/** An Enterprise text run can acquire links or more text without replacing its first formula. */
+const enterpriseMath = new WeakMap<Node, string>();
+
+function preserveEnterpriseEdits(el: HTMLElement, original: string): boolean {
+  if (!isEnterpriseDocument(el.ownerDocument)) return false;
+  const children = Array.from(el.childNodes);
+  const unchanged =
+    children.every((node) => node instanceof Text || enterpriseMath.has(node)) &&
+    children.map((node) => enterpriseMath.get(node) ?? node.textContent).join('') === original;
+  if (unchanged) return false;
+  // Revert just the spans we inserted. Replaying the whole saved line would erase host edits.
+  for (const child of children) {
+    const source = enterpriseMath.get(child);
+    if (source !== undefined) child.replaceWith(source);
+  }
+  return true;
+}
+
 /** Lets go of `el` when `owner` holds it, so another renderer may take it. */
 function releaseUserLatex(el: HTMLElement, owner: string): void {
   if (el.getAttribute(USER_LATEX_OWNER_ATTRIBUTE) !== owner) return;
@@ -218,7 +237,11 @@ function nodesToRestore(el: HTMLElement, saved: readonly Node[]): Node[] {
 function clearUserLatex(el: HTMLElement): void {
   const original = el.dataset.userLatexOriginal;
   // Only over our own rendering: after a host repaint the element already holds the host's text.
-  if (original !== undefined && hasUserLatexRendering(el)) {
+  if (
+    original !== undefined &&
+    hasUserLatexRendering(el) &&
+    !preserveEnterpriseEdits(el, original)
+  ) {
     const saved = replacedNodes.get(el);
     el.replaceChildren(
       ...(saved ? nodesToRestore(el, saved) : [el.ownerDocument.createTextNode(original)]),
@@ -236,7 +259,11 @@ function clearUserLatex(el: HTMLElement): void {
  * Whoever rendered it: nobody's rendering is on the element any more.
  */
 export function dropStaleUserLatex(el: HTMLElement): void {
-  if (el.dataset.userLatexOriginal !== undefined && !hasUserLatexRendering(el)) {
+  const original = el.dataset.userLatexOriginal;
+  if (
+    original !== undefined &&
+    (!hasUserLatexRendering(el) || preserveEnterpriseEdits(el, original))
+  ) {
     clearUserLatex(el);
   }
 }
@@ -338,7 +365,12 @@ export async function renderUserLatex(
   if (!raw.includes('$')) return;
 
   const segments = parseSegments(raw);
-  if (!segments.some((s) => s.kind === 'math')) return;
+  const enterprise = isEnterpriseDocument(el.ownerDocument);
+  if (!segments.some((s) => s.kind === 'math')) {
+    // Enterprise updates an indexed text node in place as the question mounts.
+    if (enterprise) releaseUserLatex(el, owner);
+    return;
+  }
 
   const katex = await loadKatex();
   // Load failed: leave the original "$...$" text, and the element free for another try.
@@ -366,6 +398,13 @@ export async function renderUserLatex(
     } else {
       const span = document.createElement('span');
       span.className = seg.display ? 'gv-user-latex-display' : 'gv-user-latex-inline';
+      if (enterprise) {
+        // Reuse the host's source contract for click and partial selection copy.
+        span.classList.add(seg.display ? 'math-block' : 'math-inline');
+        span.dataset.latex = seg.value;
+        const marker = seg.display ? '$$' : '$';
+        enterpriseMath.set(span, marker + seg.value + marker);
+      }
       try {
         span.innerHTML = katex.renderToString(seg.value, {
           displayMode: seg.display,

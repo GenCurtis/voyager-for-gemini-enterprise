@@ -7,6 +7,7 @@ import {
 } from '@/core/gemini/selectors';
 import { resolvePlacementOperation } from '@/core/selectors/placement';
 import { locatorSiteForHost } from '@/core/selectors/sites';
+import { renderedUserLatexSource } from '@/core/utils/userLatexSource';
 import packaged from '@/features/plugins/catalog/sites/gemini/selector-data/sent-chips-packaged.json';
 import {
   enterprisePromptBody,
@@ -44,7 +45,7 @@ function plainEnterpriseBody(body: HTMLElement): boolean {
   if (explicitlyHidden(body)) return false;
   let node = body;
   for (const selector of ['p', 'span[data-markdown-start-index]']) {
-    if (!node.childElementCount) break;
+    if (!node.childElementCount || renderedUserLatexSource(node) !== null) return true;
     const child = node.firstElementChild;
     if (
       node.childElementCount !== 1 ||
@@ -57,7 +58,7 @@ function plainEnterpriseBody(body: HTMLElement): boolean {
       return false;
     node = child;
   }
-  return node.childElementCount === 0;
+  return node.childElementCount === 0 || renderedUserLatexSource(node) !== null;
 }
 
 /** Read every bubble and descendant before mounting any chip: fallback cannot mix two views. */
