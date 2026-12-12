@@ -1,0 +1,67 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-echarts",
+  "name": "Gemini Enterprise · ECharts charts",
+  "version": "1.0.0",
+  "description": "Show ECharts option code blocks in Gemini Enterprise's replies as interactive charts. Switch any block back to its code, copy the source from the chart view, and keep the chart in PNG and PDF exports.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · ECharts 图表",
+      "description": "把 Gemini Enterprise 回复里的 ECharts 配置代码块显示成可交互的图表。每个代码块都能切回源码，看图时也能一键复制源码；导出 PNG 和 PDF 时保留图表。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · ECharts 圖表",
+      "description": "把 Gemini Enterprise 回覆裡的 ECharts 設定程式碼區塊顯示成可互動的圖表。每個區塊都能切回原始碼，看圖時也能一鍵複製原始碼；匯出 PNG 和 PDF 時保留圖表。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · ECharts グラフ",
+      "description": "Gemini Enterprise の返答に含まれる ECharts のオプションのコードブロックを、操作できるグラフとして表示します。ブロックごとにコード表示へ戻せ、グラフの表示中もワンクリックでソースをコピーできます。PNG と PDF のエクスポートにもグラフが残ります。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · ECharts 차트",
+      "description": "Gemini Enterprise 답변의 ECharts 옵션 코드 블록을 상호작용 가능한 차트로 보여 줍니다. 블록마다 코드 보기로 되돌릴 수 있고, 차트를 보는 중에도 한 번에 소스를 복사할 수 있으며, PNG와 PDF로 내보낼 때도 차트가 남습니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Graphiques ECharts",
+      "description": "Affiche les blocs de code d'options ECharts des réponses de Gemini Enterprise sous forme de graphiques interactifs. Chaque bloc peut revenir à son code, la source se copie en un clic depuis le graphique, et les exports PNG et PDF gardent le graphique."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Gráficos ECharts",
+      "description": "Muestra los bloques de código con opciones de ECharts de las respuestas de Gemini Enterprise como gráficos interactivos. Cada bloque puede volver a su código, el código fuente se copia con un clic desde el gráfico y las exportaciones en PNG y PDF conservan el gráfico."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Gráficos ECharts",
+      "description": "Mostra os blocos de código com opções do ECharts das respostas do Gemini Enterprise como gráficos interativos. Cada bloco pode voltar ao código, a fonte é copiada com um clique a partir do gráfico, e as exportações em PNG e PDF mantêm o gráfico."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Графики ECharts",
+      "description": "Показывает блоки кода с опциями ECharts в ответах Gemini Enterprise как интерактивные графики. Любой блок можно переключить обратно на код, исходник копируется в один клик прямо из графика, а экспорт в PNG и PDF сохраняет график."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · رسوم ECharts البيانية",
+      "description": "يعرض كتل شيفرة خيارات ECharts في ردود Gemini Enterprise كرسوم بيانية تفاعلية. يمكن إرجاع أي كتلة إلى شيفرتها، ونسخ المصدر بنقرة واحدة أثناء عرض الرسم، ويحتفظ التصدير بصيغتي PNG وPDF بالرسم."
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "echarts",
+        "params": {
+          "copyButton": true,
+          "exportImage": true
+        }
+      }
+    ]
+  },
+  "requires": {
+    "handlers": ["echarts"]
+  }
+}

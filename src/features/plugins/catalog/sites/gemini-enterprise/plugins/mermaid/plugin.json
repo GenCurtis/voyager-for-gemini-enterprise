@@ -1,0 +1,67 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-mermaid",
+  "name": "Gemini Enterprise · Mermaid diagrams",
+  "version": "1.0.0",
+  "description": "Show Mermaid code blocks in Gemini Enterprise's replies as diagrams. Switch any block back to its code, copy the source from the diagram view, and keep the diagram in PNG and PDF exports.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · Mermaid 图表",
+      "description": "把 Gemini Enterprise 回复里的 Mermaid 代码块显示成图表。每个代码块都能切回源码，看图时也能一键复制源码；导出 PNG 和 PDF 时保留图表。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · Mermaid 圖表",
+      "description": "把 Gemini Enterprise 回覆裡的 Mermaid 程式碼區塊顯示成圖表。每個區塊都能切回原始碼，看圖時也能一鍵複製原始碼；匯出 PNG 和 PDF 時保留圖表。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · Mermaid 図",
+      "description": "Gemini Enterprise の返答に含まれる Mermaid のコードブロックを図として表示します。ブロックごとにコード表示へ戻せ、図の表示中もワンクリックでソースをコピーできます。PNG と PDF のエクスポートにも図が残ります。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · Mermaid 다이어그램",
+      "description": "Gemini Enterprise 답변의 Mermaid 코드 블록을 다이어그램으로 보여 줍니다. 블록마다 코드 보기로 되돌릴 수 있고, 다이어그램을 보는 중에도 한 번에 소스를 복사할 수 있으며, PNG와 PDF로 내보낼 때도 다이어그램이 남습니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Diagrammes Mermaid",
+      "description": "Affiche les blocs de code Mermaid des réponses de Gemini Enterprise sous forme de diagrammes. Chaque bloc peut revenir à son code, la source se copie en un clic depuis le diagramme, et les exports PNG et PDF gardent le diagramme."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Diagramas Mermaid",
+      "description": "Muestra los bloques de código Mermaid de las respuestas de Gemini Enterprise como diagramas. Cada bloque puede volver a su código, el código fuente se copia con un clic desde el diagrama y las exportaciones en PNG y PDF conservan el diagrama."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Diagramas Mermaid",
+      "description": "Mostra os blocos de código Mermaid das respostas do Gemini Enterprise como diagramas. Cada bloco pode voltar ao código, a fonte é copiada com um clique a partir do diagrama, e as exportações em PNG e PDF mantêm o diagrama."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Диаграммы Mermaid",
+      "description": "Показывает блоки кода Mermaid в ответах Gemini Enterprise как диаграммы. Любой блок можно переключить обратно на код, исходник копируется в один клик прямо из диаграммы, а экспорт в PNG и PDF сохраняет диаграмму."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · مخططات Mermaid",
+      "description": "يعرض كتل شيفرة Mermaid في ردود Gemini Enterprise كمخططات. يمكن إرجاع أي كتلة إلى شيفرتها، ونسخ المصدر بنقرة واحدة أثناء عرض المخطط، ويحتفظ التصدير بصيغتي PNG وPDF بالمخطط."
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "mermaid",
+        "params": {
+          "copyButton": true,
+          "exportImage": true
+        }
+      }
+    ]
+  },
+  "requires": {
+    "handlers": ["mermaid"]
+  }
+}

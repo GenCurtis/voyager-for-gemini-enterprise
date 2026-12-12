@@ -1,0 +1,67 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-wavedrom",
+  "name": "Gemini Enterprise · WaveDrom timing diagrams",
+  "version": "1.0.0",
+  "description": "Show WaveDrom (WaveJSON) code blocks in Gemini Enterprise's replies as timing diagrams. Switch any block back to its code, copy the source from the diagram view, and keep the diagram in PNG and PDF exports.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · WaveDrom 时序图",
+      "description": "把 Gemini Enterprise 回复里的 WaveDrom（WaveJSON）代码块显示成时序图。每个代码块都能切回源码，看图时也能一键复制源码；导出 PNG 和 PDF 时保留时序图。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · WaveDrom 時序圖",
+      "description": "把 Gemini Enterprise 回覆裡的 WaveDrom（WaveJSON）程式碼區塊顯示成時序圖。每個區塊都能切回原始碼，看圖時也能一鍵複製原始碼；匯出 PNG 和 PDF 時保留時序圖。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · WaveDrom タイミング図",
+      "description": "Gemini Enterprise の返答に含まれる WaveDrom（WaveJSON）のコードブロックをタイミング図として表示します。ブロックごとにコード表示へ戻せ、図の表示中もワンクリックでソースをコピーできます。PNG と PDF のエクスポートにも図が残ります。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · WaveDrom 타이밍 다이어그램",
+      "description": "Gemini Enterprise 답변의 WaveDrom(WaveJSON) 코드 블록을 타이밍 다이어그램으로 보여 줍니다. 블록마다 코드 보기로 되돌릴 수 있고, 다이어그램을 보는 중에도 한 번에 소스를 복사할 수 있으며, PNG와 PDF로 내보낼 때도 다이어그램이 남습니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Chronogrammes WaveDrom",
+      "description": "Affiche les blocs de code WaveDrom (WaveJSON) des réponses de Gemini Enterprise sous forme de chronogrammes. Chaque bloc peut revenir à son code, la source se copie en un clic depuis le diagramme, et les exports PNG et PDF gardent le diagramme."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Diagramas de tiempo WaveDrom",
+      "description": "Muestra los bloques de código WaveDrom (WaveJSON) de las respuestas de Gemini Enterprise como diagramas de tiempo. Cada bloque puede volver a su código, el código fuente se copia con un clic desde el diagrama y las exportaciones en PNG y PDF conservan el diagrama."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Diagramas de temporização WaveDrom",
+      "description": "Mostra os blocos de código WaveDrom (WaveJSON) das respostas do Gemini Enterprise como diagramas de temporização. Cada bloco pode voltar ao código, a fonte é copiada com um clique a partir do diagrama, e as exportações em PNG e PDF mantêm o diagrama."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Временные диаграммы WaveDrom",
+      "description": "Показывает блоки кода WaveDrom (WaveJSON) в ответах Gemini Enterprise как временные диаграммы. Любой блок можно переключить обратно на код, исходник копируется в один клик прямо из диаграммы, а экспорт в PNG и PDF сохраняет диаграмму."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · مخططات التوقيت WaveDrom",
+      "description": "يعرض كتل شيفرة WaveDrom ‏(WaveJSON) في ردود Gemini Enterprise كمخططات توقيت. يمكن إرجاع أي كتلة إلى شيفرتها، ونسخ المصدر بنقرة واحدة أثناء عرض المخطط، ويحتفظ التصدير بصيغتي PNG وPDF بالمخطط."
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "wavedrom",
+        "params": {
+          "copyButton": true,
+          "exportImage": true
+        }
+      }
+    ]
+  },
+  "requires": {
+    "handlers": ["wavedrom"]
+  }
+}

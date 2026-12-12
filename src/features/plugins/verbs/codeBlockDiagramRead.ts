@@ -65,6 +65,7 @@ export function validateCodeBlockDiagramParams(
 export function readCodeBlock(
   block: Element,
   params: CodeBlockDiagramParams,
+  fallbackLanguage?: string | null,
 ): { language: string | null; source: string } {
   const code = querySafe(block, params.code ?? 'code')[0] ?? block;
   const lines = params.codeLine ? querySafe(code, params.codeLine) : [];
@@ -75,6 +76,9 @@ export function readCodeBlock(
   const label = params.language ? querySafe(block, params.language)[0]?.textContent : null;
   // A localized "plain text" label is no language: the block's content decides, as on Gemini.
   const language =
-    languageId(label) ?? languageId(classLanguage(code)) ?? languageId(classLanguage(block));
+    languageId(label) ??
+    languageId(classLanguage(code)) ??
+    languageId(classLanguage(block)) ??
+    languageId(fallbackLanguage);
   return { language, source };
 }

@@ -412,6 +412,21 @@
       "name": "gemini-enterprise-user-latex",
       "source": "sites/gemini-enterprise/plugins/user-latex/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-mermaid",
+      "source": "sites/gemini-enterprise/plugins/mermaid/plugin.json",
+      "official": true
+    },
+    {
+      "name": "gemini-enterprise-echarts",
+      "source": "sites/gemini-enterprise/plugins/echarts/plugin.json",
+      "official": true
+    },
+    {
+      "name": "gemini-enterprise-wavedrom",
+      "source": "sites/gemini-enterprise/plugins/wavedrom/plugin.json",
+      "official": true
     }
   ]
 }

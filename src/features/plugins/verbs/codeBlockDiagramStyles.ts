@@ -26,7 +26,8 @@ export const PAGE_CSS = `
   --gv-diagram-segments: color-mix(in srgb, currentColor 6%, transparent);
   --gv-diagram-selected: var(--gv-ui-surface, oklch(0.995 0.002 250));
 }
-html[data-gv-scheme='dark'] .${PANEL_CLASS} {
+html[data-gv-scheme='dark'] .${PANEL_CLASS},
+.${PANEL_CLASS}[data-gv-scheme='dark'] {
   --gv-diagram-surface: color-mix(in srgb, currentColor 4%, transparent);
   --gv-diagram-selected: oklch(0.38 0.01 285);
 }`;

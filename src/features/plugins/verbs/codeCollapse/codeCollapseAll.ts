@@ -6,6 +6,8 @@
 import { isCollapsed } from '@/pages/content/codeBlockCollapse/toggle';
 import { getTranslationSync } from '@/utils/i18n';
 
+import { PANEL_CLASS } from '../codeBlockDiagramStyles';
+import { DIAGRAM_OWNER_ATTR } from '../diagramExportRegistry';
 import { createCollapseAllIcon, createExpandAllIcon } from './icons';
 import type messages from './messages/en.json';
 
@@ -95,7 +97,13 @@ export function createCollapseAllBar(
         return null;
       }
       const first = firstInDocument(blocks);
-      if (bar.nextElementSibling !== first) first.before(bar);
+      // Breaking the panel/source pair forces a redraw and moves the bar again on every scan.
+      const panel = first.previousElementSibling;
+      const anchor =
+        first.hasAttribute(DIAGRAM_OWNER_ATTR) && panel?.classList.contains(PANEL_CLASS)
+          ? panel
+          : first;
+      if (bar.nextElementSibling !== anchor) anchor.before(bar);
       const collapsed =
         managed.filter(isCollapsed).length + native.filter((b) => b.collapsed).length;
       expandAll.disabled = collapsed === 0;

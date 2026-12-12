@@ -1,5 +1,7 @@
-import { SCHEME_ATTR } from '@/pages/content/platformTheme/scheme';
+import { createShadowStyles } from '@/core/ui/shadowStyles';
+import { SCHEME_ATTR, getScheme } from '@/pages/content/platformTheme/scheme';
 
+import { PAGE_CSS } from './codeBlockDiagramStyles';
 import { DIAGRAM_OWNER_ATTR } from './diagramExportRegistry';
 
 interface DiagramHubSubscriber {
@@ -10,11 +12,25 @@ interface DiagramHubSubscriber {
 
 class SharedDiagramObserverHub {
   private readonly subscribers = new Set<DiagramHubSubscriber>();
+  private readonly shadowPanels = new Set<HTMLElement>();
+  private readonly styles = createShadowStyles(PAGE_CSS, 'gv-diagram-style');
   private contentObserver: MutationObserver | null = null;
   private ownerObserver: MutationObserver | null = null;
   private schemeObserver: MutationObserver | null = null;
 
   constructor(private readonly doc: Document) {}
+
+  // One sheet per occupied Markdown root, even when several renderers share it.
+  trackPanel(panel: HTMLElement): void {
+    if (!(panel.getRootNode() instanceof ShadowRoot)) return;
+    this.shadowPanels.add(panel);
+    panel.setAttribute(SCHEME_ATTR, getScheme(this.doc));
+    this.styles.sync(Array.from(this.shadowPanels));
+  }
+
+  forgetPanel(panel: HTMLElement): void {
+    if (this.shadowPanels.delete(panel)) this.styles.sync(Array.from(this.shadowPanels));
+  }
 
   subscribe(sub: DiagramHubSubscriber): () => void {
     this.subscribers.add(sub);
@@ -49,6 +65,7 @@ class SharedDiagramObserverHub {
       });
     }
     this.schemeObserver = new MutationObserver(() => {
+      for (const panel of this.shadowPanels) panel.setAttribute(SCHEME_ATTR, getScheme(this.doc));
       for (const sub of this.subscribers) sub.onScheme();
     });
     this.schemeObserver.observe(this.doc.documentElement, {

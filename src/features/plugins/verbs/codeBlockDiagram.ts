@@ -40,7 +40,7 @@ import { HIDDEN_ATTR, PAGE_CSS, PANEL_CLASS, SHADOW_CSS } from './codeBlockDiagr
 import {
   createDiagramRead,
   usesGeminiCodeFixes,
-  usesCatalogCodeFixes,
+  usesCheckedCatalogBlocks,
 } from './codeBlockDiagramTargets';
 import {
   DIAGRAM_OWNER_ATTR,
@@ -130,8 +130,8 @@ export function activateCodeBlockDiagram(
     () => querySafe(doc, params.turn ?? adapter?.selectors.assistantTurn ?? turn).length,
   );
   const readOperation = () => createDiagramRead(context, params, turn, blockSelector);
-  const online = () =>
-    usesGeminiCodeFixes(context, blockSelector) || usesCatalogCodeFixes(context, params);
+  const needsRecheck = () =>
+    usesGeminiCodeFixes(context, blockSelector) || usesCheckedCatalogBlocks(context, params);
 
   const panels = new Map<HTMLElement, Panel>();
   const owner = `${diagram.name}:${Math.random().toString(36).slice(2, 10)}`;
@@ -157,6 +157,7 @@ export function activateCodeBlockDiagram(
     panel.releaseSource();
     panel.cleanup?.();
     panel.host.remove();
+    hub.forgetPanel(panel.host);
     block.removeAttribute(HIDDEN_ATTR);
     release(block);
   };
@@ -177,7 +178,7 @@ export function activateCodeBlockDiagram(
     block: HTMLElement,
     origin = panels.get(block)?.origin,
   ): string | null => {
-    const read = online() ? readOperation() : null;
+    const read = needsRecheck() ? readOperation() : null;
     if (
       scope.isDisposed ||
       !block.isConnected ||
@@ -212,7 +213,7 @@ export function activateCodeBlockDiagram(
     let revert: Dispose | null = null;
     button.addEventListener('click', () => {
       // Read on click, with no await before writeText, so the click still allows the write.
-      const read = online() ? readOperation() : null;
+      const read = needsRecheck() ? readOperation() : null;
       // A stale toolbar must not copy a different or no-longer-owned remote block.
       const panel = panels.get(block);
       const origin = panel?.origin;
@@ -284,6 +285,7 @@ export function activateCodeBlockDiagram(
     (fullscreenButton ?? target).addEventListener('click', () => diagram.openFullscreen?.(target));
 
     block.before(host);
+    hub.trackPanel(host);
     const releaseSource = ownDiagramSource(block);
     show('diagram');
     const panel: Panel = {
@@ -301,7 +303,8 @@ export function activateCodeBlockDiagram(
 
   const retryReplacedSource = (block: HTMLElement, origin: CodeOrigin | null): boolean => {
     const panel = panels.get(block);
-    if (!origin || !panel || panel.host.nextElementSibling !== block || !online()) return false;
+    if (!origin || !panel || panel.host.nextElementSibling !== block || !needsRecheck())
+      return false;
     const source = readOperation().sourceElement(block);
     if (
       source === origin.source ||
@@ -361,8 +364,8 @@ export function activateCodeBlockDiagram(
               // The reply streamed on while this drew, and the scans its edits asked for
               // skipped the block mid-draw: one more scan draws the current source.
               if (
-                (online() ? readOperation().read(block) : readCodeBlock(block, params)).source !==
-                source
+                (needsRecheck() ? readOperation().read(block) : readCodeBlock(block, params))
+                  .source !== source
               )
                 scheduleScan();
             }
