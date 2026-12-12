@@ -1,5 +1,8 @@
 import { remoteGeminiSidebarToggle } from '@/core/gemini/sidebar/actions';
 import { GEMINI_PACKAGED_SIDEBAR_SELECTORS as SIDEBAR } from '@/core/gemini/sidebar/packaged';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+
+import { enterpriseNav, enterpriseToggle } from './enterprise';
 
 // The 2026 layout keeps an invisible 0×0 toggle sibling around at all times, so visibility
 // filtering happens in `findSidebarToggle`. The aria-label is localized: the icon's fonticon
@@ -10,6 +13,7 @@ const SIDEBAR_TOGGLE_MATCH_SELECTOR = `${SIDEBAR.toggleButton}, ${SIDEBAR.toggle
 const TOGGLE_ICON_FONTICONS = ['side_nav', 'side_nav_expand'] as const;
 
 export function findSidebarToggle(): HTMLButtonElement | null {
+  if (isEnterpriseDocument(document)) return enterpriseToggle();
   const repaired = remoteGeminiSidebarToggle();
   if (repaired) return repaired;
   // Two buttons match at any moment in the 2026 layout; walk all of them and skip zero geometry.
@@ -73,6 +77,8 @@ function getStructuredSidebarCollapsedState(button: HTMLButtonElement | null): b
 }
 
 function readSidebarCollapsed(button: HTMLButtonElement | null): boolean {
+  if (isEnterpriseDocument(document))
+    return enterpriseNav()?.classList.contains('collapsed') ?? false;
   const structuredState = getStructuredSidebarCollapsedState(button);
   if (structuredState !== null) return structuredState;
   const sidenav = getSidenavElement();
@@ -97,10 +103,12 @@ export function isSidebarVisible(): boolean {
 }
 
 export function getSidenavElement(): HTMLElement | null {
+  if (isEnterpriseDocument(document)) return enterpriseNav();
   return document.querySelector<HTMLElement>(SIDEBAR.sidenav);
 }
 
 export function isSidebarToggleTarget(target: HTMLElement): boolean {
+  if (isEnterpriseDocument(document)) return enterpriseToggle()?.contains(target) ?? false;
   const remote = remoteGeminiSidebarToggle();
   return (
     (remote?.contains(target) ?? false) || target.closest(SIDEBAR_TOGGLE_MATCH_SELECTOR) !== null

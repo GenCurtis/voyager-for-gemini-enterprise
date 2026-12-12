@@ -5,6 +5,7 @@ import {
   type GeminiSelectorView,
 } from '@/core/gemini/selectors';
 import { GEMINI_SIDEBAR_HOVER_PROFILE_KEYS } from '@/core/gemini/selectors/sidebarInteractionKeys';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { sameItems } from '@/core/utils/array';
 
 interface Popups {
@@ -25,6 +26,11 @@ function read(view: GeminiSelectorView): Popups {
 
 /** Dialog/menu roles are native evidence, never supplied by the online profile itself. */
 export function getSidebarHoverPopups(): Popups {
+  if (isEnterpriseDocument(document))
+    return {
+      dialogs: Array.from(document.querySelectorAll<HTMLElement>('dialog[open],[role="dialog"]')),
+      menus: Array.from(document.querySelectorAll<HTMLElement>('md-menu[open],[role="menu"]')),
+    };
   const view = getGeminiSelectorView();
   const bundle = getBundledGeminiSelectorView();
   if (!GEMINI_SIDEBAR_HOVER_PROFILE_KEYS.some((key) => view.remoteKeys.has(key)))

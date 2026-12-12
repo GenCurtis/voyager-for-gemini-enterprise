@@ -11,6 +11,8 @@
  */
 
 import { closestGeminiSidebarElement } from '@/core/gemini/sidebar/queries';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { composedTargetElement } from '@/core/utils/composedTarget';
 import packaged from '@/features/plugins/catalog/sites/gemini/selector-data/sidebar-interaction-packaged.json';
 import { type Dispose, PluginScope } from '@/features/plugins/runtime/pluginScope';
 
@@ -64,6 +66,7 @@ export function createSidebarHideController(isLocked: () => boolean) {
   }
 
   function insertTransitionStyle(): void {
+    if (isEnterpriseDocument(document)) return;
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement('style');
     style.id = STYLE_ID;
@@ -81,7 +84,8 @@ export function createSidebarHideController(isLocked: () => boolean) {
   }
 
   function handleMenuClick(e: Event): void {
-    const target = e.target;
+    const enterprise = isEnterpriseDocument(document);
+    const target = enterprise ? composedTargetElement(e) : e.target;
     if (!(target instanceof HTMLElement)) return;
 
     if (isSidebarToggleTarget(target)) {
@@ -102,6 +106,11 @@ export function createSidebarHideController(isLocked: () => boolean) {
     }
 
     if (!enabled) return;
+
+    if (enterprise) {
+      if (target.closest('button,[role="menuitem"]')) hover.pause(MENU_CLICK_PAUSE_MS);
+      return;
+    }
 
     const menuItem = target.closest(packaged.menuItem.join(', '));
     if (menuItem) {

@@ -41,6 +41,14 @@ export const NATIVE_HANDLER_FACTORIES = {
   'voyager.visual-effects': createLazyVisualEffectsRuntime,
 } as const;
 
+function sidebarAutoHide() {
+  return lazyNativeHandler(() =>
+    import('./sidebarAutoHide/pluginHandler').then((m) => ({
+      activate: m.activateGeminiSidebarAutoHide,
+    })),
+  );
+}
+
 export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = {
   'voyager.gemini-batch-delete': lazyNativeHandler(() =>
     import('./batchDelete/pluginHandler').then((m) => ({ activate: m.activateGeminiBatchDelete })),
@@ -87,11 +95,8 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       })),
     true,
   ),
-  'voyager.gemini-sidebar-auto-hide': lazyNativeHandler(() =>
-    import('./sidebarAutoHide/pluginHandler').then((m) => ({
-      activate: m.activateGeminiSidebarAutoHide,
-    })),
-  ),
+  'voyager.gemini-sidebar-auto-hide': sidebarAutoHide(),
+  'voyager.gemini-enterprise-sidebar-auto-hide': sidebarAutoHide(),
   'voyager.gemini-sidebar-full-hide': lazyNativeHandler(() =>
     import('./sidebarAutoHide/pluginHandler').then((m) => ({
       activate: m.activateGeminiSidebarFullHide,

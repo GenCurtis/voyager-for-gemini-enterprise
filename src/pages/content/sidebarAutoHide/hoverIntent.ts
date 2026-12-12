@@ -39,8 +39,11 @@ function isElementVisible(element: HTMLElement): boolean {
 
 /** Typing in the sidebar, such as renaming a folder inline; its tree is a shadow host. */
 function isEditingIn(sidenav: HTMLElement | null): boolean {
-  let active = document.activeElement;
-  if (!sidenav || !active || !sidenav.contains(active)) return false;
+  if (!sidenav) return false;
+  // Compare in the sidebar's own tree before descending into a folder editor.
+  const root = sidenav.getRootNode();
+  let active = root instanceof ShadowRoot ? root.activeElement : document.activeElement;
+  if (!active || !sidenav.contains(active)) return false;
   while (active.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
   return (
     active instanceof HTMLElement && (active.matches('input, textarea') || active.isContentEditable)
