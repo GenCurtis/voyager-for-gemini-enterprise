@@ -8,11 +8,15 @@
  * `data-turn-id` identity the DOM reader uses.
  */
 import type { ExtractedContent } from '@/features/export/services/DOMContentExtractor';
+import { escapeHtml } from '@/features/export/services/exportDomPolicy';
+import type { ExportAttachment } from '@/features/export/types/export';
 import enterpriseSite from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import type { SiteAdapter } from '@/features/plugins/types';
+import { escapeInlineMarkdown } from '@/features/researchPack/services/markdown';
 import { renderPromptMarkdown } from '@/pages/content/prompt/promptMarkdownLoader';
 
 import { throwIfExportCancelled } from '../exportCancellation';
+import { createCatalogSnapshotAccumulator } from './catalogReaderMerge';
 import {
   type CatalogSnapshot,
   catalogMessageIdentity,
@@ -22,15 +26,15 @@ import { withEnterpriseCitations } from './enterpriseGroundedAnswer';
 import { hasMountedEnterpriseStatus } from './enterpriseResponseStatus';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 
-interface ApiPair {
-  readonly turnId: string;
-  readonly userText: string;
-  readonly assistantText: string;
+interface ApiQuery {
+  readonly text: string;
+  readonly attachments: ExportAttachment[];
+  readonly partial: boolean;
 }
 
 interface ApiTurn {
   readonly id?: string;
-  readonly query: string;
+  readonly query: ApiQuery;
   readonly answer: string;
   readonly hasAnswer: boolean;
 }
@@ -41,15 +45,37 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-function queryText(query: Record<string, unknown> | undefined): string | null {
-  if (typeof query?.text === 'string') return query.text;
-  if (query?.parts == null) return '';
-  if (!Array.isArray(query.parts)) return null;
-  const parts = query.parts.map((part: unknown) => asRecord(part));
-  if (parts.some((part) => !part)) return null;
-  return parts
-    .flatMap((part) => (typeof part?.text === 'string' && part.text ? [part.text] : []))
-    .join('\n');
+function readQuery(value: unknown): ApiQuery | null {
+  const query = asRecord(value);
+  if (value != null && !query) return null;
+  const parts = query?.parts ?? [];
+  if (!Array.isArray(parts)) return null;
+  const lines: string[] = [];
+  const attachments: ExportAttachment[] = [];
+  let partial = false;
+  for (const raw of parts) {
+    const part = asRecord(raw);
+    if (!part) return null;
+    if (typeof part.text === 'string' && part.text) lines.push(part.text);
+    // Only the visible file label belongs in the export. Never copy a file URI or inline payload.
+    const label = asRecord(part.fileData)?.displayName;
+    if (typeof label === 'string' && label.trim()) {
+      const name = label.trim().replace(/[\r\n]+/g, ' ');
+      attachments.push({
+        name,
+        type: name.match(/\.([a-z0-9]{1,12})$/i)?.[1].toLowerCase() ?? 'file',
+      });
+    } else if (typeof part.text !== 'string' || part.fileData != null || part.inlineData != null) {
+      partial = true;
+    }
+  }
+  const text = typeof query?.text === 'string' && query.text.trim() ? query.text : lines.join('\n');
+  if (query && !text.trim() && !attachments.length) {
+    partial ||= Object.keys(query).some((key) => key !== 'text' && key !== 'parts');
+    // Keep the question boundary so its answer cannot attach to the preceding prompt.
+    if (partial) return { text: '📎', attachments, partial };
+  }
+  return { text, attachments, partial };
 }
 
 /** The visible answer is the last non-thought model text. */
@@ -77,13 +103,13 @@ function readTurns(raw: unknown): ApiTurn[] | null {
   for (const item of raw) {
     const turn = asRecord(item);
     if (!turn) return null;
-    const query = queryText(asRecord(turn.query));
+    const query = readQuery(turn.query);
     const answer = answerText(
       asRecord(turn.detailedAssistAnswer)?.replies ?? asRecord(turn.detailedAnswer)?.replies,
     );
     if (query === null || answer === null) return null;
     turns.push({
-      id: typeof turn.turnId === 'string' ? turn.turnId : undefined,
+      id: typeof turn.turnId === 'string' && turn.turnId.trim() ? turn.turnId : undefined,
       query,
       answer,
       hasAnswer: Boolean(turn.detailedAssistAnswer || turn.detailedAnswer || turn.assistAnswer),
@@ -92,35 +118,32 @@ function readTurns(raw: unknown): ApiTurn[] | null {
   return turns;
 }
 
-function pairTurns(turns: readonly ApiTurn[]): ApiPair[] {
-  const pairs: ApiPair[] = [];
-  let pendingUser: { text: string; turnId?: string } | null = null;
+/** An answer can omit the question or echo the same keyed prompt, including its files. */
+function isSeparateAnswer(turn: ApiTurn, next: ApiTurn | undefined): boolean {
+  if (turn.hasAnswer || !next?.hasAnswer || next.query.partial) return false;
+  const { text, attachments } = next.query;
+  if (!text && !attachments.length) return true;
+  if (!turn.id || turn.id !== next.id || turn.query.partial) return false;
+  return (
+    text === turn.query.text &&
+    attachments.length === turn.query.attachments.length &&
+    attachments.every(({ name }, index) => name === turn.query.attachments[index].name)
+  );
+}
 
-  for (const turn of turns) {
-    if (!turn.hasAnswer) {
-      pendingUser = { text: turn.query, turnId: turn.id };
-      continue;
-    }
-    const userText = pendingUser?.text || turn.query;
-    const assistantText = turn.answer;
-    if (!userText && !assistantText) {
-      pendingUser = null;
-      continue;
-    }
+/** Only consume an adjacent answer. A later question must never replace an unanswered one. */
+function pairTurns(turns: readonly ApiTurn[]) {
+  const pairs = [];
+  for (let index = 0; index < turns.length; index++) {
+    const turn = turns[index];
+    const next = turns[index + 1];
+    const separateAnswer = isSeparateAnswer(turn, next);
+    const reply = separateAnswer ? next : turn;
+    if (separateAnswer) index++;
     pairs.push({
-      turnId: turn.id || pendingUser?.turnId || `api-${pairs.length + 1}`,
-      userText,
-      assistantText,
-    });
-    pendingUser = null;
-  }
-
-  // A trailing user turn without an answer is still a real prompt in the session.
-  if (pendingUser?.text) {
-    pairs.push({
-      turnId: pendingUser.turnId || `api-${pairs.length + 1}`,
-      userText: pendingUser.text,
-      assistantText: '',
+      turnId: reply.id || turn.id || `api-${pairs.length + 1}`,
+      query: turn.query,
+      assistantText: reply.answer,
     });
   }
   return pairs;
@@ -142,16 +165,10 @@ function normalizeUserMarkdown(text: string): string {
     .join('\n');
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-async function contentFor(text: string): Promise<ExtractedContent> {
+async function contentFor(
+  text: string,
+  attachments: ExportAttachment[] = [],
+): Promise<ExtractedContent> {
   const value = text.trim();
   let html = '';
   if (value) {
@@ -161,10 +178,11 @@ async function contentFor(text: string): Promise<ExtractedContent> {
       html = `<pre>${escapeHtml(value)}</pre>`;
     }
   }
+  const labels = attachments.map(({ name }) => `📎 ${name}`);
   return {
-    text: value,
-    html,
-    attachments: [],
+    text: [labels.map(escapeInlineMarkdown).join('\n'), value].filter(Boolean).join('\n\n'),
+    html: labels.map((label) => `<p>${escapeHtml(label)}</p>`).join('') + html,
+    attachments,
     hasImages: false,
     hasFormulas: /\$[^$\n]+\$|\\\(|\\\[|\\begin\{/.test(value),
     hasTables: /(^|\n)\s*\|.*\|/.test(value),
@@ -203,7 +221,7 @@ function hostTurnMap(): Map<string, HTMLElement> {
 export async function readEnterpriseSessionSnapshots(
   site: SiteAdapter,
   signal?: AbortSignal,
-): Promise<CatalogSnapshot[] | null> {
+): Promise<{ snapshots: CatalogSnapshot[]; partial: boolean } | null> {
   if (site.id !== enterpriseSite.id) return null;
   // The host's final stopped/withdrawn presentation takes precedence over a session snapshot.
   if (hasMountedEnterpriseStatus(site.id)) return null;
@@ -225,7 +243,6 @@ export async function readEnterpriseSessionSnapshots(
   if (!turns?.length) return null;
 
   const pairs = pairTurns(turns);
-  if (pairs.length === 0) return null;
 
   const messageKey = site.export?.messageKey ?? 'data-turn-id';
   const hostMap = hostTurnMap();
@@ -242,7 +259,7 @@ export async function readEnterpriseSessionSnapshots(
       turnHost ??
       document.createElement('div');
     const [userContent, assistantContent] = await Promise.all([
-      contentFor(normalizeUserMarkdown(pair.userText)),
+      contentFor(normalizeUserMarkdown(pair.query.text), pair.query.attachments),
       contentFor(pair.assistantText),
     ]);
     throwIfExportCancelled(signal);
@@ -257,5 +274,12 @@ export async function readEnterpriseSessionSnapshots(
     }
   }
 
-  return snapshots.length > 0 && !hasMountedEnterpriseStatus(site.id) ? snapshots : null;
+  if (!snapshots.length || hasMountedEnterpriseStatus(site.id)) return null;
+  // A session is one ordered window. Apply the same conflicting-key policy as virtual reads.
+  const accumulator = createCatalogSnapshotAccumulator();
+  accumulator.collect(snapshots);
+  return {
+    snapshots: accumulator.snapshots(),
+    partial: accumulator.uncertain() || turns.some((turn) => turn.query.partial),
+  };
 }

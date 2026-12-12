@@ -69,13 +69,12 @@ export async function readCatalogConversation(
   const routeChanged = () => routeKey(location.href) !== expectedRoute;
   throwIfExportCancelled(options.signal);
   if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
-  // The Enterprise SPA already holds the complete session. Prefer that API
-  // response; the virtual DOM read below remains the fallback.
-  const apiSnapshots = await readEnterpriseSessionSnapshots(site, options.signal);
+  // Prefer the captured Enterprise session, retaining any unsupported-content warning.
+  const session = await readEnterpriseSessionSnapshots(site, options.signal);
   throwIfExportCancelled(options.signal);
   if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
-  if (apiSnapshots && !(site.export?.generating && document.querySelector(site.export.generating)))
-    return { snapshots: apiSnapshots, completeness: 'complete' };
+  if (session && !(site.export?.generating && document.querySelector(site.export.generating)))
+    return { snapshots: session.snapshots, completeness: session.partial ? 'partial' : 'complete' };
   const descriptor = site.export;
   const selector = site.selectors.scrollContainer;
   if (!descriptor || !selector || !site.selectors.userTurn || !site.selectors.assistantTurn) {

@@ -5,6 +5,7 @@ import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import { buildCatalogExportAdapter } from '../adapter/platform/catalog';
 import { captureCatalogWindow } from './catalogMountedSnapshots';
 import { readCatalogConversation } from './catalogReader';
+import { createCatalogExportSite } from './catalogSite';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 import { readEnterpriseSessionSnapshots } from './enterpriseSessionReader';
 
@@ -39,11 +40,122 @@ afterEach(() => {
 });
 
 it('accepts the current session and builds role-specific snapshots from the observed response', async () => {
-  const snapshots = await readEnterpriseSessionSnapshots(site);
-  expect(snapshots?.map(({ id, role, text }) => ({ id, role, text }))).toEqual([
+  const result = await readCatalogConversation(site, buildCatalogExportAdapter(site), {});
+  expect(result.completeness).toBe('complete');
+  expect(result.snapshots.map(({ id, role, text }) => ({ id, role, text }))).toEqual([
     { id: 'data-turn-id:t-1:user', role: 'user', text: 'first line\nsecond line' },
     { id: 'data-turn-id:t-1:assistant', role: 'assistant', text: 'answer' },
   ]);
+});
+
+async function readCapture(rows: unknown[]) {
+  vi.mocked(requestEnterpriseSession).mockResolvedValue({
+    ...capture,
+    session: { ...capture.session, turns: rows },
+  });
+  return readCatalogConversation(site, buildCatalogExportAdapter(site), {});
+}
+
+it('keeps consecutive and trailing questions individually selectable in session order', async () => {
+  const result = await readCapture([
+    { turnId: 'first', query: { text: 'Continue' } },
+    { turnId: 'second', query: { text: 'Continue' } },
+    turns[1],
+    { turnId: 'last', query: { text: 'One more' } },
+  ]);
+  expect(result.completeness).toBe('complete');
+  expect(result.snapshots.map(({ id, text }) => [id, text])).toEqual([
+    ['data-turn-id:first:user', 'Continue'],
+    ['data-turn-id:t-1:user', 'Continue'],
+    ['data-turn-id:t-1:assistant', 'answer'],
+    ['data-turn-id:last:user', 'One more'],
+  ]);
+});
+
+it('keeps separate questions even when a later question with an inline answer repeats the text', async () => {
+  const result = await readCapture([
+    { turnId: 'first', query: { text: 'Unanswered' } },
+    { turnId: 'second', query: { text: 'Answered' } },
+    { ...turns[1], query: { text: 'Answered' } },
+  ]);
+  expect(result.snapshots.map(({ text }) => text)).toEqual([
+    'Unanswered',
+    'Answered',
+    'Answered',
+    'answer',
+  ]);
+});
+
+it.each([undefined, ' '])(
+  'does not merge repeated prompts with no usable turn key (%j)',
+  async (turnId) => {
+    const prompt = { turnId, query: { text: 'Continue' } };
+    const result = await readCapture([prompt, { ...turns[1], ...prompt }]);
+    expect(result.snapshots.map(({ text }) => text)).toEqual(['Continue', 'Continue', 'answer']);
+    expect(result.snapshots[0].id).not.toBe(result.snapshots[1].id);
+  },
+);
+
+it('collapses an echoed file prompt on the answer row only for the same turn', async () => {
+  const query = { parts: [{ fileData: { displayName: 'report.pdf' } }] };
+  const result = await readCapture([
+    { turnId: 'first', query },
+    { turnId: 't-1', query },
+    { ...turns[1], query },
+  ]);
+  expect(result.completeness).toBe('complete');
+  expect(result.snapshots.map(({ id }) => id)).toEqual([
+    'data-turn-id:first:user',
+    'data-turn-id:t-1:user',
+    'data-turn-id:t-1:assistant',
+  ]);
+});
+
+it('keeps distinct file prompts with a reused native key separately selectable', async () => {
+  const prompt = (displayName: string) => ({
+    turnId: 't-1',
+    query: { parts: [{ text: 'Read this' }, { fileData: { displayName } }] },
+  });
+  const result = await readCapture([prompt('a.pdf'), { ...turns[1], ...prompt('b.pdf') }]);
+  const [first, second] = result.snapshots;
+  expect(first.nativeId).toBe('data-turn-id:t-1:user');
+  expect(second.nativeId).toBe(first.nativeId);
+  expect(first.id).not.toBe(second.id);
+  expect(result.completeness).toBe('partial');
+});
+
+it('exports an attachment-only question with its file label and no private resource URL', async () => {
+  const fileData = { displayName: 'probe <1>.pdf', fileUri: 'https://example.org/private' };
+  const result = await readCapture([{ query: { parts: [{ fileData }] } }, turns[1]]);
+  expect(result.snapshots.map(({ role }) => role)).toEqual(['user', 'assistant']);
+  const question = result.snapshots[0].content;
+  expect(question.attachments).toEqual([{ name: 'probe <1>.pdf', type: 'pdf' }]);
+  expect(question.text).toContain('probe \\<1\\>.pdf');
+  expect(question.html).toContain('probe &lt;1&gt;.pdf');
+  expect(JSON.stringify(question)).not.toContain('example.org');
+});
+
+it('retains an unreadable file prompt so its answer cannot attach to the preceding prompt', async () => {
+  const rows = [
+    { query: { parts: [{ text: 'Read this' }, { inlineData: { data: 'private' } }] } },
+    { query: { parts: [{ fileData: { fileUri: 'https://example.org/private' } }] } },
+    turns[1],
+  ];
+  vi.mocked(requestEnterpriseSession).mockResolvedValue({ ...capture, session: { turns: rows } });
+  const prepared = await createCatalogExportSite(site).turns.prepare?.({});
+  if (!prepared) throw new Error('No prepared session');
+  try {
+    expect(prepared.completeness).toBe('partial');
+    const ids = new Set(prepared.messages().map(({ messageId }) => messageId));
+    const selected = await prepared.build(ids, {});
+    expect(selected.map(({ user, assistant }) => [user, assistant])).toEqual([
+      ['Read this', ''],
+      ['📎', 'answer'],
+    ]);
+    expect(JSON.stringify(selected.map(({ userContent }) => userContent))).not.toContain('private');
+  } finally {
+    prepared.release();
+  }
 });
 
 it.each([
@@ -113,7 +225,7 @@ it('keeps cited external links from the separate grounding reply at UTF-8 segmen
     ...capture,
     session: { turns: [response] },
   });
-  const [answer] = (await readEnterpriseSessionSnapshots(site))!;
+  const [answer] = (await readEnterpriseSessionSnapshots(site))!.snapshots;
   expect(answer.text).toContain('前🚀后 [example.org](<https://example.org/ref(a)>)。');
   expect(answer.text.match(/example\.org\/ref/g)).toHaveLength(1);
   expect(answer.text).toContain('https://example.net/second');
