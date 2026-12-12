@@ -1,4 +1,8 @@
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { deepActiveElement } from '@/core/utils/composedTarget';
+
 import { getTranslationSync, onCachedLanguageChange } from '../../../utils/i18n';
+import { watchRouteChanges } from '../utils/routeWatcher';
 import {
   COLLAPSED_CLASS,
   PLACEHOLDER_CLASS,
@@ -13,7 +17,8 @@ import {
   moveCursorToEndOfElement,
   shouldDisableAutoCollapse,
 } from './dom';
-import { findCollapseElement } from './targets';
+import { EnterpriseCollapse } from './enterprise';
+import { enterpriseCollapseTarget, findCollapseElement } from './targets';
 
 /**
  * Everything one enabled period owns. A session ends when the feature is
@@ -29,6 +34,7 @@ interface CollapseSession {
   observer: MutationObserver | null;
   observerDebounceTimer: number | null;
   blurCollapseTimer: number | null;
+  readonly enterprise: EnterpriseCollapse | null;
 }
 
 /**
@@ -45,6 +51,7 @@ let activeSession: CollapseSession | null = null;
  */
 export function setCollapseWhenNotEmpty(value: boolean): void {
   allowCollapseWhenNotEmpty = value;
+  if (activeSession?.enterprise) syncEnterprise(activeSession);
 }
 
 /** The sub-switch value a session started now would run with. */
@@ -92,13 +99,21 @@ export function expand(container: HTMLElement, moveCursorToEnd: boolean = false)
   if (!container.classList.contains(COLLAPSED_CLASS)) return;
   container.classList.remove(COLLAPSED_CLASS);
 
-  // Auto-focus the Quill editor
-  const editor = findCollapseElement(container, 'inputCollapse.focus');
+  const enterprise = isEnterpriseDocument(document);
+  const path = location.pathname;
+  const editor = enterprise
+    ? enterpriseCollapseTarget()?.field
+    : findCollapseElement(container, 'inputCollapse.focus');
   if (!(editor instanceof HTMLElement)) return;
 
   const focusEditor = (): void => {
+    if (
+      enterprise &&
+      (path !== location.pathname || !container.contains(editor) || !editor.isConnected)
+    )
+      return;
     editor.focus();
-    if (moveCursorToEnd && !isInputEmpty(container)) {
+    if (moveCursorToEnd && (enterprise || !isInputEmpty(container))) {
       moveCursorToEndOfElement(editor);
     }
   };
@@ -106,6 +121,16 @@ export function expand(container: HTMLElement, moveCursorToEnd: boolean = false)
   // feature must not pull focus back into the composer.
   if (activeSession) scheduleSessionTimer(activeSession, focusEditor, 0);
   else window.setTimeout(focusEditor, 0);
+}
+
+function canCollapse(session: CollapseSession | null, container: HTMLElement): boolean {
+  return session?.enterprise
+    ? session.enterprise.canCollapse(container)
+    : allowCollapseWhenNotEmpty || isInputEmpty(container);
+}
+
+function activeControl(): Element | null {
+  return activeSession?.enterprise ? deepActiveElement() : document.activeElement;
 }
 
 function tryCollapse(session: CollapseSession, container: HTMLElement): void {
@@ -119,21 +144,25 @@ function tryCollapse(session: CollapseSession, container: HTMLElement): void {
         return;
       }
 
-      const active = document.activeElement;
+      const active = activeControl();
       const isStillFocused = container.contains(active);
 
       if (!isStillFocused) {
         // Check if we should collapse based on setting and input state
         // If allowCollapseWhenNotEmpty is true, we can collapse even with content
         // Otherwise, only collapse when empty (original behavior)
-        const canCollapse = allowCollapseWhenNotEmpty || isInputEmpty(container);
-        if (canCollapse) {
+        if (canCollapse(session, container)) {
           container.classList.add(COLLAPSED_CLASS);
         }
       }
     },
     150,
   );
+}
+
+function syncEnterprise(session: CollapseSession): void {
+  const mounted = session.enterprise?.sync();
+  if (mounted) attachToContainer(session, mounted.form, mounted.signal);
 }
 
 /** Removes the page state a session added; only this feature's own classes and nodes. */
@@ -162,15 +191,20 @@ function endSession(session: CollapseSession): void {
   for (const remove of session.pageListeners.splice(0)) remove();
   session.observer?.disconnect();
   session.observer = null;
-  removeCollapseDom();
+  if (session.enterprise) session.enterprise.dispose();
+  else removeCollapseDom();
   session.stopFollowingLanguage?.();
   session.stopFollowingLanguage = null;
 }
 
-function attachToContainer(session: CollapseSession, container: HTMLElement): void {
-  const { signal } = session.controller;
+function attachToContainer(
+  session: CollapseSession,
+  container: HTMLElement,
+  signal = session.controller.signal,
+): void {
+  const owner = session.enterprise;
   container.classList.add(PROCESSED_CLASS);
-  container.classList.add(TRANSITION_CLASS); // Add transition class
+  if (!owner) container.classList.add(TRANSITION_CLASS);
 
   ensurePlaceholder(container);
 
@@ -186,13 +220,18 @@ function attachToContainer(session: CollapseSession, container: HTMLElement): vo
   // focusin cancels delayed collapse when focus returns to input area
   container.addEventListener(
     'focusin',
-    () => {
-      expand(container);
+    (event) => {
+      if (owner && event.target instanceof Element && event.target.closest(`.${PLACEHOLDER_CLASS}`))
+        return;
+      // Keep focus on the native control that opened an Enterprise form.
+      if (owner) container.classList.remove(COLLAPSED_CLASS);
+      else expand(container);
       // If we have a pending collapse, cancel it since focus is coming back
       clearSessionTimer(session, session.blurCollapseTimer);
       session.blurCollapseTimer = null;
     },
-    { signal },
+    // A Material button can consume focusin in its own shadow tree.
+    { signal, capture: !!owner },
   );
 
   container.addEventListener(
@@ -216,7 +255,7 @@ function attachToContainer(session: CollapseSession, container: HTMLElement): vo
         () => {
           session.blurCollapseTimer = null;
           // Double-check: focus should truly be away from input-related elements
-          const active = document.activeElement as HTMLElement;
+          const active = activeControl() as HTMLElement | null;
           if (active && container.contains(active)) {
             return; // Focus came back, don't collapse
           }
@@ -252,7 +291,7 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
   if (activeSession) endSession(activeSession);
 
   const relabelPlaceholders = (): void => {
-    document.querySelectorAll<HTMLDivElement>(`.${PLACEHOLDER_CLASS}`).forEach((placeholder) => {
+    document.querySelectorAll<HTMLElement>(`.${PLACEHOLDER_CLASS}`).forEach((placeholder) => {
       const span = placeholder.querySelector('span');
       if (span) {
         span.textContent = getTranslationSync('inputCollapsePlaceholder') || 'Message Gemini';
@@ -267,11 +306,14 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
     observer: null,
     observerDebounceTimer: null,
     blurCollapseTimer: null,
+    enterprise: isEnterpriseDocument(document)
+      ? new EnterpriseCollapse(collapseWhenNotEmpty)
+      : null,
   };
   activeSession = session;
   allowCollapseWhenNotEmpty = allowNotEmpty; // Store the setting
 
-  injectStyles();
+  if (!session.enterprise) injectStyles();
 
   let lastPathname = window.location.pathname;
 
@@ -301,6 +343,12 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
 
     lastPathname = currentPathname;
 
+    if (session.enterprise) {
+      session.enterprise.dispose();
+      syncEnterprise(session);
+      return;
+    }
+
     const container = getInputContainer();
     if (!container) return;
 
@@ -314,7 +362,8 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
   };
 
   // Listen for URL changes (browser back/forward)
-  listenOnPage(session, window, 'popstate', urlChangeHandler);
+  if (session.enterprise) session.pageListeners.push(watchRouteChanges(urlChangeHandler));
+  else listenOnPage(session, window, 'popstate', urlChangeHandler);
 
   // MutationObserver to re-apply when Gemini re-renders and detect SPA navigation
   session.observer = new MutationObserver(() => {
@@ -327,6 +376,10 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
         // Check for URL changes on DOM mutations (catches SPA navigation)
         urlChangeHandler();
 
+        if (session.enterprise) {
+          syncEnterprise(session);
+          return;
+        }
         const container = getInputContainer();
         if (!container || container.classList.contains(PROCESSED_CLASS)) return;
         attachToContainer(session, container);
@@ -346,6 +399,7 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
       const isExpandShortcut = (e.key === 'i' || e.key === 'I') && (e.ctrlKey || e.metaKey);
       // Fast-path: ignore 99.9% of keystrokes without querying the DOM.
       if (!isEscape && !isExpandShortcut) return;
+      if (session.enterprise && !session.enterprise.acceptsShortcut(e)) return;
 
       const container = getInputContainer();
       if (!container) return;
@@ -353,8 +407,9 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
       // ESC key - collapse input
       if (isEscape) {
         // Only respond when focus is within the input container
-        const active = document.activeElement;
+        const active = activeControl();
         if (active && container.contains(active)) {
+          if (session.enterprise && !canCollapse(session, container)) return;
           e.preventDefault();
           e.stopPropagation();
           collapseInputNow();
@@ -376,6 +431,10 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
   session.stopFollowingLanguage = onCachedLanguageChange(relabelPlaceholders);
 
   // Try once immediately
+  if (session.enterprise) {
+    syncEnterprise(session);
+    return () => endSession(session);
+  }
   const container = getInputContainer();
   if (container) {
     // trigger logic manually just in case
@@ -394,13 +453,14 @@ export function collapseInputNow(): void {
   if (!container) return;
 
   // Respect the "collapse when not empty" setting
-  if (!allowCollapseWhenNotEmpty && !isInputEmpty(container)) return;
+  if (isEnterpriseDocument(document) && !activeSession?.enterprise) return;
+  if (!canCollapse(activeSession, container)) return;
 
   // Immediately collapse
   container.classList.add(COLLAPSED_CLASS);
 
   // Remove focus from the input
-  const active = document.activeElement;
+  const active = activeControl();
   if (active && container.contains(active)) {
     (active as HTMLElement).blur();
   }

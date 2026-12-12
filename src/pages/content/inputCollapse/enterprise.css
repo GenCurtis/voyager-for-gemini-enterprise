@@ -1,0 +1,45 @@
+/* The search bar's own open shadow root receives this sheet while the plugin is active. */
+form.gv-input-collapse-processed > .gv-collapse-placeholder {
+  display: none;
+}
+
+form.gv-input-collapse-processed.gv-input-collapsed {
+  display: flex !important;
+  position: relative !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  block-size: 48px !important;
+  min-block-size: 48px !important;
+  max-block-size: 48px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Keep the ProseMirror box measurable and focusable for native edits and Voyager inserts. */
+form.gv-input-collapse-processed.gv-input-collapsed > :not(.gv-collapse-placeholder) {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+form.gv-input-collapse-processed.gv-input-collapsed > button.gv-collapse-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  inline-size: min(100%, 600px);
+  border-radius: 24px;
+  border: 1px solid var(--gv-ui-border, currentColor);
+  background: var(--gv-ui-surface, Canvas);
+  color: var(--gv-ui-text, CanvasText);
+  font: inherit;
+  cursor: pointer;
+}
+
+form.gv-input-collapse-processed > .gv-collapse-placeholder:focus-visible {
+  outline: 2px solid var(--gv-ui-focus-ring, currentColor);
+  outline-offset: -4px;
+}

@@ -25,7 +25,10 @@
  */
 import { insertIntoComposer } from '@/core/services/composer';
 import { isEmptyComposer } from '@/core/services/composer/emptyComposer';
-import { findEnterpriseComposer } from '@/core/services/composer/enterprise';
+import {
+  enterpriseComposerContent,
+  findEnterpriseComposer,
+} from '@/core/services/composer/enterprise';
 import { ENTERPRISE_SITE_ID, enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { createToaster } from '@/core/ui/toast/toaster';
 import { authoringSiteForUrl } from '@/features/plugins/local/authoringSites';
@@ -53,7 +56,7 @@ import { findChatInput } from '../chatInput';
 import type { StopNativeFeature } from '../featureLifecycle';
 import { voyagerPanelOpener } from '../panelShell/opener';
 import { checkInstalledCreations, installedFixMessage } from './creationRequests';
-import { emptyEnterpriseCreationComposer, enterpriseCreationTarget } from './enterprise';
+import { enterpriseCreationTarget } from './enterprise';
 import { startCreationFill } from './fill';
 import type { FillResult } from './fillMachine';
 import { createModelWarningReader } from './geminiModel';
@@ -90,7 +93,9 @@ export function startCreateMode(deps: CreateModeDeps = {}): StopNativeFeature {
   const toaster = createToaster();
   const find =
     deps.find ?? (enterprise ? findEnterpriseComposer : () => findChatInput({ online: true }));
-  const empty = enterprise ? emptyEnterpriseCreationComposer : isEmptyComposer;
+  const empty = enterprise
+    ? (field: HTMLElement) => enterpriseComposerContent(field) === 'empty'
+    : isEmptyComposer;
   const unsupported = { ok: false, reason: 'unsupported' } as const;
   let stopFill: (() => void) | null = null;
 

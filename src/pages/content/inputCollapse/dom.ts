@@ -1,7 +1,10 @@
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { editorSelection } from '@/core/utils/composedTarget';
 import composerPackaged from '@/features/plugins/catalog/sites/gemini/selector-data/composer-packaged.json';
 
 import { getTranslationSync } from '../../../utils/i18n';
 import {
+  enterpriseCollapseTarget,
   readCollapseInput,
   isPackagedInputRelated,
   resolveInputCollapseContainer,
@@ -169,7 +172,9 @@ export function getInputContainer(): HTMLElement | null {
   // Safety check for test environments and edge cases
   if (typeof document === 'undefined') return null;
 
-  return resolveInputCollapseContainer(document);
+  return isEnterpriseDocument(document)
+    ? (enterpriseCollapseTarget()?.form ?? null)
+    : resolveInputCollapseContainer(document);
 }
 
 /**
@@ -196,7 +201,8 @@ export function isInputEmpty(container: HTMLElement): boolean {
 export function ensurePlaceholder(container: HTMLElement) {
   if (container.querySelector(`.${PLACEHOLDER_CLASS}`)) return;
 
-  const placeholder = document.createElement('div');
+  const placeholder = document.createElement(isEnterpriseDocument(document) ? 'button' : 'div');
+  if (placeholder instanceof HTMLButtonElement) placeholder.type = 'button';
   placeholder.className = PLACEHOLDER_CLASS;
 
   // Use i18n for the placeholder text
@@ -245,7 +251,7 @@ export function isInputRelatedElement(element: HTMLElement, container: HTMLEleme
  * Moves the cursor to the end of the content in a contenteditable element
  */
 export function moveCursorToEndOfElement(element: HTMLElement): void {
-  const selection = window.getSelection();
+  const selection = editorSelection(element);
   if (!selection) return;
 
   const range = document.createRange();

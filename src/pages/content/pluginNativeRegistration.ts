@@ -54,6 +54,17 @@ function sidebarHide(mode: 'auto' | 'full') {
   );
 }
 
+function inputCollapse() {
+  return lazyNativeHandler(
+    () =>
+      import('./inputCollapse/pluginHandler').then((m) => ({
+        activate: m.activateGeminiInputCollapse,
+        updateSettings: m.updateGeminiInputCollapseSettings,
+      })),
+    true,
+  );
+}
+
 export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = {
   'voyager.gemini-batch-delete': lazyNativeHandler(() =>
     import('./batchDelete/pluginHandler').then((m) => ({ activate: m.activateGeminiBatchDelete })),
@@ -223,14 +234,8 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
     })),
   ),
   // Owned by `sites/featureOwners.ts`: mounted only once the plugin owns Gemini's input collapse.
-  'voyager.gemini-input-collapse': lazyNativeHandler(
-    () =>
-      import('./inputCollapse/pluginHandler').then((m) => ({
-        activate: m.activateGeminiInputCollapse,
-        updateSettings: m.updateGeminiInputCollapseSettings,
-      })),
-    true,
-  ),
+  'voyager.gemini-input-collapse': inputCollapse(),
+  'voyager.gemini-enterprise-input-collapse': inputCollapse(),
   // Owned by `sites/featureOwners.ts`: mounted only once the plugin owns Gemini's research pack.
   'voyager.gemini-research-pack': lazyNativeHandler(() =>
     import('./researchPack/pluginHandler').then((m) => ({

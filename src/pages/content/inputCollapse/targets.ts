@@ -5,7 +5,20 @@ import {
   resolveGeminiSelectorOperationInView,
 } from '@/core/gemini/selectors';
 import { locatorSiteForHost } from '@/core/selectors/sites';
+import { findEnterpriseComposer } from '@/core/services/composer/enterprise';
+import { enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
+import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import packaged from '@/features/plugins/catalog/sites/gemini/selector-data/input-collapse-packaged.json';
+
+/** The form alone owns the input. The disclosure and upload announcements are its siblings. */
+export function enterpriseCollapseTarget() {
+  if (!enterpriseChatRoute(location.pathname)?.session) return null;
+  const field = findEnterpriseComposer();
+  const bar = field?.closest(site.selectors.composerRoot);
+  const form = field?.closest('form');
+  if (!field || !form || !bar?.shadowRoot || form.getRootNode() !== bar.shadowRoot) return null;
+  return { field, form };
+}
 
 /** The original visual-island walk, shared only by pure reads. */
 export function inputContainerFrom(textarea: Element): HTMLElement | null {

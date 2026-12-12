@@ -1,7 +1,3 @@
-import { isPlaceholderParagraph } from '@/core/services/composer';
-import { hasComposerAttachments } from '@/core/services/composer/draft';
-import { isEmptyComposer } from '@/core/services/composer/emptyComposer';
-import { hasPendingComposerUpload } from '@/core/services/composer/sendGuards';
 import { enterpriseChatRoute, isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 
@@ -48,17 +44,3 @@ export const enterpriseCreationTarget: NewChatTarget = {
     return candidates.length === 1 ? candidates[0] : null;
   },
 };
-
-export function emptyEnterpriseCreationComposer(field: HTMLElement): boolean {
-  const root = field.closest(site.selectors.composerRoot);
-  if (!root) return false;
-  const surface = root.shadowRoot ?? root;
-  if (hasPendingComposerUpload(surface) || hasComposerAttachments(surface)) return false;
-  const block = field.firstChild;
-  return (
-    isEmptyComposer(field) ||
-    (block instanceof HTMLParagraphElement &&
-      block === field.lastChild &&
-      isPlaceholderParagraph(block))
-  );
-}
