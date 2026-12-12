@@ -1,3 +1,7 @@
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { createShadowStyles } from '@/core/ui/shadowStyles';
+
+import { enterpriseFullHideCss, enterpriseToggle } from './enterprise';
 import { getSidebarAnimationElements, getSidenavElement, isSidebarCollapsed } from './sidebarDom';
 
 const FULL_HIDE_STYLE_ID = 'gv-sidebar-full-hide-style';
@@ -15,6 +19,9 @@ interface FullHideCallbacks {
 }
 
 export function createFullHide(callbacks: FullHideCallbacks) {
+  const enterpriseStyles = isEnterpriseDocument(document)
+    ? createShadowStyles(enterpriseFullHideCss, FULL_HIDE_STYLE_ID)
+    : null;
   let edgeTriggerElement: HTMLElement | null = null;
   let sidebarStateSyncTimeoutIds: number[] = [];
   let fullHideCollapsedSyncBlockedUntil = 0;
@@ -178,21 +185,23 @@ export function createFullHide(callbacks: FullHideCallbacks) {
     }
   }
 
-  function setFullHideCollapsedState(collapsed: boolean): void {
-    document.documentElement.classList.toggle(FULL_HIDE_COLLAPSED_CLASS, collapsed);
+  function applyHiddenRail(panel: HTMLElement | null): void {
+    if (enterpriseStyles) enterpriseStyles.sync(panel ? [panel] : []);
+    else document.documentElement.classList.toggle(FULL_HIDE_COLLAPSED_CLASS, !!panel);
   }
 
   function syncFullHideState(autoHideEnabled: boolean, keepExpandedLocked: boolean): void {
     if (keepExpandedLocked) {
       clearFullHideCollapseAnimation();
-      setFullHideCollapsedState(false);
+      applyHiddenRail(null);
       hideEdgeTrigger();
       return;
     }
 
     const sidenav = getSidenavElement();
     const sidenavExists = Boolean(sidenav && sidenav.getBoundingClientRect().height > 0);
-    const collapsed = sidenavExists && isSidebarCollapsed();
+    const collapsed =
+      sidenavExists && isSidebarCollapsed() && (!enterpriseStyles || !!enterpriseToggle());
 
     if (collapsed && Date.now() < fullHideCollapsedSyncBlockedUntil) return;
     if (!collapsed) {
@@ -200,7 +209,7 @@ export function createFullHide(callbacks: FullHideCallbacks) {
       clearFullHideCollapseAnimation();
     }
 
-    setFullHideCollapsedState(collapsed);
+    applyHiddenRail(collapsed ? sidenav : null);
 
     if (collapsed) {
       if (autoHideEnabled) {
@@ -215,19 +224,19 @@ export function createFullHide(callbacks: FullHideCallbacks) {
 
   return {
     mount() {
-      insertFullHideStyle();
+      if (!enterpriseStyles) insertFullHideStyle();
       createEdgeTrigger();
     },
     unmount() {
       clearScheduledSidebarStateSync();
       clearFullHideCollapseAnimation();
-      setFullHideCollapsedState(false);
+      applyHiddenRail(null);
       removeEdgeTrigger();
-      removeFullHideStyle();
+      if (!enterpriseStyles) removeFullHideStyle();
     },
     sync: syncFullHideState,
     beforeToggle(wasCollapsed: boolean) {
-      if (!wasCollapsed) startFullHideCollapseAnimation();
+      if (!wasCollapsed && !enterpriseStyles) startFullHideCollapseAnimation();
     },
     afterToggle: scheduleSidebarStateSync,
     clearScheduledSync: clearScheduledSidebarStateSync,

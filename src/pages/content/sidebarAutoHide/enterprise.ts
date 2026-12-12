@@ -3,6 +3,25 @@ import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 
 const toggle = 'md-icon-button.nav-panel-menu-button-in-container';
 
+// The only way to reopen this sidebar lives inside the rail itself. Keep that
+// native control in the header, including its keyboard bindings and localized label.
+export const enterpriseFullHideCss = `
+  :host {
+    inline-size: 0 !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 0 !important;
+    flex: 0 0 0 !important;
+  }
+  .nav-panel.collapsed { visibility: hidden !important; }
+  .nav-panel.collapsed ${toggle} {
+    visibility: visible !important;
+    position: fixed !important;
+    inset-inline-start: 8px;
+    top: 4px;
+    z-index: 10;
+  }
+`;
+
 /** Never look for a clickable menu button in conversation content. */
 export function enterpriseNav(): HTMLElement | null {
   if (!enterpriseChatRoute(location.pathname)) return null;

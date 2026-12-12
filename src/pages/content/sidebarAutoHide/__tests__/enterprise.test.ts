@@ -56,6 +56,42 @@ it('opens with the native button, keeps a focused folder field visible, then col
   expect(panel.classList.contains('collapsed')).toBe(false);
 });
 
+it('keeps the native toggle usable without hover and removes full hide on expand or teardown', async () => {
+  await stop();
+  const root = button.getRootNode();
+  const nav = panel.getRootNode();
+  if (!(nav instanceof ShadowRoot)) throw new Error('Missing sidebar root');
+  stop = acquireSidebarHide('fullHide');
+  expect(nav.querySelector('style')).not.toBeNull();
+  expect(document.documentElement.classList.contains('gv-sidebar-full-hide-collapsed')).toBe(false);
+  button.click();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(nav.querySelector('style')).toBeNull();
+  button.click();
+  await vi.advanceTimersByTimeAsync(510);
+  expect(nav.querySelector('style')).not.toBeNull();
+  expect(panel.style.width).toBe('');
+  expect(button.getRootNode()).toBe(root);
+  await stop();
+  expect(nav.querySelector('style')).toBeNull();
+  expect(panel.classList.contains('collapsed')).toBe(true);
+});
+
+it('releases the hidden rail when the native toggle becomes unavailable', async () => {
+  const release = acquireSidebarHide('fullHide');
+  const nav = panel.getRootNode();
+  if (!(nav instanceof ShadowRoot)) throw new Error('Missing sidebar root');
+  try {
+    expect(nav.querySelector('style')).not.toBeNull();
+    button.disabled = true;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(nav.querySelector('style')).toBeNull();
+    expect(document.getElementById('gv-sidebar-edge-trigger')?.style.display).toBe('none');
+  } finally {
+    await release();
+  }
+});
+
 it('never clicks a disabled control or an unrelated page after a delayed enter', async () => {
   button.disabled = true;
   const clicks = vi.spyOn(button, 'click');

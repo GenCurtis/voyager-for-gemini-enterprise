@@ -45,10 +45,10 @@ export const NATIVE_HANDLER_FACTORIES = {
   'voyager.visual-effects': createLazyVisualEffectsRuntime,
 } as const;
 
-function sidebarAutoHide() {
+function sidebarHide(mode: 'auto' | 'full') {
   return lazyNativeHandler(() =>
     import('./sidebarAutoHide/pluginHandler').then((m) => ({
-      activate: m.activateGeminiSidebarAutoHide,
+      activate: mode === 'auto' ? m.activateGeminiSidebarAutoHide : m.activateGeminiSidebarFullHide,
     })),
   );
 }
@@ -99,13 +99,10 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       })),
     true,
   ),
-  'voyager.gemini-sidebar-auto-hide': sidebarAutoHide(),
-  'voyager.gemini-enterprise-sidebar-auto-hide': sidebarAutoHide(),
-  'voyager.gemini-sidebar-full-hide': lazyNativeHandler(() =>
-    import('./sidebarAutoHide/pluginHandler').then((m) => ({
-      activate: m.activateGeminiSidebarFullHide,
-    })),
-  ),
+  'voyager.gemini-sidebar-auto-hide': sidebarHide('auto'),
+  'voyager.gemini-enterprise-sidebar-auto-hide': sidebarHide('auto'),
+  'voyager.gemini-sidebar-full-hide': sidebarHide('full'),
+  'voyager.gemini-enterprise-sidebar-full-hide': sidebarHide('full'),
   'voyager.gemini-timeline': lazyNativeHandler(
     () =>
       import('./timeline/pluginHandler').then((m) => ({
