@@ -4,11 +4,11 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { enterpriseHighlightScope } from '@/core/services/enterpriseHighlightScope';
 import { getHighlightAccountHash } from '@/core/services/highlightAnnotationData';
 
+import { EnterpriseAnswerDom } from '../../enterpriseAnswerDom';
 import { installEnterpriseShadowDomSupport } from '../../enterpriseShadowDom';
 import { HighlightMarks } from '../HighlightMarks';
 import { buildHighlightAnchor } from '../anchor';
 import { collectHighlightTurns, findHighlightTurn, getHighlightSelectionContext } from '../dom';
-import { EnterpriseHighlightDom } from '../enterpriseDom';
 import { makeRecord, selectText } from './fixtures';
 
 const path = '/u/1/us/home/cid/demo/r/session/123';
@@ -161,7 +161,7 @@ it('removes stale marks on a recycled virtual row and restores only their unique
 
 it('keeps the previous session out of an SPA switch even if the new URL has the same bare ID', () => {
   const previous = turn();
-  const dom = new EnterpriseHighlightDom();
+  const dom = new EnterpriseAnswerDom();
   const observer = new MutationObserver(() => {});
   observer.observe(document.body, { childList: true, subtree: true });
   try {
@@ -202,7 +202,7 @@ it('does not expose an unrelated account, different session or unsupported resto
 it('rejects a stale click before the scheduled render when a visible row or quote moves', () => {
   const { wrapper, root, select } = turn();
   const record = saved(root, select());
-  const view = new HighlightMarks(new EnterpriseHighlightDom());
+  const view = new HighlightMarks(new EnterpriseAnswerDom());
   const records = new Map([[record.id, record]]);
   view.render(records);
   const mark = root.querySelector('mark')!;

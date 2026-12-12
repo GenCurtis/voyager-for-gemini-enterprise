@@ -15,6 +15,7 @@ import {
 } from '@/core/types/highlight';
 import { buildConversationIdFromUrl } from '@/core/utils/conversationIdentity';
 
+import { EnterpriseAnswerDom } from '../enterpriseAnswerDom';
 import {
   type AccountHints,
   type PageIdentity,
@@ -30,7 +31,6 @@ import { HighlightSurface } from './HighlightSurface';
 import { HIGHLIGHT_EXACT_MAX_BYTES, buildHighlightAnchor } from './anchor';
 import { HighlightClient, highlightClient } from './client';
 import { getHighlightSelectionContext } from './dom';
-import { EnterpriseHighlightDom } from './enterpriseDom';
 import { HighlightTimelineAnnotations } from './highlightTimelineAnnotations';
 import { getSaveFailureMessage, translate } from './messages';
 import { type MutationIdentity, isAccountSwitch, isSameMutationPage } from './mutationIdentity';
@@ -47,7 +47,7 @@ function currentConversationId(): string {
 export class HighlightManager {
   private readonly records = new Map<string, HighlightRecordV1>();
   private readonly enterpriseDom = isEnterpriseDocument(document)
-    ? new EnterpriseHighlightDom()
+    ? new EnterpriseAnswerDom()
     : undefined;
   private readonly marks = new HighlightMarks(this.enterpriseDom);
   private readonly surface = new HighlightSurface(this.marks.elements, (id, mark) => {

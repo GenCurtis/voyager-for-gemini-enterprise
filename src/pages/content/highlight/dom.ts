@@ -12,13 +12,13 @@ import {
   extractConversationIdFromUrl,
 } from '@/core/utils/conversationIdentity';
 
+import { EnterpriseAnswerDom } from '../enterpriseAnswerDom';
 import {
   filterOutDeepResearchImmersiveNodes,
   resolveConversationRoot,
 } from '../export/conversationDom';
 import { getLegacyTurnIndex, makeTurnId, normalizeTurnId } from '../fork/turnId';
 import { historyTimestampStore } from '../timestamp/historyTimestamps';
-import { EnterpriseHighlightDom } from './enterpriseDom';
 
 const ASSISTANT_CONTENT_SELECTORS = GEMINI_PACKAGED_CONTENT['content.highlightRoot'];
 
@@ -163,7 +163,7 @@ function readHighlightTurns(view: GeminiTurnView): HighlightTurnDom[] {
 }
 
 export function collectHighlightTurns(): HighlightTurnDom[] {
-  if (isEnterpriseDocument(document)) return new EnterpriseHighlightDom().collect();
+  if (isEnterpriseDocument(document)) return new EnterpriseAnswerDom().collect();
   const { value: turns } = resolveGeminiTurnOperation(
     readHighlightTurns,
     (turns) => turns.length > 0,
@@ -177,13 +177,13 @@ export function collectHighlightTurns(): HighlightTurnDom[] {
 
 export function getHighlightSelectionContext(
   range: Range,
-  enterprise?: EnterpriseHighlightDom,
+  enterprise?: EnterpriseAnswerDom,
 ): HighlightSelectionContext | null {
   if (range.collapsed) return null;
   if (isEnterpriseDocument(document)) {
     const session = enterpriseSession(location.href);
     if (!session || !enterpriseHighlightScope(location.href)) return null;
-    const turn = (enterprise ?? new EnterpriseHighlightDom()).selected(range);
+    const turn = (enterprise ?? new EnterpriseAnswerDom()).selected(range);
     if (!turn || !isVisibleHighlightMark(turn.assistantRoot)) return null;
     return {
       ...turn,
@@ -227,7 +227,7 @@ export function getHighlightSelectionContext(
 
 export function findHighlightTurn(
   turnId: string,
-  enterprise?: EnterpriseHighlightDom,
+  enterprise?: EnterpriseAnswerDom,
 ): HighlightTurnDom | null {
   const normalized = resolveStoredHighlightTurnId(turnId);
   if (!normalized) return null;

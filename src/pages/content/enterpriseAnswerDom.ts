@@ -2,17 +2,52 @@ import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import { TurnOwnership } from '@/features/timeline/adapters/catalog/turnOwnership';
 
-import { hasEnterpriseResponseStatus } from '../export/sites/enterpriseResponseStatus';
-import type { HighlightTurnDom } from './dom';
+import { hasEnterpriseResponseStatus } from './export/sites/enterpriseResponseStatus';
 
 const TURN = 'div.turn';
 const { assistantTurn, userTurn, thinkingBlock } = site.selectors;
-export const ENTERPRISE_EXCLUDED_CONTENT = [
+const FOOTER = 'ucs-answer-footer';
+const ACTIONS = '.utility-buttons.more-options-button';
+const RESPONSE = 'ucs-response-markdown';
+const MARKDOWN = 'ucs-fast-markdown';
+const BODY = '.markdown-document';
+const ANSWER_PARTS = [
+  TURN,
+  userTurn,
+  assistantTurn,
+  FOOTER,
+  ACTIONS,
+  RESPONSE,
+  MARKDOWN,
+  BODY,
+  '.send-button',
+  'ucs-banned-answer',
+  '.cancelled-indicator',
+].join(', ');
+const EXCLUDED_CONTENT = [
   thinkingBlock,
-  'button, [role="button"]:not(.gv-highlight-mark), a[href], [contenteditable], [hidden], [inert], [aria-hidden="true"]',
+  'button, [role="button"]:not(.gv-highlight-mark), [contenteditable], [hidden], [inert], [aria-hidden="true"]',
   'script, style, template, [data-gv-component], [data-gv-layer], ucs-citation-chips, md-assist-chip',
   '.math-inline, .math-block, [data-latex], .katex, math, svg',
 ].join(', ');
+export const ENTERPRISE_EXCLUDED_CONTENT = EXCLUDED_CONTENT + ', a[href]';
+
+/** Ignore streaming text, feedback and page chrome until a reply or its completion controls change. */
+export function changesEnterpriseAnswers(record: MutationRecord): boolean {
+  if (record.type === 'attributes') {
+    return record.target instanceof Element && record.target.matches(ANSWER_PARTS);
+  }
+  for (const node of [...record.addedNodes, ...record.removedNodes]) {
+    if (!(node instanceof Element) || node.hasAttribute('data-gv-component')) continue;
+    if (
+      node.matches(ANSWER_PARTS) ||
+      node.querySelector(ANSWER_PARTS) ||
+      node.shadowRoot?.querySelector(ANSWER_PARTS)
+    )
+      return true;
+  }
+  return false;
+}
 
 function currentKey(): string | null {
   return enterpriseSession(location.href)?.key ?? null;
@@ -24,7 +59,7 @@ function only(parent: ParentNode | null, selector: string): HTMLElement | null {
 }
 
 /** Bind a selection to one finished answer, never a position in a virtual list. */
-function answerOf(row: HTMLElement, turnId: string): HighlightTurnDom | null {
+function answerOf(row: HTMLElement, turnId: string) {
   const userElement = only(row, userTurn);
   const assistantHost = only(row, assistantTurn);
   const summary = assistantHost?.shadowRoot;
@@ -37,18 +72,31 @@ function answerOf(row: HTMLElement, turnId: string): HighlightTurnDom | null {
     hasEnterpriseResponseStatus(assistantHost)
   )
     return null;
-  const footer = only(summary, 'ucs-answer-footer');
-  const actions = only(footer?.shadowRoot ?? null, '.utility-buttons.more-options-button');
+  const footer = only(summary, FOOTER);
+  const actions = only(footer?.shadowRoot ?? null, ACTIONS);
   if (!actions || actions.closest('[hidden], [inert], [aria-hidden="true"]')) return null;
-  const response = only(summary, 'ucs-response-markdown');
-  const fast = only(response?.shadowRoot ?? null, 'ucs-fast-markdown');
-  const root = only(fast?.shadowRoot ?? null, '.markdown-document');
+  const response = only(summary, RESPONSE);
+  const fast = only(response?.shadowRoot ?? null, MARKDOWN);
+  const root = only(fast?.shadowRoot ?? null, BODY);
   if (!root || root.closest(ENTERPRISE_EXCLUDED_CONTENT)) return null;
-  return { turnId, userElement, assistantHost, assistantRoot: root, assistantRoots: [root] };
+  return {
+    turnId,
+    userElement,
+    assistantHost,
+    assistantRoot: root,
+    assistantRoots: [root],
+    actions,
+  };
 }
 
+export type EnterpriseAnswer = NonNullable<ReturnType<typeof answerOf>>;
+
 /** A composed contains() can cross a shadow boundary. A Range and its text index cannot. */
-export function allowsEnterpriseRange(root: HTMLElement, range: Range): boolean {
+export function allowsEnterpriseRange(
+  root: HTMLElement,
+  range: Range,
+  options: { allowLinks?: boolean } = {},
+): boolean {
   const tree = root.getRootNode();
   if (
     range.collapsed ||
@@ -58,14 +106,17 @@ export function allowsEnterpriseRange(root: HTMLElement, range: Range): boolean 
     !root.contains(range.endContainer)
   )
     return false;
-  for (const excluded of root.querySelectorAll(ENTERPRISE_EXCLUDED_CONTENT)) {
+  const excludedContent = options.allowLinks
+    ? EXCLUDED_CONTENT + ', [role="status"], md-icon, mat-icon'
+    : ENTERPRISE_EXCLUDED_CONTENT;
+  for (const excluded of root.querySelectorAll(excludedContent)) {
     if (range.intersectsNode(excluded)) return false;
   }
   return true;
 }
 
 /** Keep the first witnessed session of a row across SPA switches and virtual remounts. */
-export class EnterpriseHighlightDom {
+export class EnterpriseAnswerDom {
   private readonly owners = new TurnOwnership(currentKey);
   private route: string | null | undefined;
 
@@ -102,7 +153,7 @@ export class EnterpriseHighlightDom {
     return rows;
   }
 
-  collect(ids?: ReadonlySet<string>): HighlightTurnDom[] {
+  collect(ids?: ReadonlySet<string>): EnterpriseAnswer[] {
     const rows = this.rows();
     const session = this.route;
     if (!session) return [];
@@ -112,7 +163,7 @@ export class EnterpriseHighlightDom {
       if (!id || id !== id.trim() || (ids && !ids.has(id))) continue;
       byId.set(id, byId.has(id) ? null : row);
     }
-    const turns: HighlightTurnDom[] = [];
+    const turns: EnterpriseAnswer[] = [];
     for (const [id, row] of byId) {
       if (!row || !this.owners.allows(row, session)) continue;
       // Regeneration may leave the previous footer on the last row briefly.
@@ -135,7 +186,14 @@ export class EnterpriseHighlightDom {
     }
   }
 
-  selected(range: Range): HighlightTurnDom | null {
+  answerFor(host: HTMLElement): EnterpriseAnswer | null {
+    const id = host.closest<HTMLElement>(TURN)?.dataset.turnId;
+    if (!id) return null;
+    const [turn] = this.collect(new Set([id]));
+    return turn?.assistantHost === host ? turn : null;
+  }
+
+  selected(range: Range): EnterpriseAnswer | null {
     const node = range.startContainer;
     const element = node instanceof Element ? node : node.parentElement;
     const id = element?.closest<HTMLElement>(TURN)?.dataset.turnId;

@@ -2,7 +2,7 @@ import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { createHighlightSourceTextHash } from '@/core/services/highlightAnnotationData';
 import { HIGHLIGHT_LIMITS, type HighlightRecordV1 } from '@/core/types/highlight';
 
-import { ENTERPRISE_EXCLUDED_CONTENT } from './enterpriseDom';
+import { ENTERPRISE_EXCLUDED_CONTENT } from '../enterpriseAnswerDom';
 
 export const HIGHLIGHT_CONTEXT_CHARS = HIGHLIGHT_LIMITS.contextCharacters;
 export const HIGHLIGHT_EXACT_MAX_BYTES = HIGHLIGHT_LIMITS.exactBytes;

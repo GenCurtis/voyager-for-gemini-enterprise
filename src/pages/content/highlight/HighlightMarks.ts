@@ -12,6 +12,7 @@ import {
   isHighlightPresetColor,
 } from '@/core/types/highlight';
 
+import { type EnterpriseAnswerDom, allowsEnterpriseRange } from '../enterpriseAnswerDom';
 import { resolveHighlightAnchorInRoots } from './anchor';
 import {
   type HighlightTurnDom,
@@ -21,7 +22,6 @@ import {
   resolveMountedHighlightTurnId,
   resolveStoredHighlightTurnId,
 } from './dom';
-import { type EnterpriseHighlightDom, allowsEnterpriseRange } from './enterpriseDom';
 import { translateWith } from './messages';
 
 function unwrapMark(mark: HTMLElement): void {
@@ -195,7 +195,7 @@ function stillAnchored(
 export class HighlightMarks {
   private readonly marks = new Map<string, HTMLElement[]>();
 
-  constructor(private readonly enterprise?: EnterpriseHighlightDom) {}
+  constructor(private readonly enterprise?: EnterpriseAnswerDom) {}
 
   get elements(): ReadonlyMap<string, readonly HTMLElement[]> {
     return this.marks;
