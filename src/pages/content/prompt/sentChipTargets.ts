@@ -8,6 +8,10 @@ import {
 import { resolvePlacementOperation } from '@/core/selectors/placement';
 import { locatorSiteForHost } from '@/core/selectors/sites';
 import packaged from '@/features/plugins/catalog/sites/gemini/selector-data/sent-chips-packaged.json';
+import {
+  enterprisePromptBody,
+  enterpriseQuestions,
+} from '@/features/timeline/enterprisePromptBody';
 import { readVerifiedGeminiSentLines } from '@/features/timeline/userTextProof';
 
 export interface SentChipTarget {
@@ -15,6 +19,7 @@ export interface SentChipTarget {
   lines: HTMLElement[];
   anchor: HTMLElement | null;
   toggle: Element | null;
+  privateLabel?: boolean;
 }
 
 function firstList(root: ParentNode, selectors: readonly string[]): HTMLElement[] {
@@ -27,6 +32,21 @@ function firstList(root: ParentNode, selectors: readonly string[]): HTMLElement[
 
 /** Read every bubble and descendant before mounting any chip: fallback cannot mix two views. */
 export function readSentChipTargets(root: ParentNode): SentChipTarget[] {
+  const questions = enterpriseQuestions(root);
+  if (questions) {
+    return questions.map((bubble) => {
+      const body = enterprisePromptBody(bubble);
+      // Only a text node or one plain paragraph round-trips through textContent.
+      const plain =
+        body &&
+        (body.childElementCount === 0 ||
+          (body.childElementCount === 1 &&
+            body.firstElementChild?.matches('p:not([hidden], [aria-hidden="true"], [style])') &&
+            body.firstElementChild.childElementCount === 0 &&
+            body.textContent?.trim() === body.firstElementChild.textContent?.trim()));
+      return { bubble, lines: plain ? [body] : [], anchor: body, toggle: null, privateLabel: true };
+    });
+  }
   const key = 'sentChips.bubbles';
   const bundle = getBundledGeminiSelectorView();
   const doc = root instanceof Document ? root : root.ownerDocument;

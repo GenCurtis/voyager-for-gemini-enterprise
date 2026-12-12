@@ -26,6 +26,7 @@ import {
   compilePrompts,
   matchCompiledPrompt,
 } from '@/features/prompt/model/promptTextMatch';
+import chipStyles from '@/styles/contentStyle/405-sent-prompt.css?inline';
 import { getTranslationSync } from '@/utils/i18n';
 
 import { readSentChipTargets } from './sentChipTargets';
@@ -61,7 +62,15 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
   let promptGen = 0;
   let destroyed = false;
 
-  const mounted = new Map<HTMLElement, HTMLElement>();
+  const mounted = new Map<
+    HTMLElement,
+    {
+      container: HTMLElement;
+      message: string;
+      name: string;
+      hiddenLine?: HTMLElement;
+    }
+  >();
   /** Per-bubble cache of last checked text & prompt catalog generation to avoid rescanning unchanged turns. */
   const scanned = new WeakMap<HTMLElement, { text: string; promptGen: number }>();
 
@@ -76,7 +85,9 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
   const opened = new Set<string>();
 
   function release(bubble: HTMLElement): void {
-    mounted.get(bubble)?.remove();
+    const current = mounted.get(bubble);
+    if (current?.hiddenLine) current.hiddenLine.hidden = false;
+    current?.container.remove();
     mounted.delete(bubble);
     bubble.removeAttribute(MARKED_ATTR);
     bubble.removeAttribute('data-gv-theme');
@@ -138,9 +149,26 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
     lineEls: HTMLElement[],
     key: string,
     toggle: Element | null,
+    privateLabel = false,
   ): void {
     const container = document.createElement('div');
     container.className = ROOT_CLASS;
+    // Local names are not part of the sent message. Keep them out of the host DOM
+    // and out of the text used to compute the Enterprise turn's star identity.
+    const host = privateLabel ? document.createElement('div') : container;
+    host.dataset.gvComponent = 'sent-prompt';
+    let hiddenLine: HTMLElement | undefined;
+    if (privateLabel) {
+      const style = document.createElement('style');
+      style.textContent = chipStyles;
+      host.attachShadow({ mode: 'closed' }).append(style, container);
+      container.dataset.gvTheme = options.scheme();
+      // Document CSS cannot hide the original inside a Markdown shadow root.
+      if (anchor.getRootNode() instanceof ShadowRoot && !anchor.hidden) {
+        hiddenLine = anchor;
+        anchor.hidden = true;
+      }
+    }
 
     const chip = document.createElement('button');
     chip.type = 'button';
@@ -193,11 +221,11 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
 
     for (const line of lineEls) line.classList.add(LINE_CLASS);
     toggle?.classList.add(TOGGLE_HIDDEN_CLASS);
-    bubble.setAttribute(MARKED_ATTR, match.name);
+    bubble.setAttribute(MARKED_ATTR, privateLabel ? '' : match.name);
     bubble.setAttribute('data-gv-theme', options.scheme());
-    anchor.after(container);
+    anchor.after(host);
     setOpen(opened.has(key));
-    mounted.set(bubble, container);
+    mounted.set(bubble, { container: host, message, name: match.name, hiddenLine });
   }
 
   function refresh(): void {
@@ -210,7 +238,9 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
       }
     }
     if (compiled.length === 0 && mounted.size === 0) return;
-    for (const { bubble, lines: lineEls, anchor, toggle } of readSentChipTargets(root)) {
+    for (const { bubble, lines: lineEls, anchor, toggle, privateLabel } of readSentChipTargets(
+      root,
+    )) {
       const message = lineEls.map((line) => line.textContent ?? '').join('\n');
       const already = bubble.getAttribute(MARKED_ATTR);
       const cached = scanned.get(bubble);
@@ -228,10 +258,18 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
       }
       // Same prompt, same turn, and the container survived whatever the
       // observer just reacted to.
-      if (already === match.name && mounted.get(bubble)?.isConnected) continue;
+      const current = mounted.get(bubble);
+      if (
+        already !== null &&
+        current?.name === match.name &&
+        current.message === message &&
+        current.container.isConnected &&
+        lineEls.every((line) => line.classList.contains(LINE_CLASS))
+      )
+        continue;
 
       release(bubble);
-      if (anchor) mount(bubble, anchor, message, match, lineEls, message, toggle);
+      if (anchor) mount(bubble, anchor, message, match, lineEls, message, toggle, privateLabel);
     }
   }
 
