@@ -1,3 +1,8 @@
+import { ENTERPRISE_SITE_ID, enterpriseSession } from '@/core/services/enterpriseChatRoute';
+import {
+  enterpriseHighlightHash,
+  enterpriseHighlightScope,
+} from '@/core/services/enterpriseHighlightScope';
 import { hashString } from '@/core/utils/hash';
 import { NATIVE_SITE_IDS, SiteRegistry } from '@/features/plugins/sites/registry';
 
@@ -47,6 +52,12 @@ function itemSite(item: SavedLibraryItem, registry: SiteRegistry): string {
 
 function itemAccount(item: SavedLibraryItem, site: string): string {
   if (item.accountHash) return JSON.stringify([site, 'hash', item.accountHash]);
+  // Catalog stars have no account alias. Only a matching canonical session proves their workspace.
+  if (site === ENTERPRISE_SITE_ID && item.kind === 'starred') {
+    const scope = enterpriseHighlightScope(item.conversationUrl);
+    if (scope && enterpriseSession(item.conversationUrl)?.key === item.conversationId)
+      return JSON.stringify([site, 'hash', enterpriseHighlightHash(scope.accountKey)]);
+  }
   if (!item.account) return UNASSIGNED_ACCOUNT;
   // Gemini stars capture accountKey; highlightAnnotationData hashes that same key.
   const identity = site === 'gemini' ? ['hash', hashString(item.account)] : ['star', item.account];
@@ -64,6 +75,7 @@ export function getSavedLibraryView(
     return { item, site, account: itemAccount(item, site) };
   });
   const accountSites = new Set(NATIVE_SITE_IDS);
+  accountSites.add(ENTERPRISE_SITE_ID);
   if (located.some(({ site, account }) => site === 'chatgpt' && account !== UNASSIGNED_ACCOUNT))
     accountSites.add('chatgpt');
   const siteIds = new Set(located.map(({ site }) => site));

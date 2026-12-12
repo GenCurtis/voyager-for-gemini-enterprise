@@ -15,13 +15,13 @@ import {
   createDownloadIcon,
   createFileTextIcon,
 } from '@/core/icons/promptManagerIcons';
-import {
-  accountIsolationService,
-  detectAccountContextFromDocument,
-} from '@/core/services/AccountIsolationService';
 import { logger } from '@/core/services/LoggerService';
 import {
-  type HighlightAccountScope,
+  ENTERPRISE_SITE_ID,
+  enterpriseSession,
+  isEnterpriseDocument,
+} from '@/core/services/enterpriseChatRoute';
+import {
   type HighlightPlatform,
   type HighlightRecordV1,
   getHighlightColorHex,
@@ -40,7 +40,13 @@ import type { StarredMessage } from '@/features/savedLibrary/starTypes';
 import { ALL_FILTER } from '@/features/savedLibrary/viewModel';
 import type { TranslationKey } from '@/utils/translations';
 
+import { watchRouteChanges } from '../utils/routeWatcher';
 import { downloadPromptFile } from './promptDownload';
+import {
+  loadSavedLibraryItems,
+  resolveCurrentHighlightScope,
+  removeStoredHighlight,
+} from './savedLibraryData';
 import { formatStarredMessageTime } from './starredLibrary';
 
 const EXPORT_WRAP_CLASS = 'gv-pm-saved-export-wrap';
@@ -97,8 +103,16 @@ export function createSavedLibraryView({
   onNavigated,
   highlightPlatform,
 }: SavedLibraryViewOptions): SavedLibraryView {
+  const enterprise = isEnterpriseDocument(document);
+  const unwatch = enterprise
+    ? watchRouteChanges(({ previousHref, currentHref }) => {
+        if (isActive() && new URL(previousHref).pathname !== new URL(currentHref).pathname)
+          void load();
+      })
+    : undefined;
   let starredMessages: StarredMessage[] = [];
   let highlightRecords: HighlightRecordV1[] = [];
+  let loadedPath = location.pathname;
   let filter: SavedLibraryFilter = ALL_FILTER;
   let loading = false;
   let loadError = false;
@@ -156,7 +170,8 @@ export function createSavedLibraryView({
   exportMarkdownBtn.append(createFileTextIcon(15), document.createTextNode('Markdown'));
   exportMenu.append(exportJsonBtn, exportMarkdownBtn);
   exportWrap.append(exportTrigger, exportMenu);
-  footerActions.append(backBtn, exportWrap);
+  footerActions.append(backBtn);
+  if (!enterprise) footerActions.append(exportWrap);
 
   function applyTexts(): void {
     openFullButton.textContent = t('savedLibraryOpenFull');
@@ -195,24 +210,32 @@ export function createSavedLibraryView({
   }
 
   async function load(): Promise<void> {
+    const route = location.pathname;
+    const current = () =>
+      !enterprise ||
+      (!downloadLifetime.signal.aborted && isActive() && location.pathname === route);
     loading = true;
     loadError = false;
     render();
     try {
-      [starredMessages, highlightRecords] = await Promise.all([
-        StarredMessagesService.getAllStarredMessagesSorted(),
-        loadCurrentAccountHighlightRecords(highlightPlatform),
-      ]);
+      const { stars, records } = await loadSavedLibraryItems(
+        highlightPlatform,
+        enterprise ? new URL(location.href) : null,
+      );
+      if (!current()) return;
+      starredMessages = stars;
+      highlightRecords = records;
     } catch (error) {
+      if (!current()) return;
       console.warn('[PromptManager] Failed to load saved library:', error);
       loadError = true;
       starredMessages = [];
       highlightRecords = [];
       setNotice(t('pm_starred_load_error'), 'err');
-    } finally {
-      loading = false;
-      render();
     }
+    loadedPath = route;
+    loading = false;
+    render();
   }
 
   async function exportHighlights(format: 'json' | 'markdown'): Promise<void> {
@@ -247,7 +270,8 @@ export function createSavedLibraryView({
     );
     list.innerHTML = '';
 
-    if (loading) {
+    // Search or a storage event can render before the SPA route watcher catches up.
+    if (loading || (enterprise && location.pathname !== loadedPath)) {
       const placeholder = createEl('div', 'gv-pm-empty gv-pm-starred-empty');
       placeholder.textContent = t('loading') || 'Loading...';
       list.appendChild(placeholder);
@@ -273,6 +297,7 @@ export function createSavedLibraryView({
   }
 
   function renderRow(item: SavedLibraryItem): HTMLElement {
+    const route = loadedPath;
     const row = createEl('button', 'gv-pm-starred-item');
     row.setAttribute('type', 'button');
     row.setAttribute('dir', 'auto');
@@ -281,6 +306,7 @@ export function createSavedLibraryView({
       event.preventDefault();
       void (async () => {
         await rememberView();
+        if (enterprise && location.pathname !== route) return;
         if (navigateToSavedLibraryItem(item)) onNavigated();
       })();
     });
@@ -314,6 +340,8 @@ export function createSavedLibraryView({
     if (note) body.appendChild(note);
     body.appendChild(meta);
 
+    row.append(icon, body);
+    if (enterprise && item.kind === 'highlight') return row;
     const removeBtn = createEl('button', 'gv-pm-starred-remove');
     removeBtn.setAttribute('type', 'button');
     const removeLabel = item.kind === 'starred' ? t('removeFromStarred') : t('pm_delete');
@@ -322,6 +350,7 @@ export function createSavedLibraryView({
     removeBtn.addEventListener('click', async (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (enterprise && location.pathname !== route) return;
       let removed: boolean;
       try {
         removed =
@@ -355,8 +384,6 @@ export function createSavedLibraryView({
       setNotice(t('pm_deleted') || 'Deleted', 'ok');
     });
 
-    row.appendChild(icon);
-    row.appendChild(body);
     row.appendChild(removeBtn);
     return row;
   }
@@ -416,64 +443,11 @@ export function createSavedLibraryView({
         void load();
       }
     },
-    destroy: () => downloadLifetime.abort(),
+    destroy: () => {
+      unwatch?.();
+      downloadLifetime.abort();
+    },
   };
-}
-
-async function resolveCurrentHighlightScope(
-  platform: HighlightPlatform,
-): Promise<HighlightAccountScope> {
-  const context = detectAccountContextFromDocument(window.location.href, document);
-  const resolved = await accountIsolationService.resolveAccountScope({
-    pageUrl: window.location.href,
-    routeUserId: context.routeUserId,
-    email: context.email,
-  });
-  return {
-    platform,
-    accountKey: resolved.accountKey,
-    accountId: resolved.accountId,
-    routeUserId: resolved.routeUserId,
-  };
-}
-
-async function loadCurrentAccountHighlightRecords(
-  platform: HighlightPlatform,
-): Promise<HighlightRecordV1[]> {
-  try {
-    const scope = await resolveCurrentHighlightScope(platform);
-    const response = (await browser.runtime.sendMessage({
-      type: 'gv.highlight.list',
-      payload: { scope, includeDeleted: false },
-    })) as { ok?: boolean; records?: HighlightRecordV1[]; error?: string } | undefined;
-    if (!response?.ok) throw new Error(response?.error || 'Failed to load highlights');
-    return Array.isArray(response.records) ? response.records : [];
-  } catch (error) {
-    logger.warn('[PromptManager] Failed to load highlights', { error: String(error) });
-    throw error;
-  }
-}
-
-async function removeStoredHighlight(
-  item: SavedLibraryItem,
-  platform: HighlightPlatform,
-): Promise<boolean> {
-  if (item.kind !== 'highlight' || !item.accountHash || !item.platform) return false;
-  try {
-    const scope = await resolveCurrentHighlightScope(platform);
-    const response = (await browser.runtime.sendMessage({
-      type: 'gv.highlight.delete',
-      payload: {
-        scope,
-        conversationId: item.conversationId,
-        id: item.id,
-      },
-    })) as { ok?: boolean } | undefined;
-    return response?.ok === true;
-  } catch (error) {
-    logger.warn('[PromptManager] Failed to remove highlight', { error: String(error) });
-    return false;
-  }
 }
 
 /**
@@ -491,6 +465,19 @@ function navigateToSavedLibraryItem(item: SavedLibraryItem): boolean {
   }
   if (target.origin !== window.location.origin) {
     window.open(target.href, '_blank', 'noopener,noreferrer');
+    return true;
+  }
+
+  if (item.kind === 'highlight' && item.platform === ENTERPRISE_SITE_ID) {
+    const oldURL = location.href;
+    if (
+      enterpriseSession(oldURL)?.key !== item.conversationId ||
+      enterpriseSession(target.href)?.key !== item.conversationId
+    )
+      return false;
+    // Keep live query parameters. pushState emits no hashchange, and reopening the same mark needs one too.
+    if (location.hash !== target.hash) history.pushState(history.state, '', target.hash);
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }));
     return true;
   }
 

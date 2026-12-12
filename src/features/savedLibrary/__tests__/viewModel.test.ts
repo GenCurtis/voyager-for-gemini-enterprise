@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+  ENTERPRISE_ORIGIN,
+  ENTERPRISE_SITE_ID,
+  enterpriseSession,
+} from '@/core/services/enterpriseChatRoute';
+import {
+  enterpriseHighlightHash,
+  enterpriseHighlightScope,
+} from '@/core/services/enterpriseHighlightScope';
 import type { HighlightRecordV1 } from '@/core/types/highlight';
 import { hashString } from '@/core/utils/hash';
 import type { StarredMessage } from '@/features/savedLibrary/starTypes';
@@ -29,6 +38,40 @@ const star: StarredMessage = {
 };
 
 describe('saved library conversation views', () => {
+  it('groups an Enterprise star with its highlight without merging another organization', () => {
+    const from = (org: string) => {
+      const conversationUrl = ENTERPRISE_ORIGIN + '/u/1/us/home/cid/' + org + '/r/session/123';
+      return { conversationUrl, conversationId: enterpriseSession(conversationUrl)!.key };
+    };
+    const first = from('first');
+    const accountHash = enterpriseHighlightHash(
+      enterpriseHighlightScope(first.conversationUrl)!.accountKey,
+    );
+    const items = toSavedLibraryItems(
+      [
+        { ...star, ...first, conversationTitle: 'Field notes' },
+        { ...star, ...from('second') },
+      ],
+      [
+        makeRecord({
+          ...first,
+          accountHash,
+          platform: ENTERPRISE_SITE_ID,
+          conversationTitle: undefined,
+        }),
+      ],
+    );
+    const options = { ...selection, site: ENTERPRISE_SITE_ID };
+    const { groups, accounts } = getSavedLibraryView(items, options);
+    expect(groups).toHaveLength(2);
+    const group = groups.find(({ title }) => title === 'Field notes')!;
+    expect(group.items).toHaveLength(2);
+    expect(accounts).toHaveLength(2);
+    expect(getSavedLibraryView(items, { ...options, account: group.account }).items).toEqual(
+      group.items,
+    );
+  });
+
   it('a ChatGPT switch prompt and account filter use the same stable account numbers', () => {
     const items = toSavedLibraryItems(
       [
