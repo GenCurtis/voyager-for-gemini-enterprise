@@ -26,6 +26,7 @@ If the prompt panel is missing, check that `vertexaisearch.cloud.google.com` is 
 - These optional Enterprise tools are off by default. Turn them on individually in the popup.
   - **Quote replies** appends selected answer text to the current draft as a Markdown quote. It never sends the message.
   - **Highlights** saves a passage from a completed answer. Select text, choose a color, then click the mark to add a note or delete it. Saved Library groups marks and stars by conversation. Enterprise marks stay in local extension storage. The site can read a note while you edit it on the page.
+  - **Research Pack** collects completed answers or selected passages across chats in the same account, region and organization. Use the button below an answer, then open the pack to reorder items, add instructions, copy or download Markdown, or append it to a draft. The pack stays in local extension storage. The page can read it while open. Review prompts and source links before sharing. Shared templates and transfers to other sites are unavailable.
   - **Formula Copy** copies rendered math and preserves LaTeX when copying a selection. It needs the original formula source.
   - **Code Folding** adds bulk controls above the first of two or more foldable blocks. Native copy and fold buttons stay in place.
   - **Vim Input** starts in insert mode. Press `Esc` for normal mode and `i` to resume typing. Drafts with mentions or rich formatting keep the native editor.

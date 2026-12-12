@@ -69,18 +69,22 @@ flowchart TD
 - `enterpriseSessionReader.ts` 判定捕获完整度并保留提问及附件名。`catalogReader.ts` 传递部分导出状态，继续使用现有选择、格式转换及文件输出。
 - 站点清单启用共享 `siteCheck`。诊断报告在本地生成，问题表单地址从 `package.json` 的仓库字段派生。
 
-### 2.4.1.0 追加模块
+### 高亮和研究资料包
 
-`core/services/enterpriseHighlightScope.ts` 定义会话和工作区，`pages/background/enterpriseHighlightMessages.ts` 核验发送页。`pages/content/highlight/enterpriseDom.ts` 判定可标注的回答，`HighlightSurface.ts` 随标记管理样式和编辑入口。收藏列表由 `prompt/savedLibraryData.ts` 读取对应范围。
+`pages/content/enterpriseAnswerDom.ts` 判定已完成回答、轮次归属和选区范围。高亮和研究资料包分别持有自己的页面观察周期。高亮排除链接，资料包允许选中文字中的普通链接。
 
-| 入口（相对 `src/`）                                        | 职责与状态                                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `features/folder/sites/enterpriseFolders.ts`               | 由当前路由构造本地存储键、链接身份和文件交换范围。现有文件夹 UI 消费该范围，不持有另一份数据。   |
-| `features/plugins/catalog/sites/gemini-enterprise/`        | 保存文件夹定位条件、侧栏宽度、配色、公式和图表选项。通用插件负责渲染与还原。                     |
-| `features/plugins/sends/enterpriseSendIntent.ts`           | 统一按钮和键盘触发。历史记录捕获文本，`trackUserSends.ts` 进一步确认实际发送。                   |
-| `pages/content/promptHistory/`                             | 复用历史存储、去重、列表和清除确认。Enterprise 仅挂接主编辑器，按组织路径隔离。                  |
-| `features/plugins/builtin/enterpriseResponseNotification/` | 跟踪单轮完成状态。后台 `responseNotifications.ts` 复核发送页、会话、插件和权限，生成无内容提醒。 |
-| `pages/content/createMode/enterprise.ts`                   | 定位原生新会话和空编辑器。面板管理请求草稿，页面负责填入，后台限制回执来源。                     |
+`core/services/enterpriseHighlightScope.ts` 定义标注范围，`pages/background/enterpriseHighlightMessages.ts` 核验发送页。`HighlightSurface.ts` 管理标记样式和编辑入口，`prompt/savedLibraryData.ts` 读取收藏列表。
+
+`pages/content/researchPack/answerActions.ts` 管理按钮生命周期。`enterpriseButtons.ts` 在点击时复核选区，`enterpriseCapture.ts` 复用导出的合成树克隆和引用转换。`features/researchPack/services/enterprisePack.ts` 定义工作区键，`pages/background/researchPackOwner.ts` 核验发送页，`packStore.ts` 串行写入。见[决策 018](DECISIONS.md)。
+
+### 其他模块
+
+- `features/folder/sites/enterpriseFolders.ts` 按路由统一文件夹 UI 的本地存储键、链接身份和文件交换范围。
+- `features/plugins/catalog/sites/gemini-enterprise/` 保存文件夹定位条件、侧栏宽度、配色、公式和图表选项。通用插件负责渲染与还原。
+- `features/plugins/sends/enterpriseSendIntent.ts` 统一按钮和键盘触发。历史记录捕获文本，`trackUserSends.ts` 进一步确认实际发送。
+- `pages/content/promptHistory/` 复用历史存储、去重、列表和清除确认。Enterprise 仅挂接主编辑器，按组织路径隔离。
+- `features/plugins/builtin/enterpriseResponseNotification/` 跟踪单轮完成状态。后台 `responseNotifications.ts` 复核发送页、会话、插件和权限，生成无内容提醒。
+- `pages/content/createMode/enterprise.ts` 定位原生新会话和空编辑器。面板管理请求草稿，页面负责填入，后台限制回执来源。
 
 `pages/content/sidebarAutoHide/enterprise.ts` 复用原生侧栏开关，完全隐藏只改收起状态的布局。`pages/content/inputCollapse/enterprise.ts` 按表单挂载和清理，和 Create 共用 `core/services/composer/enterprise.ts` 判断草稿与附件。
 
