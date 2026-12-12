@@ -377,6 +377,11 @@
       "name": "gemini-enterprise-draft-save",
       "source": "sites/gemini-enterprise/plugins/draft-save/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-site-check",
+      "source": "sites/gemini-enterprise/plugins/site-check/plugin.json",
+      "official": true
     }
   ]
 }

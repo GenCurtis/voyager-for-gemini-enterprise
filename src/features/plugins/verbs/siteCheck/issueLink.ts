@@ -1,9 +1,8 @@
 /**
  * The bug report form, prefilled with a short title and summary only. GitHub
  * fills an issue form field from a query parameter named after the field's
- * `id` (`.github/ISSUE_TEMPLATE/bug_report.yml`); fields without an id (the
- * OS, browser and site dropdowns, the diagnostics box) cannot be prefilled. The
- * report itself never goes into the URL: the person pastes what they copied.
+ * `id` (`.github/ISSUE_TEMPLATE/bug_report.yml`). Leave dropdowns to the reporter.
+ * The report itself never goes into the URL. The person pastes what they copied.
  */
 import { issueFormUrl } from '@/core/utils/enterpriseRelease';
 
