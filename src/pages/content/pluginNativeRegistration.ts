@@ -200,6 +200,11 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       })),
     true,
   ),
+  'voyager.gemini-enterprise-prompt-history': lazyNativeHandler(() =>
+    import('./promptHistory/pluginHandler').then((m) => ({
+      activate: m.activateEnterprisePromptHistory,
+    })),
+  ),
   // Owned by `sites/featureOwners.ts`: mounted only once the plugin owns Gemini's prompt history.
   'voyager.gemini-prompt-history': lazyNativeHandler(() =>
     import('./promptHistory/pluginHandler').then((m) => ({

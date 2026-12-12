@@ -9,6 +9,7 @@ import { chatgptPageData } from './chatgptPageData';
 import { CHATGPT_PRO_USAGE_MANIFEST, isChatGptProUsageSupported } from './chatgptProUsage/manifest';
 import { CHATGPT_RESPONSE_NOTIFICATION_MANIFEST } from './chatgptResponseNotification/manifest';
 import { CHATGPT_TIMELINE_TABLE_STYLE } from './chatgptTimelineTableStyle';
+import { ENTERPRISE_PROMPT_HISTORY_MANIFEST } from './enterprisePromptHistoryManifest';
 import { GEMINI_BATCH_DELETE_MANIFEST } from './geminiBatchDeleteManifest';
 import { GEMINI_CANVAS_COPY_MANIFEST } from './geminiCanvasCopyManifest';
 import { GEMINI_CHAT_WIDTH_MANIFEST } from './geminiChatWidthManifest';
@@ -346,6 +347,7 @@ export const BUILTIN_PLUGINS: readonly PluginManifest[] = [
   GEMINI_GEMS_SIDEBAR_MANIFEST,
   GEMINI_CONTEXT_SYNC_MANIFEST,
   GEMINI_PROMPT_HISTORY_MANIFEST,
+  ENTERPRISE_PROMPT_HISTORY_MANIFEST,
   GEMINI_INPUT_COLLAPSE_MANIFEST,
   GEMINI_RESEARCH_PACK_MANIFEST,
   GEMINI_DEFAULT_MODEL_MANIFEST,

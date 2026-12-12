@@ -2,13 +2,16 @@
 import type { IconNode } from 'lucide-react';
 
 import { createLucideIcon } from '@/core/icons/lucideIcon';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { getTranslationSync } from '@/utils/i18n';
 
 import { insertTextIntoChatInput } from '../chatInput/index';
 import { expandInputCollapseIfNeeded } from '../inputCollapse/index';
+import { appendEnterpriseHistory } from './enterprise';
 import type { PromptHistoryItem } from './storage';
 
 export interface HistoryRowHandlers {
+  canUse: () => boolean;
   notify: (message: string, kind: 'ok' | 'error') => void;
   /** The prompt reached the composer. */
   onInserted: () => void;
@@ -102,6 +105,7 @@ export function renderHistoryItems(
     copyButton.textContent = getTranslationSync('promptHistoryCopy');
     copyButton.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (!handlers.canUse()) return;
       void copyText(item.content)
         .then(() => handlers.notify(getTranslationSync('promptHistoryCopied'), 'ok'))
         .catch(() => handlers.notify(getTranslationSync('promptHistoryCopyFailed'), 'error'));
@@ -112,8 +116,12 @@ export function renderHistoryItems(
     insertButton.textContent = getTranslationSync('promptHistoryInsert');
     insertButton.addEventListener('click', (event) => {
       event.stopPropagation();
-      expandInputCollapseIfNeeded();
-      if (insertTextIntoChatInput(item.content)) {
+      if (!handlers.canUse()) return;
+      const enterprise = isEnterpriseDocument(document);
+      if (!enterprise) expandInputCollapseIfNeeded();
+      if (
+        enterprise ? appendEnterpriseHistory(item.content) : insertTextIntoChatInput(item.content)
+      ) {
         handlers.notify(getTranslationSync('promptHistoryInserted'), 'ok');
         handlers.onInserted();
       } else {
@@ -126,6 +134,7 @@ export function renderHistoryItems(
     deleteButton.textContent = getTranslationSync('promptHistoryDelete');
     deleteButton.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (!handlers.canUse()) return;
       handlers.remove(item);
     });
 

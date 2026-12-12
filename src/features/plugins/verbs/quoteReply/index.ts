@@ -1,9 +1,5 @@
-import {
-  findComposer,
-  insertIntoComposer,
-  isShadowProseMirror,
-  readComposer,
-} from '@/core/services/composer';
+import { findComposer, insertIntoComposer, readComposer } from '@/core/services/composer';
+import { findEnterpriseComposer } from '@/core/services/composer/enterprise';
 import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { DARK_READER_SKIP_CLASS } from '@/core/ui/darkReader';
 import { LAYER_ATTR, isVoyagerLayerEvent } from '@/core/ui/layer';
@@ -204,14 +200,10 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
             hide();
             return;
           }
-          const composer = findComposer(adapter, { doc, requireUnique: enterprise });
-          if (
-            !composer ||
-            (enterprise &&
-              (!adapter.selectors.composerRoot ||
-                !composer.closest(adapter.selectors.composerRoot) ||
-                !isShadowProseMirror(composer)))
-          ) {
+          const composer = enterprise
+            ? findEnterpriseComposer(adapter, doc)
+            : findComposer(adapter, { doc });
+          if (!composer) {
             toaster.show({
               message: getTranslationSync('quoteReplyComposerMissing'),
               tone: 'error',

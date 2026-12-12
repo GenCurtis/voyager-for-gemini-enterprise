@@ -14,3 +14,8 @@ import { startPromptHistoryRuntime } from './index';
 export function activateGeminiPromptHistory(scope: PluginScope): Promise<void> {
   return startPromptHistoryRuntime({ signal: scope.signal });
 }
+
+/** Independently enabled by this site's plugin, never by the legacy Gemini switch. */
+export function activateEnterprisePromptHistory(scope: PluginScope): Promise<void> {
+  return startPromptHistoryRuntime({ signal: scope.signal, enterprise: scope });
+}

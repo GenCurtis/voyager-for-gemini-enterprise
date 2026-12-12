@@ -111,9 +111,8 @@ export const PLUGINS_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
     kind: 'platform-branch',
     values: {
       chatgpt: 1,
-      'gemini-enterprise': 1,
     },
-    reason: 'Suppress ChatGPT temporary chats and resolve Enterprise sends in nested shadow roots.',
+    reason: 'Suppress ChatGPT temporary chats.',
   },
   {
     file: 'src/features/plugins/sites/registry.ts',

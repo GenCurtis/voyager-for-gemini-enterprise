@@ -1,8 +1,4 @@
-import {
-  findComposer,
-  isPlaceholderParagraph,
-  isShadowProseMirror,
-} from '@/core/services/composer';
+import { isPlaceholderParagraph } from '@/core/services/composer';
 import { isEmptyComposer } from '@/core/services/composer/emptyComposer';
 import { hasPendingComposerUpload } from '@/core/services/composer/sendGuards';
 import { enterpriseChatRoute, isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
@@ -51,13 +47,6 @@ export const enterpriseCreationTarget: NewChatTarget = {
     return candidates.length === 1 ? candidates[0] : null;
   },
 };
-
-export function findEnterpriseCreationComposer(): HTMLElement | null {
-  const field = findComposer(site, { requireUnique: true });
-  return field && isShadowProseMirror(field) && field.closest(site.selectors.composerRoot)
-    ? field
-    : null;
-}
 
 export function emptyEnterpriseCreationComposer(field: HTMLElement): boolean {
   const root = field.closest(site.selectors.composerRoot);

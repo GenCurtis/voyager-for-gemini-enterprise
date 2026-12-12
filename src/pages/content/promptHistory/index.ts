@@ -10,11 +10,14 @@ import {
   detectAccountContextFromDocument,
 } from '@/core/services/AccountIsolationService';
 import { LoggerService } from '@/core/services/LoggerService';
+import { readComposer } from '@/core/services/composer';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import { askConfirm } from '@/core/ui/confirm';
 import { isVoyagerLayerEvent } from '@/core/ui/layer';
 import { createToaster } from '@/core/ui/toast/toaster';
 import { isExtensionContextInvalidatedError } from '@/core/utils/extensionContext';
+import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { getTranslationSync } from '@/utils/i18n';
 
 import { stripInstructionBlockPreservingWhitespace } from '../folderProject/instructionBlock';
@@ -28,6 +31,7 @@ import {
 } from '../sendBehavior/sendButton';
 import { watchRouteChanges } from '../utils/routeWatcher';
 import { isCurrentCapture, watchCaptureNavigation } from './captureNavigation';
+import { watchEnterpriseHistory } from './enterprise';
 import { createEl, createHistoryIcon, renderHistoryItems } from './historyList';
 import {
   findFormPromptInput,
@@ -37,9 +41,16 @@ import {
   readInputText,
 } from './promptInput';
 import {
+  type StorageListener,
+  loadSyncSwitch,
+  addStorageListener,
+  removeStorageListener,
+} from './settings';
+import {
   type PromptHistoryItem,
   addPromptHistory,
   clearPromptHistory,
+  enterpriseHistoryScope,
   getPromptHistory,
   isPromptHistoryStorageKeyForAccount,
   removePromptHistoryItem,
@@ -50,11 +61,6 @@ const ROOT_ID = 'gv-ph-root';
 const PANEL_ID = 'gv-ph-panel';
 const TITLE_ID = 'gv-ph-title';
 const CAPTURE_DEDUPLICATION_WINDOW_MS = 10_000;
-
-type StorageListener = (
-  changes: Record<string, chrome.storage.StorageChange>,
-  areaName: string,
-) => void;
 
 let isEnabled = false;
 let ctrlEnterSendEnabled = false;
@@ -94,6 +100,14 @@ function getCurrentAccountIdentity(): {
   identity: string;
 } {
   const pageUrl = window.location.href;
+  if (isEnterpriseDocument(document)) {
+    return {
+      pageUrl,
+      routeUserId: null,
+      email: null,
+      identity: enterpriseHistoryScope(getConversationPath()) ?? '',
+    };
+  }
   const context = detectAccountContextFromDocument(pageUrl, document);
   return {
     pageUrl,
@@ -105,6 +119,10 @@ function getCurrentAccountIdentity(): {
 
 async function resolveCurrentAccountScope(): Promise<ResolvedPromptHistoryScope> {
   const context = getCurrentAccountIdentity();
+  if (isEnterpriseDocument(document)) {
+    if (!context.identity) throw new Error('Missing Enterprise prompt history scope');
+    return { accountScope: context.identity, identity: context.identity };
+  }
   const scope = await accountIsolationService.resolveAccountScope({
     pageUrl: context.pageUrl,
     routeUserId: context.routeUserId,
@@ -135,14 +153,20 @@ function reportStorageError(error: unknown): void {
 }
 
 function capturePrompt(input: HTMLElement, type = promptTypeForInput(input)): void {
-  const content = stripInstructionBlockPreservingWhitespace(readInputText(input)).trim();
-  if (!content) return;
   const path = getConversationPath();
   const account = getCurrentAccountIdentity();
+  const enterprise = isEnterpriseDocument(document);
+  if (enterprise && !account.identity) return;
+  const text = enterprise ? readComposer(input) : readInputText(input);
+  const content = stripInstructionBlockPreservingWhitespace(text).trim();
+  if (!content) return;
   const capture = startPromptScopedRead({
     read: resolveCurrentAccountScope,
-    invalidatedBy: watchCaptureNavigation,
-    isCurrent: () => isCurrentCapture(path, account),
+    invalidatedBy: enterprise ? undefined : watchCaptureNavigation,
+    isCurrent: () =>
+      enterprise
+        ? account.identity === enterpriseHistoryScope(getConversationPath())
+        : isCurrentCapture(path, account),
     accept: ({ accountScope }) => {
       const fingerprint = `${accountScope}\u0000${path}\u0000${type}\u0000${content}`;
       const now = Date.now();
@@ -231,9 +255,11 @@ function setNotice(message: string, kind: 'ok' | 'error'): void {
   }, 2000);
 }
 
-function showHistoryItems(items: PromptHistoryItem[]): void {
+function showHistoryItems(items: PromptHistoryItem[], identity: string): void {
   if (!listEl) return;
+  const list = listEl;
   renderHistoryItems(listEl, items, {
+    canUse: () => panelOpen && listEl === list && identity === getCurrentAccountIdentity().identity,
     notify: setNotice,
     onInserted: () => closePanel(false),
     remove: (item) => {
@@ -261,7 +287,7 @@ function renderHistoryList(): void {
         if (panelOpen) renderHistoryList();
         return;
       }
-      showHistoryItems(items);
+      showHistoryItems(items, identity);
     })
     .catch(reportStorageError)
     .finally(() => {
@@ -280,6 +306,8 @@ function closePanel(restoreFocus = false): void {
 
 function openPanel(): void {
   if (!panel) return;
+  if (isEnterpriseDocument(document) && !enterpriseHistoryScope(getConversationPath())) return;
+  listEl?.replaceChildren();
   panelOpen = true;
   panel.classList.remove('gv-hidden');
   trigger?.setAttribute('aria-expanded', 'true');
@@ -316,6 +344,7 @@ async function showClearConfirmation(anchor: HTMLButtonElement): Promise<void> {
 
 function setupPanel(): void {
   if (panelCleanup || document.getElementById(ROOT_ID)) return;
+  if (isEnterpriseDocument(document) && !enterpriseHistoryScope(getConversationPath())) return;
 
   trigger = createEl('button', 'gv-ph-trigger');
   trigger.id = ROOT_ID;
@@ -385,10 +414,11 @@ function teardownPanel(): void {
   panelCleanup = null;
 }
 
-function enableFeature(): void {
+function enableFeature(enterprise?: PluginScope): void {
   if (isEnabled) return;
   isEnabled = true;
-  startCaptureListeners();
+  if (enterprise) watchEnterpriseHistory(enterprise, (field) => capturePrompt(field, 'sent'));
+  else startCaptureListeners();
   setupPanel();
 }
 
@@ -411,55 +441,13 @@ function startUrlWatcher(): void {
     if (nextPath === currentPath) return;
     currentPath = nextPath;
     renderRevision++;
+    if (isEnterpriseDocument(document)) {
+      teardownPanel();
+      setupPanel();
+      return;
+    }
     closePanel(false);
   });
-}
-
-/** Reads one boolean sync setting as `=== true`; a failed read counts as off. */
-function loadSyncSwitch(key: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    try {
-      if (!chrome.storage?.sync?.get) {
-        resolve(false);
-        return;
-      }
-      chrome.storage.sync.get({ [key]: false }, (result) => {
-        const error = chrome.runtime?.lastError;
-        if (error) {
-          logger.warn('Failed to load prompt history settings', { message: error.message });
-          resolve(false);
-          return;
-        }
-        resolve(result?.[key] === true);
-      });
-    } catch (error) {
-      if (!isExtensionContextInvalidatedError(error)) {
-        logger.warn('Failed to load prompt history settings', {
-          message: error instanceof Error ? error.message : String(error),
-        });
-      }
-      resolve(false);
-    }
-  });
-}
-
-function addStorageListener(listener: StorageListener): void {
-  try {
-    chrome.storage?.onChanged?.addListener(listener);
-  } catch (error) {
-    if (!isExtensionContextInvalidatedError(error)) {
-      logger.warn('Failed to listen for prompt history settings', {
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-}
-
-function removeStorageListener(listener: StorageListener | null): void {
-  if (!listener) return;
-  try {
-    chrome.storage?.onChanged?.removeListener(listener);
-  } catch {}
 }
 
 // The effective key, with `gvCtrlEnterSend` as the pre-coordinator fallback.
@@ -544,15 +532,22 @@ let activeRuntime: object | null = null;
  * Capture starts once the send key is known. Stopping removes listeners and UI and never
  * touches stored history.
  */
-export function startPromptHistoryRuntime({ signal }: { signal: AbortSignal }): Promise<void> {
-  if (signal.aborted) return Promise.resolve();
+export function startPromptHistoryRuntime({
+  signal,
+  enterprise,
+}: {
+  signal: AbortSignal;
+  enterprise?: PluginScope;
+}): Promise<void> {
+  if (signal.aborted || isEnterpriseDocument(document) !== Boolean(enterprise))
+    return Promise.resolve();
   if (activeRuntime) {
     logger.error('Prompt history runtime is already running; the second start is ignored');
     return Promise.resolve();
   }
   const run = {};
   activeRuntime = run;
-  const releaseSendKey = holdSendKey();
+  const releaseSendKey = enterprise ? null : holdSendKey();
   let started = false;
 
   signal.addEventListener(
@@ -567,7 +562,7 @@ export function startPromptHistoryRuntime({ signal }: { signal: AbortSignal }): 
         teardownHistoryListener();
       }
       notices.clear();
-      releaseSendKey();
+      releaseSendKey?.();
     },
     { once: true },
   );
@@ -578,9 +573,9 @@ export function startPromptHistoryRuntime({ signal }: { signal: AbortSignal }): 
     started = true;
     setupHistoryListener();
     startUrlWatcher();
-    enableFeature();
+    enableFeature(enterprise);
   };
-  if (sendKeyLoaded) {
+  if (enterprise || sendKeyLoaded) {
     begin();
     return Promise.resolve();
   }

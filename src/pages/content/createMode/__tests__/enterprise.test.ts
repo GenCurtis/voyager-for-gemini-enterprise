@@ -60,16 +60,15 @@ function page() {
 
   // jsdom has no native selection inside a shadow tree. Keep actual editing ranges there.
   let range = document.createRange();
-  const selection = {
-    rangeCount: 1,
-    getRangeAt: () => range,
-    removeAllRanges() {},
-    addRange(next: Range) {
-      range = next;
-    },
-  };
+  const selection = document.getSelection()!;
+  vi.spyOn(selection, 'rangeCount', 'get').mockReturnValue(1);
+  vi.spyOn(selection, 'getRangeAt').mockImplementation(() => range);
+  vi.spyOn(selection, 'removeAllRanges').mockImplementation(() => {});
+  vi.spyOn(selection, 'addRange').mockImplementation((next) => {
+    range = next;
+  });
   Object.defineProperty(editor, 'getSelection', { value: () => selection });
-  vi.spyOn(document, 'getSelection').mockReturnValue(selection as Selection);
+  vi.spyOn(document, 'getSelection').mockReturnValue(selection);
   const review = vi.fn(() => true);
   stop = startCreateMode({ openReview: review });
   return { app, bar, editor, field, send, link, open, review };

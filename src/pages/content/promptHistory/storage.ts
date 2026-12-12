@@ -6,6 +6,7 @@
  * prefix keeps Gemini account identities isolated. Callers should pass the
  * stable account key resolved by AccountIsolationService.
  */
+import { ENTERPRISE_SITE_ID, enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 
 export type PromptHistoryType = 'sent' | 'edited';
@@ -28,11 +29,12 @@ interface StoredPromptHistoryItem {
 const HISTORY_KEY_SEPARATOR = ':';
 const DEFAULT_ACCOUNT_INDEX = '0';
 const DEDUPLICATION_WINDOW_MS = 10_000;
+const ENTERPRISE_PREFIX = `${ENTERPRISE_SITE_ID}:`;
 
-/** Maximum number of history entries across all Gemini accounts. */
+/** Each Enterprise workspace has a separate limit from the shared Gemini account pool. */
 export const MAX_ITEMS = 500;
 
-/** Maximum bytes reserved for prompt history across all Gemini accounts. */
+/** Encoded-size limit for the same pool. */
 export const MAX_TOTAL_BYTES = 2 * 1024 * 1024;
 
 /** Per-entry content length cap. */
@@ -135,6 +137,12 @@ export function getPromptHistoryAccountScope(pathname: string): string {
   return `u:${accountIndex}`;
 }
 
+/** Encode the whole route so a colon inside an organization cannot match a sibling's key. */
+export function enterpriseHistoryScope(pathname: string): string | null {
+  const route = enterpriseChatRoute(pathname);
+  return route ? `${ENTERPRISE_PREFIX}${encodeURIComponent(route.scope)}` : null;
+}
+
 export function getPromptHistoryStoragePrefix(accountScope: string): string {
   return `${historyRootPrefix()}${accountScope}${HISTORY_KEY_SEPARATOR}`;
 }
@@ -205,7 +213,7 @@ export async function addPromptHistory(
   };
 
   await localSet({ [getItemKey(item)]: item });
-  await prunePromptHistory();
+  await prunePromptHistory(accountScope);
 }
 
 /** Remove one exact item without reading or rewriting its siblings. */
@@ -222,11 +230,16 @@ export async function clearPromptHistory(accountScope: string): Promise<void> {
   await localRemove(keys);
 }
 
-/** Bound total prompt-history count and encoded size across all accounts. */
-export async function prunePromptHistory(): Promise<void> {
-  const entries = getStoredEntries(await localGetAll()).sort(
-    (a, b) => b.item.timestamp - a.item.timestamp,
-  );
+/** Preserve Gemini's existing shared cap. Enterprise sends never prune another workspace. */
+export async function prunePromptHistory(accountScope?: string): Promise<void> {
+  const enterprise = accountScope?.startsWith(ENTERPRISE_PREFIX);
+  const entries = getStoredEntries(await localGetAll())
+    .filter(({ item }) =>
+      enterprise
+        ? item.accountScope === accountScope
+        : !item.accountScope.startsWith(ENTERPRISE_PREFIX),
+    )
+    .sort((a, b) => b.item.timestamp - a.item.timestamp);
   let retainedBytes = 0;
   const removeKeys: string[] = [];
 
