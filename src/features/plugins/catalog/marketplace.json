@@ -397,6 +397,11 @@
       "name": "gemini-enterprise-quote-reply",
       "source": "sites/gemini-enterprise/plugins/quote-reply/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-vim-input",
+      "source": "sites/gemini-enterprise/plugins/vim-input/plugin.json",
+      "official": true
     }
   ]
 }

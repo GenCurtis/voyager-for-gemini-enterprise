@@ -1,7 +1,11 @@
 import { getGeminiSelectorView } from '@/core/gemini/selectors';
 import { GEMINI_VIM_PROFILE_KEYS } from '@/core/gemini/selectors/vimKeys';
 import { getSiteSelectorView } from '@/core/selectors';
+import { findComposer } from '@/core/services/composer';
 import { packagedInputSelector, inputSiteId } from '@/core/services/composer/siteInputData';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { deepActiveElement } from '@/core/utils/composedTarget';
+import enterprise from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 
 import { resolveConfiguredComposer, isVisibleHudMount } from './vimConfiguredComposer';
 import type { ResolveVimComposer } from './vimGeminiComposer';
@@ -41,6 +45,11 @@ export function createVimInputTargets(
   resolveComposer?: ResolveVimComposer,
 ) {
   function locateChatInput(options: { requireVisible?: boolean } = {}): HTMLElement | null {
+    if (isEnterpriseDocument(document)) {
+      // While the search bar remounts a generic editable can be an unrelated dialog.
+      const field = findComposer(getConfiguredSelector(), { ...options, requireUnique: true });
+      return field?.closest(enterprise.selectors.composerRoot) ? field : null;
+    }
     if (resolveComposer) {
       return resolveComposer({ doc: document, requireVisible: options.requireVisible ?? true })
         .element;
@@ -54,6 +63,7 @@ export function createVimInputTargets(
   }
 
   function findEditPromptInput(requireVisible = true): HTMLElement | null {
+    if (isEnterpriseDocument(document)) return null;
     let fallback: HTMLElement | null = null;
 
     for (const element of Array.from(
@@ -97,7 +107,7 @@ export function createVimInputTargets(
       return null;
     }
 
-    if (isEditPromptInput(editable)) return editable;
+    if (!isEnterpriseDocument(document) && isEditPromptInput(editable)) return editable;
 
     const input = locateChatInput({ requireVisible: false });
     return input && (editable === input || input.contains(editable)) ? input : null;
@@ -105,10 +115,10 @@ export function createVimInputTargets(
 
   function findVimInput(options: FindVimInputOptions = {}): HTMLElement | null {
     const requireVisible = options.requireVisible ?? true;
-    const activeElement =
-      options.target ??
-      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    const targetedInput = findVimInputFromTarget(activeElement);
+    const activeElement = options.target ?? deepActiveElement();
+    const targetedInput = findVimInputFromTarget(
+      activeElement instanceof HTMLElement ? activeElement : null,
+    );
 
     if (targetedInput && (!requireVisible || isVisibleHudMount(targetedInput))) {
       return targetedInput;

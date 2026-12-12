@@ -27,6 +27,13 @@ function nearestBoxed(element: HTMLElement): HTMLElement {
   return current;
 }
 
+/** Light children of a shadow host are invisible without a slot. Skip that host. */
+function mountParent(node: HTMLElement): HTMLElement | null {
+  if (node.parentElement) return node.parentElement;
+  const root = node.getRootNode();
+  return root instanceof ShadowRoot ? root.host.parentElement : null;
+}
+
 /**
  * The badge floats just above its mount, so a mount that hides its overflow, or
  * sits inside a box that does, renders nothing at all — DeepSeek's composer card
@@ -37,11 +44,12 @@ function unclippedMount(mount: HTMLElement | null): HTMLElement | null {
   if (!mount) return null;
   const body = mount.ownerDocument.body;
   let result = nearestBoxed(mount);
-  for (let node: HTMLElement | null = result; node && node !== body; node = node.parentElement) {
+  for (let node: HTMLElement | null = result; node && node !== body; node = mountParent(node)) {
     if (!clipsOverflow(node)) continue;
     const headroom = result.getBoundingClientRect().top - HUD_CLEARANCE_PX;
     if (node.getBoundingClientRect().top <= headroom) continue;
-    if (node.parentElement) result = nearestBoxed(node.parentElement);
+    const parent = mountParent(node);
+    if (parent && parent !== body) result = nearestBoxed(parent);
   }
   return result;
 }

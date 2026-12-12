@@ -3,6 +3,8 @@ import {
   readInputPlacementList,
 } from '@/core/services/composer/inputPlacement';
 import { packagedInputSelector } from '@/core/services/composer/siteInputData';
+import { createShadowStyles } from '@/core/ui/shadowStyles';
+import vimCss from '@/styles/contentStyle/320-input-vim-hud.css?inline';
 
 import type { VimMode } from './vimCommands';
 import { getVimComposerMount } from './vimComposerMount';
@@ -41,6 +43,7 @@ export function createVimPresentation(
   findVimInput: (options?: { requireVisible?: boolean }) => HTMLElement | null,
 ) {
   let hudElement: HTMLElement | null = null;
+  const shadowStyles = createShadowStyles(vimCss, 'gv-vim-mode-style');
   let hudMountElement: HTMLElement | null = null;
   let cursorElement: HTMLElement | null = null;
   let cursorUpdateRaf: number | null = null;
@@ -193,6 +196,7 @@ export function createVimPresentation(
     }
 
     const { element: mount, input, placement } = target;
+    shadowStyles.sync(input ? [mount, input] : [mount]);
 
     if (hudElement?.isConnected) {
       if (hudElement.parentElement !== mount) {
@@ -404,6 +408,7 @@ export function createVimPresentation(
 
   function dispose(): void {
     pause();
+    shadowStyles.dispose();
     hudElement?.remove();
     cursorElement?.remove();
     clearHudMountClasses(hudMountElement);

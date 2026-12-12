@@ -29,7 +29,7 @@ const SEPARATOR_ATTRIBUTES = new Set(['class', 'alt', 'mark-placeholder']);
  * on the cursor wrapper. Never a source, never alt text; a class alone does not
  * make an image decorative.
  */
-function isProseMirrorSeparator(element: Element): boolean {
+export function isProseMirrorSeparator(element: Element): boolean {
   return (
     element.classList.contains('ProseMirror-separator') &&
     element.getAttribute('alt') === '' &&

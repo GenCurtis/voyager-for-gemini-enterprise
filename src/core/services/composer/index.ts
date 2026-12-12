@@ -1,5 +1,6 @@
 import { deepActiveElement, editorSelection } from '@/core/utils/composedTarget';
 
+import { isProseMirrorSeparator } from './emptyComposer';
 import { isEditable, isTextField } from './find';
 import { insertLexicalText, isLexicalComposer } from './lexical';
 import { insertQuillText, replaceQuillText } from './quill';
@@ -12,13 +13,26 @@ export type { FindComposerOptions } from './find';
 
 // ChatGPT turns a Drive link into a chip whose svg icon carries a <style> sheet; its CSS is not draft text.
 const NON_TEXT_ELEMENTS = new Set(['style', 'script', 'svg', 'template']);
+const PLACEHOLDER = '.placeholder.ProseMirror-widget[contenteditable="false"]';
+
+/** The Enterprise editor draws its empty label inside the paragraph, before the caret image. */
+export function isPlaceholderParagraph(block: Element): boolean {
+  if (block.childNodes.length !== 3 || block.children.length !== 3) return false;
+  const [label, image, end] = block.children;
+  return (
+    label.matches(PLACEHOLDER) &&
+    label.getAttribute('aria-hidden') === 'true' &&
+    image.localName === 'img' &&
+    isProseMirrorSeparator(image) &&
+    end.matches('br.ProseMirror-trailingBreak')
+  );
+}
 
 function domText(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? '';
   if (
     node instanceof Element &&
-    (NON_TEXT_ELEMENTS.has(node.localName) ||
-      node.matches('.placeholder.ProseMirror-widget[contenteditable="false"]'))
+    (NON_TEXT_ELEMENTS.has(node.localName) || node.matches(PLACEHOLDER))
   )
     return '';
   if (
@@ -107,6 +121,11 @@ function composerRange(field: HTMLElement, replace: boolean, shadow: boolean): R
   const first = field.firstChild;
   const last = field.lastChild;
   if (shadow && last instanceof HTMLParagraphElement) {
+    if (first === last && isPlaceholderParagraph(last)) {
+      range.setStart(last, 0);
+      range.collapse(true);
+      return range;
+    }
     // Chromium normalizes a selection around paragraphs to their text endpoints.
     // Request those exact endpoints so the post-focus check still rejects a stale caret.
     if (replace && first instanceof HTMLParagraphElement) {

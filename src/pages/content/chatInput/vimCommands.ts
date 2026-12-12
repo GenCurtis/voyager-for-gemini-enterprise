@@ -112,7 +112,7 @@ export function createVimCommands(
     desiredColumn: null,
     desiredRenderedColumn: null,
   };
-  const operators = createVimOperators(editor);
+  let operators = createVimOperators(editor);
 
   function completeCommand(preserveDesiredColumn = false): void {
     resetCommandState(preserveDesiredColumn);
@@ -445,6 +445,9 @@ export function createVimCommands(
       return `${state.countBuffer}${state.pendingOperator ?? state.commandBuffer}`;
     },
     resetCommandState,
+    clearRegisters() {
+      operators = createVimOperators(editor);
+    },
     enterMode,
     handleKey,
     isRepeatBlocked,

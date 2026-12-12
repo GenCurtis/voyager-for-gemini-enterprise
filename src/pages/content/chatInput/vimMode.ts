@@ -1,11 +1,17 @@
 import { StorageKeys } from '@/core/types/common';
-import { composedTargetElement } from '@/core/utils/composedTarget';
+import { composedTargetElement, deepActiveElement } from '@/core/utils/composedTarget';
 import { isExtensionContextInvalidatedError } from '@/core/utils/extensionContext';
 
 import { expandInputWithCursorAtEnd } from '../inputCollapse';
 import { createVimCommands, shouldIgnoreKey } from './vimCommands';
 import type { VimMode } from './vimCommands';
-import { createVimEditor, getInputText, getCaretOffset } from './vimDomEditor';
+import {
+  createVimEditor,
+  getInputText,
+  getCaretOffset,
+  enterpriseEditorPath,
+  supportsVimDraft,
+} from './vimDomEditor';
 import { createGeminiVimComposerResolver, type ResolveVimComposer } from './vimGeminiComposer';
 import { createVimInputTargets, isEditableTarget, getSendButtonTarget } from './vimInputTargets';
 import { scrollCaretIntoView } from './vimLayout';
@@ -50,6 +56,7 @@ const SEND_RECONCILE_ATTEMPTS = 8;
 let isEnabled = false;
 let isListenerActive = false;
 let activeInput: HTMLElement | null = null;
+let activeEnterprisePath: string | null = null;
 let keydownHandler: ((event: KeyboardEvent) => void) | null = null;
 let clickHandler: ((event: MouseEvent) => void) | null = null;
 let focusInHandler: ((event: FocusEvent) => void) | null = null;
@@ -91,11 +98,15 @@ const commands = createVimCommands(editor, () => activeInput, {
 });
 
 function setActiveInput(input: HTMLElement | null): void {
-  if (activeInput === input) return;
+  if (input && !supportsVimDraft(input)) input = null;
+  const path = input ? enterpriseEditorPath(input) : null;
+  if (activeInput === input && activeEnterprisePath === path) return;
 
   if (activeInput) clearInputModeMarkers(activeInput);
+  if (activeEnterprisePath !== null) commands.clearRegisters();
 
   activeInput = input;
+  activeEnterprisePath = path;
   commands.resetCommandState();
   editor.clearUndoStack();
 
@@ -194,6 +205,7 @@ function focusVimInput(mode: VimMode = 'insert'): boolean {
   if (!input) return false;
 
   setActiveInput(input);
+  if (!activeInput) return false;
   focusElement(input);
   editor.setInputSelection(input, getCaretOffset(input));
   commands.enterMode(mode);
@@ -238,7 +250,8 @@ function handleKeyDown(event: KeyboardEvent): void {
   }
 
   const targetInput = findVimInputFromTarget(target);
-  if (!activeInput && targetInput) {
+  // Enterprise can replace the draft or change sessions without remounting the editor.
+  if (targetInput && (!activeInput || targetInput === activeInput)) {
     setActiveInput(targetInput);
   }
 
@@ -268,14 +281,14 @@ function handleKeyDown(event: KeyboardEvent): void {
 }
 
 function handleClick(event: MouseEvent): void {
-  const target = event.target instanceof HTMLElement ? event.target : null;
+  const target = composedTargetElement(event);
   if (!getSendButtonTarget(target)) return;
 
   scheduleSendReconcile(activeInput ?? findVimInput() ?? findVimInput({ requireVisible: false }));
 }
 
 function handleFocusIn(event: FocusEvent): void {
-  const target = event.target instanceof HTMLElement ? event.target : null;
+  const target = composedTargetElement(event);
   const input = findVimInputFromTarget(target);
   if (!input) return;
 
@@ -290,7 +303,7 @@ function handleFocusOut(event: FocusEvent): void {
 
   window.setTimeout(() => {
     if (!activeInput) return;
-    const activeElement = document.activeElement;
+    const activeElement = deepActiveElement();
     if (activeElement instanceof HTMLElement && activeInput.contains(activeElement)) return;
     setActiveInput(null);
   }, 0);
@@ -310,7 +323,7 @@ function activateListener(): void {
   document.addEventListener('focusout', focusOutHandler, { capture: true });
   view.start();
   isListenerActive = true;
-  const focused = document.activeElement;
+  const focused = deepActiveElement();
   if (focused instanceof HTMLElement) setActiveInput(findVimInputFromTarget(focused));
 }
 

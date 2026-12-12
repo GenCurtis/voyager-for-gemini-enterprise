@@ -1,3 +1,11 @@
+import {
+  insertIntoComposer,
+  isPlaceholderParagraph,
+  isShadowProseMirror,
+} from '@/core/services/composer';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+import { editorSelection } from '@/core/utils/composedTarget';
+
 import { clamp } from './vimMotions';
 import type { PendingOperator } from './vimOperators';
 
@@ -9,6 +17,30 @@ interface BlockLineEntry {
 }
 
 const MAX_UNDO_DEPTH = 50;
+
+export function enterpriseEditorPath(input: HTMLElement): string | null {
+  return isEnterpriseDocument(input.ownerDocument) && isShadowProseMirror(input)
+    ? input.ownerDocument.location.pathname
+    : null;
+}
+
+// Text offsets cannot represent a hard break or restore a mention from a plain undo snapshot.
+export function supportsVimDraft(input: HTMLElement): boolean {
+  if (enterpriseEditorPath(input) === null) return true;
+  return Array.from(input.childNodes).every((block) => {
+    if (!(block instanceof HTMLParagraphElement) || block.contentEditable === 'false') return false;
+    if (input.childNodes.length === 1 && isPlaceholderParagraph(block)) return true;
+    const text = block.textContent ?? '';
+    if (text.includes('\u200b') || (text && !text.trim())) return false;
+    return Array.from(block.childNodes).every(
+      (node) =>
+        node instanceof Text ||
+        (node === block.lastChild &&
+          node instanceof HTMLBRElement &&
+          node.classList.contains('ProseMirror-trailingBreak')),
+    );
+  });
+}
 
 export function getInputText(input: HTMLElement): string {
   if (input instanceof HTMLTextAreaElement) {
@@ -37,6 +69,7 @@ function getLineBlockElements(input: HTMLElement): HTMLElement[] {
 }
 
 export function getLineBlockText(element: HTMLElement): string {
+  if (isPlaceholderParagraph(element)) return '';
   return element.textContent?.replace(/\u200b/g, '') ?? '';
 }
 
@@ -132,7 +165,7 @@ export function getSelectionRange(input: HTMLElement): { start: number; end: num
     };
   }
 
-  const selection = window.getSelection();
+  const selection = editorSelection(input);
   if (!selection || selection.rangeCount === 0) {
     return { start: text.length, end: text.length };
   }
@@ -238,11 +271,21 @@ export function createRangeForTextOffsets(root: HTMLElement, start: number, end 
 
 export function getCaretOffset(input: HTMLElement): number {
   const range = getSelectionRange(input);
+  if (range.start !== range.end && enterpriseEditorPath(input) !== null) {
+    const selection = editorSelection(input);
+    const selected = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    if (
+      selected &&
+      selection?.focusNode === selected.startContainer &&
+      selection.focusOffset === selected.startOffset
+    )
+      return range.start;
+  }
   return range.end;
 }
 
 export function createVimEditor(onSelection: (input: HTMLElement, offset: number) => void) {
-  let undoStack: string[] = [];
+  let undoStack: { before: string; path: string | null; after?: string }[] = [];
 
   function setInputSelection(input: HTMLElement, start: number, end = start): void {
     const text = getInputText(input);
@@ -257,12 +300,21 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
       return;
     }
 
-    const selection = window.getSelection();
+    const selection = editorSelection(input);
     if (!selection) return;
 
-    const range = createRangeForTextOffsets(input, nextStart, nextEnd);
-    selection.removeAllRanges();
-    selection.addRange(range);
+    if (nextStart > nextEnd && enterpriseEditorPath(input) !== null) {
+      const { startContainer, startOffset, endContainer, endOffset } = createRangeForTextOffsets(
+        input,
+        nextEnd,
+        nextStart,
+      );
+      selection.setBaseAndExtent(endContainer, endOffset, startContainer, startOffset);
+    } else {
+      const range = createRangeForTextOffsets(input, nextStart, nextEnd);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
 
     try {
       input.focus({ preventScroll: true });
@@ -273,12 +325,18 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
     onSelection(input, nextEnd);
   }
 
-  function pushUndo(input: HTMLElement): void {
-    const snapshot = getInputText(input);
+  function pushUndo(input: HTMLElement, snapshot = getInputText(input)): void {
+    const path = enterpriseEditorPath(input);
     const previous = undoStack.at(-1);
-
-    if (previous !== snapshot) {
-      undoStack.push(snapshot);
+    if (previous && (previous.path !== path || (path !== null && previous.after !== snapshot))) {
+      clearUndoStack();
+    }
+    if (undoStack.at(-1)?.before !== snapshot) {
+      undoStack.push({
+        before: snapshot,
+        path,
+        after: path !== null ? getInputText(input) : undefined,
+      });
       if (undoStack.length > MAX_UNDO_DEPTH) {
         undoStack.shift();
       }
@@ -290,10 +348,23 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
   }
 
   function restoreUndo(input: HTMLElement): void {
-    const snapshot = undoStack.pop();
-    if (typeof snapshot !== 'string') return;
+    const entry = undoStack.pop();
+    if (!entry) return;
+    if (
+      entry.path !== enterpriseEditorPath(input) ||
+      (entry.path !== null && (!supportsVimDraft(input) || entry.after !== getInputText(input)))
+    ) {
+      clearUndoStack();
+      return;
+    }
+    const snapshot = entry.before;
 
-    setInputText(input, snapshot);
+    if (isShadowProseMirror(input)) {
+      if (!insertIntoComposer(input, snapshot, 'replace')) {
+        undoStack.push(entry);
+        return;
+      }
+    } else setInputText(input, snapshot);
     setInputSelection(input, snapshot.length);
   }
 
@@ -309,7 +380,7 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
     to: number,
     replacement: string,
   ): boolean {
-    const selection = window.getSelection();
+    const selection = editorSelection(input);
     if (!selection) return false;
 
     pushUndo(input);
@@ -331,9 +402,22 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
   }
 
   function replaceRange(input: HTMLElement, start: number, end: number, replacement = ''): void {
+    if (!supportsVimDraft(input)) return;
     const text = getInputText(input);
     const from = clamp(Math.min(start, end), 0, text.length);
     const to = clamp(Math.max(start, end), 0, text.length);
+
+    // A direct DOM edit can leave ProseMirror's model out of sync with the draft.
+    if (isShadowProseMirror(input)) {
+      setInputSelection(input, from, to);
+      const selected = getSelectionRange(input);
+      if (selected.start !== from || selected.end !== to) return;
+      if (insertIntoComposer(input, replacement, 'insertAtCursor')) {
+        pushUndo(input, text);
+        setInputSelection(input, from + replacement.length);
+      }
+      return;
+    }
 
     if (
       !(input instanceof HTMLTextAreaElement) &&
@@ -355,7 +439,7 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
     count: number,
     onYank: (text: string) => void,
   ): boolean {
-    if (input instanceof HTMLTextAreaElement) return false;
+    if (input instanceof HTMLTextAreaElement || isShadowProseMirror(input)) return false;
 
     const entries = getBlockLineEntries(input);
     if (entries.length === 0) return false;
