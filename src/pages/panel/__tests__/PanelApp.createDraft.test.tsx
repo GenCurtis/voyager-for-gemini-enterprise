@@ -54,12 +54,47 @@ function pageAnswers(response: unknown): void {
       if (message.payload?.request?.type !== 'gv.create.start') {
         return { ok: true, response: undefined };
       }
-      return { ok: true, response };
+      return { ok: true, response: await response };
     },
   );
 }
 
 describe('the Create tab draft', () => {
+  it('protects the draft during Enterprise navigation and allows editing and retry after refusal', async () => {
+    const home = '/u/1/us/home/cid/team';
+    const siteId = 'gemini-enterprise';
+    const key = createDraftKey({ siteId, accountSlot: home });
+    const context = {
+      ...GEMINI,
+      accountSlot: null,
+      siteId,
+      pageUrl: 'https://vertexaisearch.cloud.google.com' + home + '/r/session/123',
+    };
+    let refuse!: () => void;
+    pageAnswers(
+      new Promise((resolve) => {
+        refuse = () => resolve({ ok: false, reason: 'busy' });
+      }),
+    );
+    await openCreate(context);
+    await write('First draft');
+    await click(createButton());
+    expect(field().readOnly).toBe(true);
+    await act(async () => {
+      refuse();
+      await flush();
+    });
+    expect(field().readOnly).toBe(false);
+    expect(field().value).toBe('First draft');
+    await write('Revised draft');
+    await close();
+    expect(stored(key)).toBe('Revised draft');
+    pageAnswers({ ok: true });
+    await openCreate(context);
+    await click(createButton());
+    expect(stored(key)).toBeUndefined();
+  });
+
   it('isolates Enterprise drafts by account and organization and scopes the panel relay', async () => {
     const home = '/u/1/us/home/cid/team';
     const context = (path: string) => ({

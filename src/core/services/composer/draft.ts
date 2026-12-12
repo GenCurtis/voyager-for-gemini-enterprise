@@ -41,7 +41,7 @@ export function readComposerText(input: HTMLElement): string {
 }
 
 /** Baseline attachment-presence protocol shared by send tracking and composer delivery. */
-export function hasComposerAttachments(root: Element): boolean {
+export function hasComposerAttachments(root: ParentNode): boolean {
   const fileInputs = root.querySelectorAll<HTMLInputElement>('input[type="file"]');
   if (Array.from(fileInputs).some((fileInput) => (fileInput.files?.length ?? 0) > 0)) return true;
   // The live card (2026-10-18) has none of the markers below and the input is empty by then;

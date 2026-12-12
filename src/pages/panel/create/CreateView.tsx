@@ -115,6 +115,7 @@ export function CreateView({
           rows={6}
           maxLength={MAX_PLUGIN_REQUEST_CHARS}
           disabled={!site}
+          readOnly={handoff.sending}
           placeholder={t('localPluginDescribeRequestPlaceholder')}
           aria-describedby={`${CREATE_REQUEST_ID}-intro`}
           onChange={(event) => {

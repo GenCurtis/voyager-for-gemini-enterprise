@@ -158,6 +158,32 @@ it('keeps the current chat when more than one visible composer is present', () =
   expect(open).not.toHaveBeenCalled();
 });
 
+it('keeps an uploaded attachment outside the editor in its original chat', async () => {
+  const { bar, field, open } = page();
+  const attachments = shadow(bar, 'file-preview');
+  attachments.innerHTML = '<div data-composer-attachments><span>file</span></div>';
+  expect(ask(start)).toHaveBeenCalledWith({ ok: false, reason: 'busy' });
+  expect(open).not.toHaveBeenCalled();
+
+  attachments.firstElementChild!.replaceChildren();
+  const retry = ask(start);
+  await vi.advanceTimersByTimeAsync(5 * FILL_POLL_MS);
+  expect(retry).toHaveBeenCalledWith({ ok: true });
+  expect(readComposer(field)).toContain(request);
+});
+
+it('refuses an attachment restored as the destination composer settles', async () => {
+  const { bar, field, send } = page();
+  const reply = ask(start);
+  const file = bar.appendChild(document.createElement('input'));
+  file.type = 'file';
+  Object.defineProperty(file, 'files', { value: [new File(['draft'], 'draft.txt')] });
+  await vi.advanceTimersByTimeAsync(5 * FILL_POLL_MS);
+  expect(reply).toHaveBeenCalledWith({ ok: false, reason: 'busy' });
+  expect(readComposer(field)).toBe('');
+  expect(send).not.toHaveBeenCalled();
+});
+
 it('does not fill a different organization after native navigation', async () => {
   const { field } = page();
   const reply = ask(start);

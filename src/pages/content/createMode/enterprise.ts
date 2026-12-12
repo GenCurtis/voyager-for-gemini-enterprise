@@ -1,4 +1,5 @@
 import { isPlaceholderParagraph } from '@/core/services/composer';
+import { hasComposerAttachments } from '@/core/services/composer/draft';
 import { isEmptyComposer } from '@/core/services/composer/emptyComposer';
 import { hasPendingComposerUpload } from '@/core/services/composer/sendGuards';
 import { enterpriseChatRoute, isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
@@ -50,7 +51,9 @@ export const enterpriseCreationTarget: NewChatTarget = {
 
 export function emptyEnterpriseCreationComposer(field: HTMLElement): boolean {
   const root = field.closest(site.selectors.composerRoot);
-  if (!root || hasPendingComposerUpload(root.shadowRoot ?? root)) return false;
+  if (!root) return false;
+  const surface = root.shadowRoot ?? root;
+  if (hasPendingComposerUpload(surface) || hasComposerAttachments(surface)) return false;
   const block = field.firstChild;
   return (
     isEmptyComposer(field) ||
