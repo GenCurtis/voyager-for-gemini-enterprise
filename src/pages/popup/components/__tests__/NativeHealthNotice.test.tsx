@@ -74,7 +74,7 @@ describe('NativeHealthNotice', () => {
     expect(link?.textContent).toBe('nativeHealthReport');
     expect(link?.target).toBe('_blank');
     const url = new URL(link!.href);
-    expect(url.pathname).toBe('/voyager-crew/voyager/issues/new');
+    expect(url.pathname).toBe('/GenCurtis/voyager-for-gemini-enterprise/issues/new');
     expect(url.searchParams.get('extension-version')).toBe('1.7.3');
     expect(url.searchParams.get('title')).toContain('timeline/turn.user');
     expect(url.searchParams.get('title')).toContain('composer/chatInput.composer');

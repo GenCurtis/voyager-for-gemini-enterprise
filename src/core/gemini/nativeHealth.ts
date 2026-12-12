@@ -11,6 +11,7 @@
  * conversation id.
  */
 import { extractConversationIdFromUrl } from '@/core/utils/conversationIdentity';
+import { issueFormUrl } from '@/core/utils/enterpriseRelease';
 
 /** Popup → content script request for the active page's entries. */
 export const NATIVE_HEALTH_STATUS_MESSAGE = 'gv.nativeHealth.status';
@@ -113,8 +114,6 @@ export function nativeHealthDismissKey(entry: NativeHealthEntry): string {
   return `${entry.feature}:${entry.anchor}@${entry.extensionVersion}`;
 }
 
-const ISSUE_URL = 'https://github.com/voyager-crew/voyager/issues/new';
-
 export interface NativeHealthIssueContext {
   readonly extensionVersion: string;
   /** Browser name and version, e.g. "chrome 140.0.7339.81". */
@@ -156,5 +155,5 @@ export function buildNativeHealthIssueUrl(
     'browser-version': browser,
     description: lines.join('\n'),
   });
-  return `${ISSUE_URL}?${params.toString()}`;
+  return `${issueFormUrl}?${params.toString()}`;
 }

@@ -5,9 +5,10 @@
  * OS, browser and site dropdowns, the diagnostics box) cannot be prefilled. The
  * report itself never goes into the URL: the person pastes what they copied.
  */
+import { issueFormUrl } from '@/core/utils/enterpriseRelease';
+
 import { type SiteCheckReport, reportProblems } from './report';
 
-export const ISSUE_FORM_URL = 'https://github.com/voyager-crew/voyager/issues/new';
 const MAX_NAMES = 4;
 
 export function buildIssueUrl(report: SiteCheckReport): string {
@@ -31,5 +32,5 @@ export function buildIssueUrl(report: SiteCheckReport): string {
   });
   const { browser, browserVersion } = report.environment;
   if (browserVersion) params.set('browser-version', `${browser} ${browserVersion}`);
-  return `${ISSUE_FORM_URL}?${params.toString()}`;
+  return `${issueFormUrl}?${params.toString()}`;
 }

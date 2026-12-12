@@ -150,7 +150,9 @@ describe('site check report privacy', () => {
       null,
     );
     const url = new URL(buildIssueUrl({ ...report, extension: diagnostics.extension }));
-    expect(url.origin + url.pathname).toBe('https://github.com/voyager-crew/voyager/issues/new');
+    expect(url.origin + url.pathname).toBe(
+      'https://github.com/GenCurtis/voyager-for-gemini-enterprise/issues/new',
+    );
     expect(url.searchParams.get('template')).toBe('bug_report.yml');
     expect(url.searchParams.get('title')).toMatch(/^\[Bug\] Claude: /);
     expect(url.searchParams.get('extension-version')).toBe('2.2.1');

@@ -86,7 +86,7 @@ describe('buildNativeHealthIssueUrl', () => {
     );
 
     expect(`${url.origin}${url.pathname}`).toBe(
-      'https://github.com/voyager-crew/voyager/issues/new',
+      'https://github.com/GenCurtis/voyager-for-gemini-enterprise/issues/new',
     );
     expect(url.searchParams.get('template')).toBe('bug_report.yml');
     expect(url.searchParams.get('title')).toBe(
