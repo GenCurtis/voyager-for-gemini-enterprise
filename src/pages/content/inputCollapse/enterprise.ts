@@ -32,6 +32,7 @@ export class EnterpriseCollapse {
     // A stop action, attachment, upload or open menu must remain reachable.
     if (
       !container.querySelector(site.selectors.sendButton) ||
+      container.querySelector(site.export.generating) ||
       container.querySelector(
         '[aria-expanded="true"], [aria-busy="true"], dialog[open], [role="menu"][open]',
       )
@@ -102,7 +103,7 @@ export class EnterpriseCollapse {
       subtree: true,
       childList: true,
       characterData: true,
-      attributeFilter: ['class', 'aria-expanded', 'aria-busy', 'contenteditable'],
+      attributeFilter: ['class', 'aria-expanded', 'aria-busy', 'contenteditable', 'open'],
     });
     signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     return { form, signal };

@@ -227,7 +227,19 @@ it('reveals a native button immediately on Tab focus without redirecting focus t
   expect(deepActiveElement()).toBe(button);
 });
 
-it.each(['attachment', 'upload', 'stop', 'mention', 'menu'])(
+it('reveals an already mounted dialog when it opens without moving focus', async () => {
+  const ui = mount();
+  const dialog = ui.form.appendChild(document.createElement('dialog'));
+  start();
+  await settle();
+  expect(ui.collapsed()).toBe(true);
+  dialog.open = true;
+  await settle();
+  expect(ui.collapsed()).toBe(false);
+  expect(dialog.open).toBe(true);
+});
+
+it.each(['attachment', 'upload', 'stop', 'parallel stop', 'mention', 'menu'])(
   'reveals the %s even when folding text drafts is enabled',
   async (state) => {
     const ui = mount();
@@ -235,6 +247,11 @@ it.each(['attachment', 'upload', 'stop', 'mention', 'menu'])(
     await settle();
     expect(ui.collapsed()).toBe(true);
     if (state === 'stop') ui.send.className = 'send-button stop';
+    if (state === 'parallel stop') {
+      ui.send.after(
+        Object.assign(document.createElement('button'), { className: 'send-button stop' }),
+      );
+    }
     if (state === 'menu') ui.send.setAttribute('aria-expanded', 'true');
     if (state === 'attachment') {
       const files = ui.form
