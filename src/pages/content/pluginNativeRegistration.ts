@@ -203,6 +203,11 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       activate: m.activateGeminiMarkdownFix,
     })),
   ),
+  'voyager.gemini-enterprise-markdown-fix': lazyNativeHandler(() =>
+    import('./markdownPatcher/enterprise').then((m) => ({
+      activate: m.activateEnterpriseMarkdownFix,
+    })),
+  ),
   'voyager.gemini-message-timestamps': { activate: activateGeminiMessageTimestamps },
   'voyager.gemini-canvas-copy': lazyNativeHandler(() =>
     import('./canvasExport/pluginHandler').then((m) => ({

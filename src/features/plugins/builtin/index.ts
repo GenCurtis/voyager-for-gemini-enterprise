@@ -9,6 +9,7 @@ import { chatgptPageData } from './chatgptPageData';
 import { CHATGPT_PRO_USAGE_MANIFEST, isChatGptProUsageSupported } from './chatgptProUsage/manifest';
 import { CHATGPT_RESPONSE_NOTIFICATION_MANIFEST } from './chatgptResponseNotification/manifest';
 import { CHATGPT_TIMELINE_TABLE_STYLE } from './chatgptTimelineTableStyle';
+import { ENTERPRISE_MARKDOWN_FIX_MANIFEST } from './enterpriseMarkdownFixManifest';
 import {
   ENTERPRISE_PREVENT_AUTO_SCROLL_MANIFEST,
   supportsEnterprisePreventAutoScroll,
@@ -354,6 +355,7 @@ export const BUILTIN_PLUGINS: readonly PluginManifest[] = [
   GEMINI_SIDEBAR_FULL_HIDE_MANIFEST,
   ENTERPRISE_SIDEBAR_FULL_HIDE_MANIFEST,
   GEMINI_MARKDOWN_FIX_MANIFEST,
+  ENTERPRISE_MARKDOWN_FIX_MANIFEST,
   GEMINI_MESSAGE_TIMESTAMPS_MANIFEST,
   GEMINI_EXPORT_MANIFEST,
   GEMINI_CANVAS_COPY_MANIFEST,
