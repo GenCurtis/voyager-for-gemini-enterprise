@@ -9,7 +9,12 @@ import { resolveForkPlan } from './branching';
 import { collectForkChatPairs } from './chatPairs';
 import { composeForkInputWithContext } from './forkContext';
 import type { ForkNode } from './forkTypes';
-import { type ForkExtractedTurn, buildForkMarkdown } from './markdown';
+import {
+  type ForkExtractedTurn,
+  buildForkMarkdown,
+  buildForkMarkdownFilename,
+  downloadMarkdownFile,
+} from './markdown';
 import { getLegacyTurnIndex } from './turnId';
 
 export const PENDING_FORK_KEY = 'gvPendingFork';
@@ -27,36 +32,6 @@ export interface PendingForkData {
   mode: PendingForkMode;
   filename?: string;
   createdAt?: number;
-}
-
-function sanitizeFilenamePart(value: string): string {
-  const cleaned = value
-    .trim()
-    // oxlint-disable-next-line no-control-regex -- control characters are illegal in filenames and must be matched to be stripped
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
-    .replace(/\s+/g, ' ')
-    .slice(0, 80)
-    .replace(/^\.+$/, '');
-  return cleaned || 'fork';
-}
-
-function buildForkMarkdownFilename(title: string): string {
-  return `gemini-voyager-fork-${sanitizeFilenamePart(title)}-${Date.now()}.md`;
-}
-
-function downloadMarkdownFile(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-
-  setTimeout(() => {
-    anchor.remove();
-    URL.revokeObjectURL(url);
-  }, 100);
 }
 
 async function getPreferredLanguage(): Promise<string | undefined> {

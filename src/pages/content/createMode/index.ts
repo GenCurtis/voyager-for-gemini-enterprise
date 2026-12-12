@@ -50,14 +50,13 @@ import {
   subscribeLocalPlugins,
 } from '@/features/plugins/local/localPluginStore';
 import { getTranslationSync } from '@/utils/i18n';
-import type { TranslationKey } from '@/utils/translations';
 
 import { findChatInput } from '../chatInput';
 import type { StopNativeFeature } from '../featureLifecycle';
 import { voyagerPanelOpener } from '../panelShell/opener';
 import { checkInstalledCreations, installedFixMessage } from './creationRequests';
 import { enterpriseCreationTarget } from './enterprise';
-import { startCreationFill } from './fill';
+import { FILL_MESSAGES, startCreationFill } from './fill';
 import type { FillResult } from './fillMachine';
 import { createModelWarningReader } from './geminiModel';
 import { newChatTarget } from './newChat';
@@ -67,13 +66,6 @@ import type { ReplyControlAction } from './replyControl';
 import { startReplyControls } from './replyControls';
 
 const TOAST_MS = 6_000;
-
-const FILL_MESSAGES: Readonly<Record<Exclude<FillResult, 'left'>, TranslationKey>> = {
-  filled: 'createModeFilled',
-  busy: 'createModeComposerBusy',
-  'no-new-chat': 'createModeNoNewChat',
-  'no-composer': 'createModeNoComposer',
-};
 
 type MessageListener = Parameters<typeof chrome.runtime.onMessage.addListener>[0];
 

@@ -1,6 +1,7 @@
 import { insertIntoComposer } from '@/core/services/composer';
 import { isEmptyComposer } from '@/core/services/composer/emptyComposer';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
+import type { TranslationKey } from '@/utils/translations';
 
 import {
   type FillEvent,
@@ -11,6 +12,13 @@ import {
   fillTransition,
 } from './fillMachine';
 import { type NewChatTarget, clickNativeControl, navigateInApp, samePath } from './newChat';
+
+export const FILL_MESSAGES: Readonly<Record<Exclude<FillResult, 'left'>, TranslationKey>> = {
+  filled: 'createModeFilled',
+  busy: 'createModeComposerBusy',
+  'no-new-chat': 'createModeNoNewChat',
+  'no-composer': 'createModeNoComposer',
+};
 
 export const FILL_POLL_MS = 150;
 export const FILL_CONFIRM_MS = 1_200;

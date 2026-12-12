@@ -19,6 +19,7 @@ import {
   ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST,
   supportsEnterpriseNotifications,
 } from './enterpriseResponseNotification/manifest';
+import { ENTERPRISE_FORK_MANIFEST } from './enterpriseTools';
 import { GEMINI_BATCH_DELETE_MANIFEST } from './geminiBatchDeleteManifest';
 import { GEMINI_CANVAS_COPY_MANIFEST } from './geminiCanvasCopyManifest';
 import { GEMINI_CHAT_WIDTH_MANIFEST } from './geminiChatWidthManifest';
@@ -377,6 +378,7 @@ export const BUILTIN_PLUGINS: readonly PluginManifest[] = [
   GEMINI_RESEARCH_PACK_MANIFEST,
   ENTERPRISE_RESEARCH_PACK_MANIFEST,
   GEMINI_DEFAULT_MODEL_MANIFEST,
+  ENTERPRISE_FORK_MANIFEST,
   GEMINI_FORK_MANIFEST,
   GEMINI_USAGE_STATUS_MANIFEST,
   GEMINI_QUOTE_REPLY_MANIFEST,
