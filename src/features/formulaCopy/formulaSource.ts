@@ -2,11 +2,14 @@ import {
   GEMINI_FORMULA_PACKAGED,
   GEMINI_FORMULA_CONTAINER_SELECTOR,
 } from '@/core/gemini/math/formula';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { nativeStartPointSiteForHost } from '@/features/plugins/sites/hostPolicy';
 
 /** Markup the formula-copy service recognises (Gemini, KaTeX, MathJax, AI Studio). */
 export const FORMULA_TARGET_SELECTOR =
   '[data-math], .katex, .katex-display, ms-katex, .math-inline, .math-display, .math-block, mjx-container';
+
+export const ENTERPRISE_FORMULA_SELECTOR = '.math-inline[data-latex], .math-block[data-latex]';
 
 /**
  * Find the nearest math element in the DOM tree
@@ -26,6 +29,8 @@ export function findMathElement(target: Element): HTMLElement | null {
       : '.math-inline, .math-block';
   const geminiContainer = target.closest(containerSelector);
   if (geminiContainer instanceof HTMLElement) {
+    if (geminiContainer.hasAttribute('data-latex') && isEnterpriseDocument(target.ownerDocument))
+      return geminiContainer;
     return findDataMathInSubtree(geminiContainer);
   }
 
@@ -77,6 +82,10 @@ export function extractLatexSource(element: HTMLElement): string | null {
   if (dataMath) {
     return dataMath;
   }
+
+  // Enterprise ships visual KaTeX without MathML. Only its enclosing formula owns the source.
+  const latex = element.closest(ENTERPRISE_FORMULA_SELECTOR)?.getAttribute('data-latex')?.trim();
+  if (latex && isEnterpriseDocument(element.ownerDocument)) return latex;
 
   // 2. ChatGPT's client-side KaTeX layout omits the MathML annotation and
   // keeps the original TeX on the semantic wrapper around .katex-display.

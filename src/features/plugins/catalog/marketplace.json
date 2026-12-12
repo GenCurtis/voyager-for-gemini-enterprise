@@ -387,6 +387,11 @@
       "name": "gemini-enterprise-code-collapse",
       "source": "sites/gemini-enterprise/plugins/code-collapse/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-formula-copy",
+      "source": "sites/gemini-enterprise/plugins/formula-copy/plugin.json",
+      "official": true
     }
   ]
 }

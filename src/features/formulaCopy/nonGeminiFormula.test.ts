@@ -11,6 +11,12 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+it('does not replace an AI Studio annotation with an unrelated data-latex attribute', () => {
+  document.body.innerHTML =
+    '<div class="math-inline" data-latex="unrelated"><span class="katex"><math><annotation encoding="application/x-tex">x^2</annotation></math></span></div>';
+  expect(extractLatexSource(document.querySelector<HTMLElement>('.katex')!)).toBe('x^2');
+});
+
 it('keeps AI Studio math and its source on the shared protocol with a Gemini patch present', async () => {
   document.body.innerHTML =
     '<div class="new-math" role="math"><span data-math="x">x</span></div><ms-katex><math display="block"><annotation encoding="application/x-tex">y^2</annotation></math></ms-katex>';

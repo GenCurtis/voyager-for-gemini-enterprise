@@ -36,3 +36,33 @@ export function editorSelection(field: HTMLElement): Selection | null {
     ? (tree.getSelection() as Selection | null)
     : field.ownerDocument.getSelection();
 }
+
+/** Chromium projects a selection inside an unopened shadow root onto its host. Follow
+ * only the selected branch instead of querying every renderer on each selectionchange. */
+export function composedSelectionRange(doc: Document, origin?: EventTarget | null): Range | null {
+  const selection = doc.getSelection();
+  if (typeof selection?.getComposedRanges !== 'function') {
+    const local = origin instanceof HTMLElement ? editorSelection(origin) : selection;
+    return local?.rangeCount === 1 ? local.getRangeAt(0) : null;
+  }
+  const shadowRoots: ShadowRoot[] = [];
+  for (;;) {
+    const [span, extra] = selection.getComposedRanges({ shadowRoots });
+    if (!span || extra || span.collapsed) return null;
+    const { startContainer, startOffset, endContainer, endOffset } = span;
+    if (startContainer.getRootNode() !== endContainer.getRootNode()) return null;
+    if (startContainer === endContainer && endOffset === startOffset + 1) {
+      const host = startContainer.childNodes[startOffset];
+      if (host instanceof Element && host.shadowRoot) {
+        if (shadowRoots.includes(host.shadowRoot)) return null;
+        shadowRoots.push(host.shadowRoot);
+        continue;
+      }
+    }
+    const range = startContainer.ownerDocument?.createRange();
+    if (!range) return null;
+    range.setStart(startContainer, startOffset);
+    range.setEnd(endContainer, endOffset);
+    return range;
+  }
+}

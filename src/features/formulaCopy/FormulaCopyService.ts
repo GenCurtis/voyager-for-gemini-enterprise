@@ -6,9 +6,12 @@
 import browser from 'webextension-polyfill';
 
 import { logger } from '@/core';
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import type { ILogger } from '@/core/types/common';
+import { createShadowStyles } from '@/core/ui/shadowStyles';
 import { createToaster } from '@/core/ui/toast/toaster';
+import { composedEventTarget, composedSelectionRange } from '@/core/utils/composedTarget';
 import {
   type FormulaCopyFormat,
   isFormulaCopyFormat,
@@ -21,6 +24,7 @@ import { FormulaInteraction } from './FormulaInteraction';
 import { copyFormulaToClipboard } from './formulaClipboard';
 import { type FormulaPayload, formatFormula, preloadTemml } from './formulaCopyPayload';
 import {
+  ENTERPRISE_FORMULA_SELECTOR,
   extractLatexSource,
   findMathElement,
   isDisplayMode as isFormulaDisplayMode,
@@ -66,6 +70,21 @@ export class FormulaCopyService {
   private readonly logger: ILogger;
   private readonly config: Required<Omit<FormulaCopyConfig, 'format'>>;
   private readonly interaction: FormulaInteraction;
+  private readonly enterprise = isEnterpriseDocument(document);
+  // Mouseover does not cross the boundary when both endpoints share a shadow host.
+  private readonly hoverEvent = this.enterprise ? 'pointermove' : 'mouseover';
+  private readonly hoverStyles = this.enterprise
+    ? createShadowStyles(
+        `:is(${ENTERPRISE_FORMULA_SELECTOR}):hover {
+          cursor: pointer;
+          border-radius: 4px;
+          background-color: var(--gv-pm-brand-soft);
+          box-shadow: 0 0 0 1px var(--gv-pm-brand, var(--gv-pm-brand-default));
+        }`,
+        'gv-formula-copy-hover',
+      )
+    : null;
+  private lastHoverTarget?: WeakRef<Element>;
   private currentFormat: FormulaCopyFormat = 'latex';
   /** Missing and anything other than `false` stay on, matching the backup default. */
   private selectionLatexEnabled = true;
@@ -248,7 +267,7 @@ export class FormulaCopyService {
 
     this.interaction.start();
     document.addEventListener('click', this.handleClick, true);
-    document.addEventListener('mouseover', this.handleMouseOver, true);
+    document.addEventListener(this.hoverEvent, this.handleHover, true);
     document.addEventListener('copy', this.handleCopy, true);
     this.isInitialized = true;
     this.lifecycleGeneration += 1;
@@ -274,7 +293,9 @@ export class FormulaCopyService {
     this.stopActiveRootObserver();
     this.releaseRootClass();
     document.removeEventListener('click', this.handleClick, true);
-    document.removeEventListener('mouseover', this.handleMouseOver, true);
+    document.removeEventListener(this.hoverEvent, this.handleHover, true);
+    this.hoverStyles?.dispose();
+    this.lastHoverTarget = undefined;
     document.removeEventListener('copy', this.handleCopy, true);
     // A successor that took the page over owns the shared arrow markers now.
     this.interaction.stop({ clearMarkers: ownsPage });
@@ -293,25 +314,42 @@ export class FormulaCopyService {
   /** A selection copy while the service is running. Destroy removes this listener. */
   private handleCopy = (event: Event): void => {
     if (!this.selectionLatexEnabled) return;
-    writeSelectionCopy(event, document.getSelection());
+    // A keyboard copy can target the page body even when the selected text is several roots deep.
+    const selection = this.enterprise
+      ? composedSelectionRange(document, composedEventTarget(event))
+      : document.getSelection();
+    writeSelectionCopy(event, selection);
   };
+
+  /** Document listeners see only the outer Enterprise app unless we follow the composed path. */
+  private formulaAt(target: EventTarget | null): HTMLElement | null {
+    if (!(target instanceof Element)) return null;
+    if (
+      this.enterprise &&
+      target.closest('a, button, input, textarea, [contenteditable="true"], [data-gv-layer]')
+    )
+      return null;
+    return findMathElement(target);
+  }
 
   /**
    * Handle click events using event delegation
    */
   private handleClick = (event: MouseEvent): void => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const mathElement = findMathElement(target);
+    const mathElement = this.formulaAt(this.enterprise ? composedEventTarget(event) : event.target);
 
     if (!mathElement) {
       return;
     }
 
-    const selection = window.getSelection();
-    if (selection && !selection.isCollapsed && selection.containsNode(mathElement, true)) return;
+    if (this.enterprise) {
+      const range = composedSelectionRange(document, mathElement);
+      if (range && !range.collapsed && range.intersectsNode(mathElement)) return;
+    } else {
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed && selection.containsNode(mathElement, true)) return;
+    }
 
-    // Try to extract LaTeX: first from data-math (Gemini), then from annotation (AI Studio)
     const latexSource = extractLatexSource(mathElement);
     if (!latexSource) {
       this.logger.warn('Math element found but no LaTeX source available');
@@ -345,10 +383,14 @@ export class FormulaCopyService {
    * Mouseover fallback for host DOM that is assembled in an unusual order after
    * the initial scan/observer pass.
    */
-  private handleMouseOver = (event: MouseEvent): void => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const mathElement = findMathElement(target);
+  private handleHover = (event: MouseEvent): void => {
+    const target = this.enterprise ? composedEventTarget(event) : event.target;
+    if (this.hoverStyles && target instanceof Element) {
+      if (this.lastHoverTarget?.deref() === target) return;
+      this.lastHoverTarget = new WeakRef(target);
+    }
+    const mathElement = this.formulaAt(target);
+    this.hoverStyles?.sync(mathElement ? [mathElement] : []);
     if (!mathElement) return;
     const latexSource = extractLatexSource(mathElement);
     if (!latexSource) return;

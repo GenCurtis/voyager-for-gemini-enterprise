@@ -4,6 +4,11 @@ export const ENTERPRISE_SITE_ID = enterprise.id;
 export const ENTERPRISE_CONVERSATION_PREFIX = `${ENTERPRISE_SITE_ID}:conv:`;
 const origin = new URL(enterprise.matches[0]).origin;
 
+/** Detached extracts have no location. Never infer the host from a Markdown class. */
+export function isEnterpriseDocument(doc: Document): boolean {
+  return doc.location?.origin === origin;
+}
+
 /** Enterprise home and conversation routes share the account, region and organization prefix. */
 export function enterpriseChatRoute(pathname: string): { scope: string; session?: string } | null {
   const match = /^(\/u\/\d+\/[^/]+\/home\/cid\/[^/]+)(?:\/r\/session\/([^/]+))?\/?$/.exec(pathname);

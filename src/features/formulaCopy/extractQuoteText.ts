@@ -1,6 +1,7 @@
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { replaceMathWithLatex } from '@/core/utils/quotedText';
 
-import { extractLatexSource, isDisplayMode } from './formulaSource';
+import { ENTERPRISE_FORMULA_SELECTOR, extractLatexSource, isDisplayMode } from './formulaSource';
 
 const BLOCK = /^(P|DIV|LI|UL|OL|BLOCKQUOTE|PRE|H[1-6]|TR)$/;
 
@@ -51,9 +52,13 @@ function selectedText(node: Node): string {
  */
 export function extractQuoteText(range: Range): string {
   const root = range.commonAncestorContainer;
+  // Replace the whole wrapper: Enterprise uses a DIV even for inline math.
+  const enterprise = root.ownerDocument && isEnterpriseDocument(root.ownerDocument);
+  const rendered = '.katex-display, .katex, ms-katex';
+  const selector = enterprise ? `${rendered}, ${ENTERPRISE_FORMULA_SELECTOR}` : rendered;
   if (
     root instanceof HTMLElement &&
-    root.matches('.katex-display, .katex, ms-katex, [data-math-source]') &&
+    root.matches(`${selector}, [data-math-source]`) &&
     range.startContainer === root &&
     range.startOffset === 0 &&
     range.endContainer === root &&
@@ -65,14 +70,13 @@ export function extractQuoteText(range: Range): string {
   }
   const fragment = range.cloneContents();
   replaceMathWithLatex(fragment);
-  for (const math of Array.from(
-    fragment.querySelectorAll<HTMLElement>('.katex-display, .katex, ms-katex'),
-  )) {
+  for (const math of Array.from(fragment.querySelectorAll<HTMLElement>(selector))) {
     if (!fragment.contains(math)) continue;
     const latex = extractLatexSource(math);
     if (!latex) continue;
-    const block =
-      math.matches('.katex-display') || math.querySelector('math[display="block"]') !== null;
+    const block = enterprise
+      ? isDisplayMode(math)
+      : math.matches('.katex-display') || math.querySelector('math[display="block"]') !== null;
     math.replaceWith(fragment.ownerDocument.createTextNode(block ? `$$${latex}$$` : `$${latex}$`));
   }
   return selectedText(fragment).trim();

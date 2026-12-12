@@ -1,0 +1,217 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-formula-copy",
+  "name": "Gemini Enterprise · Formula Copy",
+  "version": "1.0.0",
+  "description": "Click an inline or block formula in a chat to copy it in your preferred format.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 公式复制",
+      "description": "点击对话中的行内或独立公式，按所选格式复制。",
+      "settings": {
+        "format": {
+          "label": "公式复制格式",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (纯文本，无 $ 符号)",
+            "notion": "Notion (双$格式)"
+          }
+        },
+        "selectionLatex": {
+          "label": "复制选中内容时转换公式"
+        }
+      }
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 公式複製",
+      "description": "點擊對話中的行內或獨立公式，以所選格式複製。",
+      "settings": {
+        "format": {
+          "label": "公式複製格式",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (純文字，無 $ 符號)",
+            "notion": "Notion (雙$格式)"
+          }
+        },
+        "selectionLatex": {
+          "label": "複製選取內容時轉換公式"
+        }
+      }
+    },
+    "ja": {
+      "name": "Gemini Enterprise · 数式コピー",
+      "description": "チャット内のインライン数式またはブロック数式をクリックすると、選択した形式でコピーできます。",
+      "settings": {
+        "format": {
+          "label": "数式コピー形式",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (ドル記号なし)",
+            "notion": "Notion ($$ 形式)"
+          }
+        },
+        "selectionLatex": {
+          "label": "選択範囲をコピーするときに数式を変換"
+        }
+      }
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 수식 복사",
+      "description": "채팅에서 인라인 수식이나 블록 수식을 클릭하여 선택한 형식으로 복사합니다.",
+      "settings": {
+        "format": {
+          "label": "수식 복사 형식",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (달러 기호 없음)",
+            "notion": "Notion ($$ 포맷)"
+          }
+        },
+        "selectionLatex": {
+          "label": "선택 영역을 복사할 때 수식 변환"
+        }
+      }
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Copie de formules",
+      "description": "Cliquez sur une formule dans le texte ou sur une ligne distincte pour la copier au format choisi.",
+      "settings": {
+        "format": {
+          "label": "Format de copie de formule",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (Sans dollars)",
+            "notion": "Notion ($$ Format)"
+          }
+        },
+        "selectionLatex": {
+          "label": "Convertir les formules lors de la copie d’une sélection"
+        }
+      }
+    },
+    "es": {
+      "name": "Gemini Enterprise · Copia de fórmulas",
+      "description": "Haz clic en una fórmula del chat, en línea o en bloque, para copiarla en el formato elegido.",
+      "settings": {
+        "format": {
+          "label": "Formato de copia de fórmula",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (Sin signo de dólar)",
+            "notion": "Notion ($$ Formato)"
+          }
+        },
+        "selectionLatex": {
+          "label": "Convertir las fórmulas al copiar una selección"
+        }
+      }
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Cópia de fórmulas",
+      "description": "Clique em uma fórmula no chat, em linha ou em bloco, para copiá-la no formato escolhido.",
+      "settings": {
+        "format": {
+          "label": "Formato de cópia de fórmula",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (Sem cifrão)",
+            "notion": "Notion ($$ Formato)"
+          }
+        },
+        "selectionLatex": {
+          "label": "Converter fórmulas ao copiar uma seleção"
+        }
+      }
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Копирование формул",
+      "description": "Нажмите на строчную или блочную формулу в чате, чтобы скопировать её в выбранном формате.",
+      "settings": {
+        "format": {
+          "label": "Формат копирования формулы",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (без знака доллара)",
+            "notion": "Notion ($$ Формат)"
+          }
+        },
+        "selectionLatex": {
+          "label": "Преобразовывать формулы при копировании выделения"
+        }
+      }
+    },
+    "ar": {
+      "name": "Gemini Enterprise · نسخ الصيغ",
+      "description": "انقر على صيغة مضمنة أو مستقلة في المحادثة لنسخها بالتنسيق الذي تختاره.",
+      "settings": {
+        "format": {
+          "label": "تنسيق نسخ الصيغة",
+          "options": {
+            "latex": "LaTeX",
+            "unicodemath": "MathML (Word)",
+            "no-dollar": "LaTeX (بدون علامة الدولار)",
+            "notion": "Notion ($$ تنسيق)"
+          }
+        },
+        "selectionLatex": {
+          "label": "تحويل الصيغ عند نسخ التحديد"
+        }
+      }
+    }
+  },
+  "author": "voyager-official",
+  "category": "productivity",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "contributes": {
+    "settings": {
+      "format": {
+        "type": "select",
+        "label": "Formula copy format",
+        "default": "latex",
+        "options": [
+          {
+            "value": "latex",
+            "label": "LaTeX"
+          },
+          {
+            "value": "unicodemath",
+            "label": "MathML (Word)"
+          },
+          {
+            "value": "no-dollar",
+            "label": "LaTeX (No Dollar Sign)"
+          },
+          {
+            "value": "notion",
+            "label": "Notion ($$ format)"
+          }
+        ]
+      },
+      "selectionLatex": {
+        "type": "boolean",
+        "label": "Convert formulas when copying a selection",
+        "default": true
+      }
+    },
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "formulaCopy",
+        "params": {}
+      }
+    ]
+  }
+}

@@ -47,14 +47,14 @@ function latexBoundary(formula: Element): Element {
   return formula.closest('[data-math-source]') ?? formula;
 }
 
-/** Cover a formula the selection only cuts through, without touching the live range. */
-function expandToWholeFormulas(range: Range): Range {
+/** Read a formula the selection only cuts through, without touching the live range. */
+export function extractFormulaSelectionText(range: Range): string {
   const expanded = range.cloneRange();
   const startFormula = formulaHost(expanded.startContainer);
   if (startFormula) expanded.setStartBefore(latexBoundary(startFormula));
   const endFormula = formulaHost(expanded.endContainer);
   if (endFormula) expanded.setEndAfter(latexBoundary(endFormula));
-  return expanded;
+  return extractQuoteText(expanded);
 }
 
 function fragmentHtml(fragment: DocumentFragment): string {
@@ -84,15 +84,14 @@ function clipboardWriter(event: Event): ClipboardWriter | null {
  * browser would have written. A miss, an empty reading, or a throw leaves the
  * event alone.
  */
-export function writeSelectionCopy(event: Event, selection: Selection | null): void {
+export function writeSelectionCopy(event: Event, selection: Selection | Range | null): void {
   const clipboard = clipboardWriter(event);
-  if (!clipboard || !selection || selection.rangeCount === 0 || selection.isCollapsed) return;
-
-  const ranges: Range[] = [];
-  for (let index = 0; index < selection.rangeCount; index += 1) {
-    const range = selection.getRangeAt(index);
-    if (!range.collapsed) ranges.push(range);
-  }
+  if (!clipboard || !selection || ('isCollapsed' in selection && selection.isCollapsed)) return;
+  const ranges = (
+    selection instanceof Range
+      ? [selection]
+      : Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index))
+  ).filter((range) => !range.collapsed);
   if (ranges.length === 0) return;
   if (
     ranges.some((range) => inEditingHost(range.startContainer) || inEditingHost(range.endContainer))
@@ -105,7 +104,7 @@ export function writeSelectionCopy(event: Event, selection: Selection | null): v
     const texts: string[] = [];
     const htmls: string[] = [];
     for (const range of ranges) {
-      texts.push(extractQuoteText(expandToWholeFormulas(range)));
+      texts.push(extractFormulaSelectionText(range));
       htmls.push(fragmentHtml(range.cloneContents()));
     }
     const text = texts.join('\n');
