@@ -30,6 +30,10 @@ If the prompt panel is missing, check that `vertexaisearch.cloud.google.com` is 
   - **Vim Input** starts in insert mode. Press `Esc` for normal mode and `i` to resume typing. Drafts with mentions or rich formatting keep the native editor.
   - **Folders** adds a local filing area above recent chats. Drag a chat into a folder or use the folder menu. When the sidebar is collapsed, use the floating button. JSON imports merge within the same workspace.
   - **Sidebar width** and **Sidebar auto-hide** adjust the expanded width and open the sidebar on hover. You can use either on its own.
+  - **Fully hide sidebar** frees up the remaining strip and keeps the site's menu button available.
+  - **Input Collapse** shrinks an empty editor when it loses focus in an existing chat. Click the bar or press `Ctrl+I` (`Cmd+I` on macOS) to resume. Collapsing text drafts takes a separate opt-in.
+  - **Prevent auto-scroll to bottom** helps you keep your place when the page tries to scroll to the end of a chat. You can still scroll or navigate to a turn.
+  - **Markdown rendering fix** repairs bold spans next to punctuation in plain paragraphs of completed replies. It keeps the original text for copying and export. Code and rich text are skipped.
   - **Prompt history** saves text locally when you try to send it from the main input, even if the site refuses the request. Reuse, copy or delete entries from the clock button. Each workspace retains up to 500 entries or 2 MiB, with a 50,000-character limit per entry.
   - **Response completion notifications** asks for notification permission. In an existing chat, switch away while a reply is generating to receive a generic completion alert. Clicking dismisses it. It omits chat text and links. The first reply in a new chat is excluded.
   - **LaTeX in Your Messages** renders formulas in sent prompts. **Mermaid**, **ECharts** and **WaveDrom** let you switch between diagrams and code. Markdown export keeps the source.

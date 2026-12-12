@@ -2,6 +2,8 @@
 
 ## 2026-12-11 · Chromium 追加移植
 
+阅读与输入 14 项对照，复审补测 2 项。见[验收](FEATURE_PARITY.md)及 `output/phase2-evidence.html`。
+
 接入本地文件夹、侧栏、历史、通知、Create、图表、公式和配色。新增[逐项清单](CHROMIUM.md)与注册测试。全量 20,064 通过，1 跳过。清单测试另验。证据见 `output/parity-evidence.html`。未发布。
 
 ## 2026-12-11 · Chromium 可选插件

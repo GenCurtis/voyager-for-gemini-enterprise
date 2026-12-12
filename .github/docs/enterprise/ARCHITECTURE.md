@@ -80,6 +80,10 @@ flowchart TD
 | `features/plugins/builtin/enterpriseResponseNotification/` | 跟踪单轮完成状态。后台 `responseNotifications.ts` 复核发送页、会话、插件和权限，生成无内容提醒。 |
 | `pages/content/createMode/enterprise.ts`                   | 定位原生新会话和空编辑器。面板管理请求草稿，页面负责填入，后台限制回执来源。                     |
 
+`pages/content/sidebarAutoHide/enterprise.ts` 复用原生侧栏开关，完全隐藏只改收起状态的布局。`pages/content/inputCollapse/enterprise.ts` 按表单挂载和清理，和 Create 共用 `core/services/composer/enterprise.ts` 判断草稿与附件。
+
+`pages/content/preventAutoScroll/pluginHandler.ts` 按会话声明和释放保护，页面环境中的 `public/prevent-auto-scroll.js` 只拦截主聊天容器的到底操作。`pages/content/markdownPatcher/enterprise.ts` 持有临时标记，停用时只还原仍归它管理的内容。
+
 [Chromium 清单](CHROMIUM.md)以 `FEATURE_OWNERS` 为核对范围。`features/plugins/sources/enterpriseParity.test.ts` 检查新增、遗漏和重复条目，并从实际插件源核对站点注册。
 
 ## 静态依赖基线
