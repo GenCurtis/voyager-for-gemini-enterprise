@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { usesCatalogDataStores } from '../../sites/hostPolicy';
+import enterpriseSite from './gemini-enterprise/site.json';
 import { BUNDLED_SITE_ADAPTERS, listBundledPluginEntries } from './index';
 
 const root = process.cwd();
@@ -45,17 +46,18 @@ describe('catalog site wiring', () => {
     expect(missing, 'add these to manifest.dev.json host_permissions').toEqual([]);
   });
 
-  it('keeps plugin sites out of the store manifest: they run on an optional grant', () => {
+  it('requires only the Enterprise host among catalog sites in the production manifest', () => {
     const required = new Set([
       ...(storeManifest.host_permissions ?? []),
       ...(storeManifest.content_scripts ?? []).flatMap((entry) => entry.matches),
     ]);
     const pluginSites = BUNDLED_SITE_ADAPTERS.filter((site) => usesCatalogDataStores(site.id));
     expect(pluginSites.length).toBeGreaterThan(0);
-    const leaked = pluginSites.flatMap((site) =>
-      site.matches.filter((pattern) => required.has(pattern)).map((p) => `${site.id}: ${p}`),
+    // This distribution loads Enterprise statically. Other catalog sites need an explicit grant.
+    const staticSites = pluginSites.flatMap((site) =>
+      site.matches.filter((pattern) => required.has(pattern)).map((pattern) => [site.id, pattern]),
     );
-    expect(leaked).toEqual([]);
+    expect(staticSites).toEqual([[enterpriseSite.id, 'https://vertexaisearch.cloud.google.com/*']]);
   });
 
   it('has a CODEOWNERS line for every site directory', () => {

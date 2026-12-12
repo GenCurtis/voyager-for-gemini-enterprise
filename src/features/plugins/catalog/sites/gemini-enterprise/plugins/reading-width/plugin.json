@@ -32,7 +32,7 @@
       {
         "op": "addClass",
         "target": "body",
-        "className": "gv-plugin-enterprise-readable"
+        "className": "gv-plugin-gemini-enterprise-readable"
       },
       {
         "op": "setStyle",
