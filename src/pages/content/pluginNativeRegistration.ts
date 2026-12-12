@@ -259,6 +259,9 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       activate: m.activateGeminiDefaultModel,
     })),
   ),
+  'voyager.gemini-enterprise-batch-delete': lazyNativeHandler(() =>
+    import('./batchDelete/enterprise').then((m) => ({ activate: m.activateEnterpriseBatchDelete })),
+  ),
   'voyager.gemini-enterprise-fork': lazyNativeHandler(() =>
     import('./fork/enterpriseFork').then((m) => ({ activate: m.activateEnterpriseFork })),
   ),

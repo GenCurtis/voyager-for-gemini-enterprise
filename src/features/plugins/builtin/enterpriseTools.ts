@@ -109,3 +109,46 @@ export const ENTERPRISE_CONTEXT_SYNC_MANIFEST = enterpriseTool('context-sync', {
     'عند المزامنة مع بيئة التطوير يُرسل نص المحادثة بالكامل إلى CoBridge على هذا الجهاز دون المرفقات أو معرّفات الجلسة.',
   ],
 });
+
+export const ENTERPRISE_BATCH_DELETE_MANIFEST = enterpriseTool('batch-delete', {
+  en: [
+    'Batch delete',
+    'Select other chats in Recent. Check the titles before deleting and handle any native confirmations. The queue stops if an item does not disappear.',
+  ],
+  zh: [
+    '批量删除',
+    '可多选最近列表中当前对话以外的会话。删除前核对标题并处理站点确认。列表未移除目标时会停止。',
+  ],
+  zh_TW: [
+    '批次刪除',
+    '可多選最近列表中目前對話以外的對話。刪除前核對標題並處理網站確認。未移除目標時會停止。',
+  ],
+  ja: [
+    '一括削除',
+    '最近の他のチャットを選択します。削除前にタイトルとサイトの確認画面をご確認ください。一覧から消えない場合は停止します。',
+  ],
+  ko: [
+    '일괄 삭제',
+    '최근 목록에서 다른 채팅을 선택하세요. 삭제 전에 제목과 사이트의 확인 요청을 검토하세요. 목록에 남아 있으면 중지됩니다.',
+  ],
+  fr: [
+    'Suppression groupée',
+    'Sélectionnez d’autres discussions récentes. Vérifiez les titres et validez les demandes du site. Si la discussion reste affichée, la suppression s’arrête.',
+  ],
+  es: [
+    'Eliminación por lotes',
+    'Elige otros chats recientes. Revisa los títulos y confirma cuando lo pida el sitio. Se detiene si el chat sigue en la lista.',
+  ],
+  pt: [
+    'Excluir em lote',
+    'Selecione outras conversas recentes. Confira os títulos e confirme quando o site solicitar. A operação para se o item permanecer na lista.',
+  ],
+  ru: [
+    'Массовое удаление',
+    'Выберите другие недавние чаты. Проверьте названия и подтвердите запросы сайта. Если чат останется в списке, операция остановится.',
+  ],
+  ar: [
+    'حذف متعدد',
+    'اختر محادثات حديثة أخرى. راجع العناوين وأكّد طلبات الموقع. تتوقف العملية إذا بقيت المحادثة في القائمة.',
+  ],
+});

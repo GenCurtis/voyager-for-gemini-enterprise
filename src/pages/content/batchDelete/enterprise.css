@@ -1,0 +1,58 @@
+.gv-enterprise-batch {
+  color: var(--md-sys-color-on-surface-variant, inherit);
+  font: inherit;
+  margin: 4px 8px;
+  min-block-size: 32px;
+}
+.gv-enterprise-batch [hidden] {
+  display: none !important;
+}
+.gv-enterprise-batch button,
+.gv-enterprise-batch .gv-multi-select-indicator,
+.gv-enterprise-batch .gv-multi-select-indicator-content,
+.gv-enterprise-batch .gv-multi-select-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gv-enterprise-batch button {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 16px;
+  min-block-size: 32px;
+  min-inline-size: 32px;
+  justify-content: center;
+  cursor: pointer;
+}
+.gv-enterprise-batch button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.gv-enterprise-batch button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.gv-enterprise-batch .gv-multi-select-indicator {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.gv-enterprise-batch .gv-multi-select-delete-btn {
+  color: var(--md-sys-color-error, light-dark(#a32020, #ffb4ab));
+}
+.gv-enterprise-batch-check {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  align-self: center;
+  margin: 0 6px;
+  cursor: pointer;
+  accent-color: var(--md-sys-color-primary, auto);
+}
+.gv-enterprise-batch-check + .conversation {
+  flex: 1;
+  min-width: 0;
+}
+[data-gv-batch-target] {
+  display: inline-flex !important;
+}
