@@ -2,20 +2,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  DEFAULT_CONTEXT_SYNC_PORT,
+  MIN_CONTEXT_SYNC_PORT as MIN_PORT,
+  MAX_CONTEXT_SYNC_PORT as MAX_PORT,
+  contextSyncPort,
+  contextSyncUrl,
+} from '@/core/services/contextSyncEndpoint';
 import { StorageKeys } from '@/core/types/common';
 
 import type { OfficialPanelProps } from './officialPluginPanels';
 
-const DEFAULT_PORT = 3030;
-const MIN_PORT = 1;
-const MAX_PORT = 65535;
 const POLL_INTERVAL_MS = 5000;
 const PROBE_TIMEOUT_MS = 200;
 const SUCCESS_MESSAGE_MS = 3000;
-
-function storedPort(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : DEFAULT_PORT;
-}
 
 /**
  * Context Sync's port, IDE status and Sync button. Mounted only while its row
@@ -30,7 +30,7 @@ function storedPort(value: unknown): number {
  * polling localhost.
  */
 export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: OfficialPanelProps) {
-  const port = storedPort(values[StorageKeys.CONTEXT_SYNC_PORT]);
+  const port = contextSyncPort(values[StorageKeys.CONTEXT_SYNC_PORT]) ?? DEFAULT_CONTEXT_SYNC_PORT;
   // What the field shows while typing; a cleared field is not a port to save.
   const [draft, setDraft] = useState(String(port));
   const [isOnline, setIsOnline] = useState(false);
@@ -54,7 +54,12 @@ export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: Of
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
-      await fetch(`http://127.0.0.1:${port}/sync`, { method: 'GET', signal: controller.signal });
+      await fetch(contextSyncUrl(port), {
+        redirect: 'error',
+        credentials: 'omit',
+        method: 'GET',
+        signal: controller.signal,
+      });
       setIsOnline(true);
     } catch {
       setIsOnline(false);
@@ -83,10 +88,8 @@ export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: Of
   const handlePortChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const text = event.target.value;
     setDraft(text);
-    const parsed = parseInt(text, 10);
-    if (Number.isNaN(parsed)) return;
-    const next = Math.min(MAX_PORT, Math.max(MIN_PORT, parsed));
-    if (next !== parsed) setDraft(String(next));
+    const next = contextSyncPort(text);
+    if (next === null) return;
     if (next !== port) write({ [StorageKeys.CONTEXT_SYNC_PORT]: next });
   };
 
@@ -124,7 +127,7 @@ export function ContextSyncPanel({ values, write, contextSync, idPrefix, t }: Of
           size="sm"
           className="text-xs"
           onClick={() => contextSync?.sync()}
-          disabled={!contextSync || !isOnline || syncing}
+          disabled={!contextSync || !isOnline || syncing || contextSyncPort(draft) !== port}
         >
           {t('syncToIDE')}
         </Button>
