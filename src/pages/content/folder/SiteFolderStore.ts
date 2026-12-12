@@ -71,9 +71,9 @@ export class SiteFolderStore {
     return this.repository.canEdit;
   }
 
-  async init(): Promise<void> {
+  async init({ cloud = true } = {}): Promise<void> {
     await this.repository.init();
-    if (!this.repository.isDestroyed)
+    if (cloud && !this.repository.isDestroyed)
       chrome.runtime.onMessage.addListener(this.syncMessageListener);
   }
   /**

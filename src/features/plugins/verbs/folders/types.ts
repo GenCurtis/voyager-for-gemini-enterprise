@@ -133,6 +133,8 @@ export interface SiteFoldersAdapter {
   /** Labels the plugin's effects and its notice channel, e.g. `chatgpt-folders`. */
   readonly key: string;
   readonly platform: FolderPlatform;
+  /** Explicit local-only bucket for sites that switch workspace within a tab. */
+  readonly localBucket?: string;
   readonly policy: FolderSitePolicy;
   readonly rootBucketId: string;
   /** The site's store and the commands that edit it. */

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DataBackupService } from '@/core/services/DataBackupService';
+import { dataBackupKey } from '@/core/services/dataBackupKeys';
 import { validateFolderData } from '@/features/folder/model/folderData';
+import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
 import { CHATGPT_FOLDER_CONFIG } from '@/pages/content/folder/pluginSiteFolderConfigs';
 
 import { FolderRepository } from './FolderRepository';
@@ -47,6 +49,7 @@ let repository: FolderRepository | undefined;
 const get = vi.fn<(keys: string | string[]) => Promise<Record<string, unknown>>>();
 const set = vi.fn<(items: Record<string, unknown>) => Promise<void>>();
 const recovery = vi.fn();
+const saveFailed = vi.fn();
 function read(keys: string | string[]) {
   return structuredClone(
     Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map((key) => [key, stored[key]])),
@@ -67,6 +70,7 @@ function create(config: PlatformFolderConfig): FolderRepository {
       onChange: () => {},
       onAccountReleased: () => {},
       onRecovery: recovery,
+      onSaveFailed: saveFailed,
       isEnabled: () => true,
       onExternalChange: () => void repository?.loadData(),
     },
@@ -80,6 +84,7 @@ beforeEach(() => {
   stored = {};
   listeners = new Set();
   recovery.mockReset();
+  saveFailed.mockReset();
   get.mockReset().mockImplementation(async (keys) => read(keys));
   set.mockReset().mockImplementation(async (items) => {
     for (const [key, value] of Object.entries(items)) emit(key, value);
@@ -103,6 +108,67 @@ afterEach(() => {
   chrome.storage = originalStorage;
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe('Enterprise folders on an origin shared by organizations', () => {
+  const { config } = enterpriseFolders(
+    'https://vertexaisearch.cloud.google.com/u/1/us/home/cid/team',
+  )!.row;
+
+  it('keeps loads, edits and unload snapshots out of the host page', async () => {
+    stored[config.storageKey] = folder('Private project');
+    const repo = create(config);
+    await repo.init();
+    repo.data = folder('New title');
+    expect(await repo.saveData()).toBe(true);
+    window.dispatchEvent(new Event('beforeunload'));
+    await repo.destroy();
+
+    expect(stored[config.storageKey]).toMatchObject({ folders: [{ name: 'New title' }] });
+    for (const slot of ['primary', 'emergency', 'beforeUnload', 'metadata'] as const) {
+      expect(localStorage.getItem(dataBackupKey(config.backupNamespace, slot))).toBeNull();
+    }
+  });
+
+  it('never restores page-supplied folders over a damaged private bucket', async () => {
+    const repo = create(config);
+    stored[config.storageKey] = folder('Private project');
+    await repo.init();
+    const key = dataBackupKey(config.backupNamespace, 'primary');
+    const foreign = JSON.stringify({
+      data: folder('Other organization'),
+      metadata: { timestamp: new Date().toISOString() },
+    });
+    localStorage.setItem(key, foreign);
+    const broken = { folders: [], folderContents: [] };
+    stored[config.storageKey] = broken;
+    await repo.loadData();
+
+    expect(repo.data.folders[0]?.name).toBe('Private project');
+    expect(repo.canEdit).toBe(false);
+    expect(recovery).toHaveBeenCalledWith('unreadable');
+    expect(stored[config.storageKey]).toEqual(broken);
+    expect(localStorage.getItem(key)).toBe(foreign);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(recovery).toHaveBeenCalledTimes(1);
+    stored[config.storageKey] = folder('Recovered project');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(repo.canEdit).toBe(true);
+    expect(repo.data.folders[0]?.name).toBe('Recovered project');
+  });
+
+  it('reports a failed extension write and keeps the edit in memory without a page fallback', async () => {
+    const repo = create(config);
+    await repo.init();
+    set.mockRejectedValue(new Error('Quota reached'));
+    repo.data = folder('Unsaved');
+    expect(await repo.saveData()).toBe(false);
+    expect(saveFailed).toHaveBeenCalledTimes(1);
+    expect(repo.data.folders[0]?.name).toBe('Unsaved');
+    expect(stored[config.storageKey]).toBeUndefined();
+    await repo.destroy();
+    expect(localStorage.getItem(dataBackupKey(config.backupNamespace, 'emergency'))).toBeNull();
+  });
 });
 
 describe.each([GEMINI_FOLDER_CONFIG, AISTUDIO_FOLDER_CONFIG, CHATGPT_FOLDER_CONFIG])(

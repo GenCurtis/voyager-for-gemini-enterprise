@@ -7,10 +7,8 @@ import {
   buildScopedStorageKey,
   detectAccountContextFromDocument,
 } from '@/core/services/AccountIsolationService';
-import { validateFolderData } from '@/features/folder/model/folderData';
 import { LegacyFolderWriteRefusedError } from '@/features/folder/owner/legacyFolderFence';
 
-import { FolderDataSession } from './FolderDataSession';
 import { FolderRepositoryLoads } from './FolderRepositoryLoads';
 
 export {
@@ -196,14 +194,7 @@ export class FolderRepository extends FolderRepositoryLoads {
         this.dataSessions.get(storageKey) ??
         (previous?.storageKey === storageKey
           ? previous
-          : new FolderDataSession(
-              storageKey,
-              this.config.backupNamespace,
-              resolvedScope,
-              validateFolderData,
-              () => this.fence.canWrite,
-              (operation) => this.fence.write(operation),
-            ));
+          : this.createDataSession(storageKey, resolvedScope));
       this.dataSessions.set(storageKey, session);
       session.accountScope = resolvedScope;
       this.dataSession = session;

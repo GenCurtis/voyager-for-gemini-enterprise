@@ -26,6 +26,8 @@ export interface PlatformFolderConfig {
   storageKey: string;
   /** DataBackupService namespace for the `gvBackup_<namespace>_*` recovery slots. */
   backupNamespace: string;
+  /** Set false for private buckets that must never write or restore page recovery slots. */
+  pageBackups?: boolean;
   /** Contents bucket kept for conversations outside any folder. Per-platform literal. */
   rootBucketId: string;
   /** `chrome.storage.sync` switches whose change re-reads the isolation setting. */

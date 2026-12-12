@@ -83,11 +83,10 @@ export abstract class FolderRepositoryLoads extends FolderRepositoryUndo {
         this.markReadUnavailable(session, error);
         return;
       }
-      session.readFailed = false;
-
       if (loadedData && validateFolderData(loadedData)) {
         // Validate and repair data integrity
         const fresh = this.config.normalize(loadedData);
+        session.readFailed = false;
         const base = session.baseline;
         session.baseline = cloneFolderData(fresh);
         // Edits still waiting on the debounce were made after `base`; keep them.
@@ -137,6 +136,7 @@ export abstract class FolderRepositoryLoads extends FolderRepositoryUndo {
           `${this.tag} No folder data found, initializing empty state (likely first-time user)`,
         );
         this.data = { folders: [], folderContents: {} };
+        session.readFailed = false;
         // No canonical members remain to receive debounced expansion or activity edits.
         session.takeDebounce();
         session.markReady();
@@ -257,8 +257,15 @@ export abstract class FolderRepositoryLoads extends FolderRepositoryUndo {
     if (!canRecover()) return false;
     console.warn(`${this.tag} Attempting data recovery after load failure`);
 
+    const hasEdit = session.failedEditGen !== null && validateFolderData(this.data);
+    if (!hasEdit && this.config.pageBackups === false) {
+      // Keep memory read-only and the failure latched across retries. Page copies are untrusted.
+      this.markReadUnavailable(session, new Error('No trusted folder backup available'));
+      return false;
+    }
+    session.readFailed = false;
     // Failed local edits outrank backups when storage is corrupt.
-    if (session.failedEditGen !== null && validateFolderData(this.data)) {
+    if (hasEdit) {
       this.data = this.config.normalize(this.data);
       session.markReady();
       this.hooks.onRecovery('kept');

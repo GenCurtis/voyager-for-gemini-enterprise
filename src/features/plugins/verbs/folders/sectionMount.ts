@@ -34,9 +34,12 @@ export interface SiteSectionMountOptions {
   /** What both the panel and the section do on a tree gesture. */
   readonly treeActions: TreeActions;
   /** Opens the site's own rename for a filed conversation. */
-  readonly renameNative: (conversation: ConversationReference) => void;
+  readonly renameNative?: (conversation: ConversationReference) => void;
   /** The Activity view, where the page records send times; `null` hides it. */
-  readonly activity: Pick<SidebarActivityListOptions, 'navigation' | 'dialogs'> | null;
+  readonly activity: Pick<
+    SidebarActivityListOptions,
+    'navigation' | 'dialogs' | 'onRenameNative'
+  > | null;
   readonly transfer: FolderHeaderActionsOptions['transfer'];
   readonly cloud: FolderHeaderActionsOptions['cloud'];
   readonly prefs: SiteFolderSectionPrefs;
@@ -100,9 +103,7 @@ export function mountSiteSection(options: SiteSectionMountOptions): MountedSiteS
     },
     prefs: options.prefs,
     onPrefsChange: options.savePrefs,
-    activity: options.activity
-      ? { ...options.activity, commands, onRenameNative: options.renameNative }
-      : undefined,
+    activity: options.activity ? { ...options.activity, commands } : undefined,
     selection: {
       toolbar: selection.createMultiSelectIndicator(),
       isConversationSelected: (conversation, bucketId) =>

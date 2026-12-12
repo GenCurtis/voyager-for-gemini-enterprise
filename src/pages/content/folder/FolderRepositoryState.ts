@@ -82,18 +82,23 @@ export abstract class FolderRepositoryState {
     );
     this.writeFolder = this.recoveryWrites.write;
     storage.setWriteGate?.(this.writeFolder);
-    this.dataSession = new FolderDataSession(
-      config.storageKey,
-      config.backupNamespace,
-      null,
-      validateFolderData,
-      () => this.fence.canWrite,
-      (operation) => this.fence.write(operation),
-    );
+    this.dataSession = this.createDataSession(config.storageKey, null);
     this.activeStorageKey = config.storageKey;
     this.tag = config.logPrefix;
     this.debug = createDebugLog(config, 'log');
     this.debugWarn = createDebugLog(config, 'warn');
+  }
+
+  protected createDataSession(key: string, scope: AccountScope | null): FolderDataSession {
+    // The page shares localStorage across organizations. Gate every copy, including unload.
+    return new FolderDataSession(
+      key,
+      this.config.backupNamespace,
+      scope,
+      validateFolderData,
+      () => this.config.pageBackups !== false && this.fence.canWrite,
+      (operation) => this.fence.write(operation),
+    );
   }
 
   get data(): FolderData {

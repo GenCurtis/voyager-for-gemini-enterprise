@@ -39,20 +39,26 @@ export interface SiteFolderLease {
   release(): Promise<void>;
 }
 
-const bySite = new Map<FolderPlatform, SiteSessions>();
+const bySite = new Map<string, SiteSessions>();
 
 function sessionsOf(site: SiteFoldersAdapter): SiteSessions {
-  const known = bySite.get(site.platform);
+  const key = site.localBucket ?? site.platform;
+  const known = bySite.get(key);
   if (known) return known;
   const sinks: SiteFolderNotify[] = [];
   const sessions = createFolderSessions<SiteSessionStore>(() => {
     const { store, commands } = site.createFolders((message, tone) =>
       sinks.at(-1)?.(message, tone),
     );
-    return { store, commands, init: () => store.init(), close: () => store.close() };
+    return {
+      store,
+      commands,
+      init: () => store.init({ cloud: !site.localBucket }),
+      close: () => store.close(),
+    };
   });
   const created = { sessions, sinks };
-  bySite.set(site.platform, created);
+  bySite.set(key, created);
   return created;
 }
 
@@ -75,7 +81,15 @@ export function openSiteFolderSession(
         const index = sinks.lastIndexOf(notify);
         if (index !== -1) sinks.splice(index, 1);
       }
-      return lease.release();
+      return lease.release().then(() => {
+        if (
+          site.localBucket &&
+          !sinks.length &&
+          bySite.get(site.localBucket)?.sessions === sessions
+        ) {
+          bySite.delete(site.localBucket);
+        }
+      });
     },
   };
 }

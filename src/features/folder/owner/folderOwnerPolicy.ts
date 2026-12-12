@@ -46,10 +46,10 @@ export interface FolderSitePolicy<S extends FolderPlatform = FolderPlatform> {
 /** Claude, DeepSeek and each derived site file as ChatGPT does: exact ids, any number of folders per chat. */
 export function pluginSitePolicy<
   S extends Exclude<FolderPlatform, 'gemini' | 'aistudio' | 'chatgpt'>,
->(site: S): FolderSitePolicy<S> {
+>(site: S, hosts: readonly string[] = FOLDER_PLATFORMS[site].hosts): FolderSitePolicy<S> {
   return {
     site,
-    hosts: FOLDER_PLATFORMS[site].hosts,
+    hosts,
     rootBucketId: ROOT_CONVERSATIONS_ID,
     keysOf: EXACT_CONVERSATION_IDENTITY.keysOf,
     idKey: EXACT_CONVERSATION_IDENTITY.idKey,

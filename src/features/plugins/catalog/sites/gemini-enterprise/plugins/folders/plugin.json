@@ -1,0 +1,64 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-folders",
+  "name": "Gemini Enterprise · Folders",
+  "version": "1.0.0",
+  "description": "Organize chats in local folders in the sidebar or floating panel. Each account path, region and organization has separate folders. Import and export JSON locally.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 文件夹",
+      "description": "在侧边栏或浮动面板用本地文件夹整理对话，按账号路径、区域和组织分别保存，支持本地 JSON 导入导出。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 資料夾",
+      "description": "在側邊欄或浮動面板用本機資料夾整理對話，按帳戶路徑、區域和組織分開儲存，支援本機 JSON 匯入和匯出。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · フォルダ",
+      "description": "サイドバーやフローティングパネルで Gemini Enterprise の会話をフォルダに整理できます。インポートとエクスポートにも対応。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 폴더",
+      "description": "사이드바나 플로팅 패널에서 Gemini Enterprise 대화를 폴더로 정리합니다. 가져오기와 내보내기를 지원합니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Dossiers",
+      "description": "Classez vos conversations Gemini Enterprise dans des dossiers depuis la barre latérale ou un panneau flottant, avec import et export."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Carpetas",
+      "description": "Organiza las conversaciones de Gemini Enterprise en carpetas desde la barra lateral o un panel flotante, con importación y exportación."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Pastas",
+      "description": "Organize as conversas do Gemini Enterprise em pastas na barra lateral ou num painel flutuante, com importação e exportação."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Папки",
+      "description": "Раскладывайте диалоги Gemini Enterprise по папкам в боковой панели или в плавающей панели, с импортом и экспортом."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · المجلدات",
+      "description": "نظّم محادثات Gemini Enterprise في مجلدات من الشريط الجانبي أو لوحة عائمة، مع الاستيراد والتصدير."
+    }
+  },
+  "author": "voyager-official",
+  "category": "productivity",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "requires": {
+    "handlers": ["folders"]
+  },
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "folders",
+        "params": {}
+      }
+    ]
+  }
+}

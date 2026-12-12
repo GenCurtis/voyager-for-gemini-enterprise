@@ -13,7 +13,7 @@ import type {
 } from '@/features/folder/types/import-export';
 
 export type SiteFolderExportPayload<P extends FolderExportPlatform = FolderExportPlatform> =
-  FolderExportPayload & { platform: P };
+  FolderExportPayload & { platform: P; scope?: string };
 
 export type SiteImportOutcome =
   | { ok: true; data: FolderData; stats: ImportResult }
@@ -25,6 +25,8 @@ export type SiteExportRead =
 
 export interface SiteTransferSpec<P extends FolderExportPlatform> {
   readonly platform: P;
+  /** A scoped bucket must also recognize files that contain only empty folders. */
+  readonly scope?: string;
   /** The canonical origin an imported entry's link must start with, e.g. `https://claude.ai`. */
   readonly origin: string;
   /** The stored id and canonical link of the conversation `url` names, or `null`. */
@@ -62,8 +64,12 @@ export function createSiteTransfer<P extends FolderExportPlatform>(
     );
 
   const read = (raw: unknown, strategy: ImportStrategy = 'merge'): SiteExportRead => {
-    const platform =
-      raw && typeof raw === 'object' ? (raw as { platform?: unknown }).platform : null;
+    const file =
+      raw && typeof raw === 'object' ? (raw as { platform?: unknown; scope?: unknown }) : null;
+    const platform = file?.platform;
+    if (spec.scope !== undefined && (platform !== spec.platform || file?.scope !== spec.scope)) {
+      return { ok: false, reason: 'wrong-site' };
+    }
     if (platform !== undefined && platform !== null && platform !== spec.platform) {
       return { ok: false, reason: 'wrong-site' };
     }
@@ -72,7 +78,7 @@ export function createSiteTransfer<P extends FolderExportPlatform>(
       return { ok: false, reason: 'invalid', message: validated.error.message };
     }
     // Dropping corrupt data is safe for a merge, but an overwrite would silently delete local entries.
-    if (strategy === 'overwrite') {
+    if (strategy === 'overwrite' || spec.scope !== undefined) {
       const contents = (raw as FolderExportPayload).data.folderContents;
       const prototype = Object.getPrototypeOf(contents);
       if (
@@ -92,6 +98,7 @@ export function createSiteTransfer<P extends FolderExportPlatform>(
     export: (data) => ({
       ...FolderImportExportService.exportToPayload(data),
       platform: spec.platform,
+      ...(spec.scope === undefined ? {} : { scope: spec.scope }),
     }),
     filename: (now = new Date()) => {
       const pad = (n: number) => String(n).padStart(2, '0');

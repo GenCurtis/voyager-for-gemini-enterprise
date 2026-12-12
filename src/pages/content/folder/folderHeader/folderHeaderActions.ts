@@ -24,7 +24,7 @@ export type FolderHeaderActionsOptions = {
   extra?: readonly FolderHeaderAction[];
   transfer?: { import: () => void; export: () => void };
   /** `tooltip`: the cloud button's title with the site's last upload and sync times. */
-  cloud: { upload: () => void; sync: () => void; tooltip?: () => Promise<string> };
+  cloud?: { upload: () => void; sync: () => void; tooltip?: () => Promise<string> };
   settings?: (event: MouseEvent) => void;
   create: {
     className?: string;
@@ -70,7 +70,7 @@ export function folderHeaderActions(options: FolderHeaderActionsOptions): Folder
           },
         ]
       : []),
-    cloudMenuAction(options.cloud, { reveal }),
+    ...(options.cloud ? [cloudMenuAction(options.cloud, { reveal })] : []),
     ...(settings
       ? [
           {

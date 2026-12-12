@@ -109,9 +109,10 @@ export class SiteFoldersView {
         commands: this.commands,
         rootBucketId: this.site.rootBucketId,
         treeActions: this.treeActions(),
-        renameNative: this.renameNative,
+        renameNative: this.site.native.rename ? this.renameNative : undefined,
         activity: activity
           ? {
+              onRenameNative: this.renameNative,
               navigation: {
                 getConversationHref: identity.href,
                 navigate: (conversation) => page.open(conversation),
@@ -123,12 +124,14 @@ export class SiteFoldersView {
           import: () => this.pickImportFile(),
           export: () => this.exportFolders(),
         },
-        cloud: {
-          upload: () => void uploadSiteFolders(this.cloudSite),
-          sync: () => void syncSiteFolders(this.cloudSite),
-          // The sidebar's one cloud button was a bare label; only the floating panel showed these times.
-          tooltip: () => readCloudTooltip(this.site.platform),
-        },
+        cloud: this.site.localBucket
+          ? undefined
+          : {
+              upload: () => void uploadSiteFolders(this.cloudSite),
+              sync: () => void syncSiteFolders(this.cloudSite),
+              // The sidebar's one cloud button was a bare label; only the floating panel showed these times.
+              tooltip: () => readCloudTooltip(this.site.platform),
+            },
         prefs: sectionPrefs,
         savePrefs: (prefs) => void saveSectionPrefs(this.site.prefsKeys.section, prefs),
         notify: (message, tone) => this.notify(message, tone),
@@ -292,7 +295,7 @@ export class SiteFoldersView {
       data: store.data,
       replaceExisting: false,
       policy: site.policy,
-      cloudActions: true,
+      cloudActions: !site.localBucket,
       dataReady: store.ready,
       hintKeys: [site.messages.hint, 'floatingPanelGestureHint'],
       onCloudUpload: () => void uploadSiteFolders(this.cloudSite),

@@ -427,6 +427,11 @@
       "name": "gemini-enterprise-wavedrom",
       "source": "sites/gemini-enterprise/plugins/wavedrom/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-folders",
+      "source": "sites/gemini-enterprise/plugins/folders/plugin.json",
+      "official": true
     }
   ]
 }

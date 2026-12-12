@@ -6,7 +6,9 @@
  * with no row, one not keyed by its route alone, or a page the bundled
  * extension does not give that site, gets no folders here.
  */
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import type { ConversationReference } from '@/core/types/folder';
+import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
 import { folderSiteForPage } from '@/features/folder/sites/folderSiteTable';
 import { routeFolderSiteOf } from '@/features/folder/sites/routeFolderSites';
 import {
@@ -15,6 +17,7 @@ import {
   readSiteConversation,
 } from '@/features/folder/sites/sitePage';
 import { PluginSiteFolderStore, createPluginSiteCommands } from '@/features/folder/sites/siteStore';
+import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import { isEphemeralChat } from '@/features/plugins/sends/trackUserSends';
 import type {
   FoldersPlaceholderTitles,
@@ -82,9 +85,11 @@ export function siteFoldersFromData(
   adapter: SiteAdapter | null,
   pageUrl: string = location.href,
 ): SiteFoldersAdapter | null {
-  const section = adapter?.folders;
-  const row = adapter ? folderSiteForPage(adapter.id, pageUrl) : null;
-  const route = row ? routeFolderSiteOf(row.site) : null;
+  if (!adapter?.folders) return null;
+  const scoped = adapter.id === ENTERPRISE_SITE_ID ? enterpriseFolders(pageUrl) : null;
+  const section = scoped ? requireBundledSiteAdapter(ENTERPRISE_SITE_ID).folders : adapter.folders;
+  const row = scoped?.row ?? folderSiteForPage(adapter.id, pageUrl);
+  const route = scoped?.route ?? (row ? routeFolderSiteOf(row.site) : null);
   const panel = row?.prefs.keys.panel;
   const sectionPrefs = row?.prefs.keys.section;
   const page = section?.page;
@@ -118,6 +123,7 @@ export function siteFoldersFromData(
   return {
     key: `${site}-folders`,
     platform: site,
+    localBucket: scoped ? config.storageKey : undefined,
     policy,
     rootBucketId: config.rootBucketId,
     createFolders: (notify) => {

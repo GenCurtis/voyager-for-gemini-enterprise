@@ -29,6 +29,26 @@
     "scheme": "page"
   },
   "turnKeyAttributes": ["data-turn-id"],
+  "folders": {
+    "format": 1,
+    "sidebar": ".nav-panel",
+    "rows": {
+      "row": "li.conversation-container",
+      "link": "a.list-item[href]",
+      "title": [".conversation-title"],
+      "observe": ["class"],
+      "drag": "pointer"
+    },
+    "mount": {
+      "anchors": [
+        {
+          "id": "above-recents",
+          "steps": [{ "find": ":scope:not(.collapsed) .sections-container ul.conversation-list" }]
+        }
+      ]
+    },
+    "page": { "placeholderTitles": { "any": ["Gemini Enterprise"] } }
+  },
   "export": {
     "version": 1,
     "read": "virtual",

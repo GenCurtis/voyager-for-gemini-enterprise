@@ -7,7 +7,10 @@
  * (`gemini/`, `aistudio/`). Settings apply in place: hiding filed chats never
  * reloads the folders.
  */
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { folderSiteForPage } from '@/features/folder/sites/folderSiteTable';
+import { PluginScope } from '@/features/plugins/runtime/pluginScope';
+import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 
 import type { ManifestIssue } from '../../manifest/validate';
 import { getPrimitiveContract } from '../contracts';
@@ -37,6 +40,33 @@ export const foldersPrimitive: Primitive<FoldersParams> = {
 
   activate(scope, _params, context) {
     const { adapter } = context;
+    if (adapter?.folders && adapter.id === ENTERPRISE_SITE_ID) {
+      let current: {
+        key: string;
+        scope: PluginScope;
+        runtime: ReturnType<typeof startSiteFolders>;
+      } | null = null;
+      const follow = () => {
+        const site = siteFoldersFromData(adapter);
+        if (site?.localBucket === current?.key) return;
+        void current?.scope.dispose();
+        current = null;
+        if (!site?.localBucket || scope.isDisposed) return;
+        const child = new PluginScope();
+        // No global send-history tracker or cloud actions for a scoped local bucket.
+        current = { key: site.localBucket, scope: child, runtime: startSiteFolders(child, site) };
+      };
+      scope.effect(() => {
+        follow();
+        const stop = watchRouteChanges(follow);
+        return () => {
+          stop();
+          return current?.scope.dispose();
+        };
+      }, 'enterprise-folders:route');
+      context.setTargetCounter(() => current?.runtime.onScreen() ?? 0);
+      return;
+    }
     // Before any branch: the site id can come from a remote site.json, and only a page the
     // bundled data gives that site may open its bucket (Gemini's and AI Studio's included).
     const row = adapter?.folders ? folderSiteForPage(adapter.id, location.href) : null;

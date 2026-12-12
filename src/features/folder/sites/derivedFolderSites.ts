@@ -20,7 +20,7 @@ import { type SiteTransfer, createSiteTransfer } from './siteTransfer';
 
 declare const derivedFolderSite: unique symbol;
 
-/** A site id the derived registry vouched for; only `deriveFolderSites` hands one out. */
+/** A bundled folder site, from the derived registry or the scoped Enterprise factory. */
 export type DerivedFolderPlatform = string & { readonly [derivedFolderSite]: true };
 
 export type DerivedSyncTimeField = `lastUploadTime:${string}` | `lastSyncTime:${string}`;

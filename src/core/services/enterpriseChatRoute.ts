@@ -2,11 +2,11 @@ import enterprise from '@/features/plugins/catalog/sites/gemini-enterprise/site.
 
 export const ENTERPRISE_SITE_ID = enterprise.id;
 export const ENTERPRISE_CONVERSATION_PREFIX = `${ENTERPRISE_SITE_ID}:conv:`;
-const origin = new URL(enterprise.matches[0]).origin;
+export const ENTERPRISE_ORIGIN = new URL(enterprise.matches[0]).origin;
 
 /** Detached extracts have no location. Never infer the host from a Markdown class. */
 export function isEnterpriseDocument(doc: Document): boolean {
-  return doc.location?.origin === origin;
+  return doc.location?.origin === ENTERPRISE_ORIGIN;
 }
 
 /** Enterprise home and conversation routes share the account, region and organization prefix. */
@@ -20,11 +20,11 @@ export function enterpriseSession(href: string, allowRelative = false) {
   let url: URL;
   try {
     const relative = allowRelative && href.startsWith('/') && !href.startsWith('//');
-    url = relative ? new URL(href, origin) : new URL(href);
+    url = relative ? new URL(href, ENTERPRISE_ORIGIN) : new URL(href);
   } catch {
     return null;
   }
-  if (url.origin !== origin || url.username || url.password) return null;
+  if (url.origin !== ENTERPRISE_ORIGIN || url.username || url.password) return null;
   const route = enterpriseChatRoute(url.pathname);
   if (!route?.session) return null;
   const path = url.pathname.replace(/\/$/, '');

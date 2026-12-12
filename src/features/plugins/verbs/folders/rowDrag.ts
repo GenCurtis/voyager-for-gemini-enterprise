@@ -15,6 +15,7 @@
  * drop targets file it; the link drag itself goes on as before.
  */
 import type { ConversationReference } from '@/core/types/folder';
+import { composedEventTarget } from '@/core/utils/composedTarget';
 import { isUserEvent } from '@/core/utils/userEvent';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { VOYAGER_DRAG_MIME } from '@/pages/content/folder/dragPayload';
@@ -66,7 +67,7 @@ export function bindSidebarRowDrag(scope: PluginScope, options: RowDragOptions):
   const press = (event: PointerEvent): void => {
     abort();
     if (!event.isPrimary || event.button !== 0) return;
-    const conversation = options.conversationAt(event.target);
+    const conversation = options.conversationAt(composedEventTarget(event));
     if (!conversation) return;
     gesture = {
       pointerId: event.pointerId,
@@ -101,7 +102,7 @@ export function bindSidebarRowDrag(scope: PluginScope, options: RowDragOptions):
   const nativeDrag = (event: DragEvent): void => {
     const transfer = event.dataTransfer;
     if (!transfer || transfer.types.includes(VOYAGER_DRAG_MIME)) return;
-    const conversation = options.conversationAt(event.target);
+    const conversation = options.conversationAt(composedEventTarget(event));
     if (!conversation) return;
     transfer.setData(VOYAGER_DRAG_MIME, JSON.stringify({ type: 'conversation', ...conversation }));
   };

@@ -45,6 +45,7 @@ export const CHATGPT_FOLDER_CONFIG: PlatformFolderConfig = {
 export function pluginSiteFolderConfig(options: {
   storageKey: string;
   backupNamespace: string;
+  pageBackups?: boolean;
   logPrefix: string;
   debugFlag: string;
 }): PlatformFolderConfig {

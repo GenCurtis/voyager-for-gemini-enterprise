@@ -161,30 +161,43 @@ function freezeRow(row: FolderSiteRow): FolderSiteRow {
   });
 }
 
-/** A derived site's row: a catalog site's rules over the bucket its id names. */
-function derivedRow(site: DerivedFolderPlatform): FolderSiteRow {
-  const platform = FOLDER_PLATFORMS[site];
-  return freezeRow({
+/** The same editing rules apply to profile-wide and route-scoped local buckets. */
+export function catalogFolderBucket(
+  site: DerivedFolderPlatform,
+  platform: Pick<FolderPlatformDefinition, 'hosts' | 'folderStorageKey' | 'backupNamespace'> & {
+    pageBackups?: boolean;
+  },
+  prefsId: string,
+): Pick<FolderSiteRow, 'site' | 'policy' | 'config' | 'tree' | 'prefs' | 'messages' | 'guideId'> {
+  return {
     site,
-    platform,
-    policy: pluginSitePolicy(site),
+    policy: pluginSitePolicy(site, platform.hosts),
     config: pluginSiteFolderConfig({
       storageKey: platform.folderStorageKey,
       backupNamespace: platform.backupNamespace,
+      ...(platform.pageBackups === false ? { pageBackups: false } : {}),
       logPrefix: `[SiteFolderStore:${site}]`,
       debugFlag: `gvFolderDebug:${site}`,
     }),
-    storage: 'local',
-    identity: 'route',
     tree: CATALOG_SITE_TREE,
     prefs: {
       codec: 'record',
-      keys: { panel: `gvFolderPanel:${site}`, section: `gvFolderSection:${site}` },
+      keys: { panel: `gvFolderPanel:${prefsId}`, section: `gvFolderSection:${prefsId}` },
     },
-    activity: 'sends',
     // A site-specific guide body would be a new string in every locale; a derived site has none.
     messages: catalogSiteMessages('siteFoldersNoConversation', 'chatgptFoldersCoachmarkBody'),
     guideId: null,
+  };
+}
+
+function derivedRow(site: DerivedFolderPlatform): FolderSiteRow {
+  const platform = FOLDER_PLATFORMS[site];
+  return freezeRow({
+    ...catalogFolderBucket(site, platform, site),
+    platform,
+    storage: 'local',
+    identity: 'route',
+    activity: 'sends',
     importStrategies: ['merge'],
     extension: null,
   });
