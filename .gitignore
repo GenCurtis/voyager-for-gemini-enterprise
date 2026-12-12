@@ -71,6 +71,8 @@ SYNC_SERVICE_ARCHITECTURE.md
 
 # Dev Tools
 scripts/chrome-profile/
+# Scratch inputs linted explicitly by the rule tests, including intentional violations.
+/scripts/oxlint-plugin-voyager/.fixture-*/
 
 # Git worktrees (local dev only)
 .worktrees/
