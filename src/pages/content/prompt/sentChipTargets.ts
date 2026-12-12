@@ -30,20 +30,43 @@ function firstList(root: ParentNode, selectors: readonly string[]): HTMLElement[
   return [];
 }
 
+function explicitlyHidden(node: HTMLElement): boolean {
+  return (
+    node.getAttribute('aria-hidden') === 'true' ||
+    node.style.display === 'none' ||
+    node.style.visibility === 'hidden'
+  );
+}
+
+// Enterprise wraps a plain paragraph in an indexed span. Anything richer must
+// keep its original rendering: textContent would flatten breaks and links.
+function plainEnterpriseBody(body: HTMLElement): boolean {
+  if (explicitlyHidden(body)) return false;
+  let node = body;
+  for (const selector of ['p', 'span[data-markdown-start-index]']) {
+    if (!node.childElementCount) break;
+    const child = node.firstElementChild;
+    if (
+      node.childElementCount !== 1 ||
+      !(child instanceof HTMLElement) ||
+      !child.matches(selector) ||
+      child.hidden ||
+      explicitlyHidden(child) ||
+      node.textContent?.trim() !== child.textContent?.trim()
+    )
+      return false;
+    node = child;
+  }
+  return node.childElementCount === 0;
+}
+
 /** Read every bubble and descendant before mounting any chip: fallback cannot mix two views. */
 export function readSentChipTargets(root: ParentNode): SentChipTarget[] {
   const questions = enterpriseQuestions(root);
   if (questions) {
     return questions.map((bubble) => {
       const body = enterprisePromptBody(bubble);
-      // Only a text node or one plain paragraph round-trips through textContent.
-      const plain =
-        body &&
-        (body.childElementCount === 0 ||
-          (body.childElementCount === 1 &&
-            body.firstElementChild?.matches('p:not([hidden], [aria-hidden="true"], [style])') &&
-            body.firstElementChild.childElementCount === 0 &&
-            body.textContent?.trim() === body.firstElementChild.textContent?.trim()));
+      const plain = body && plainEnterpriseBody(body);
       return { bubble, lines: plain ? [body] : [], anchor: body, toggle: null, privateLabel: true };
     });
   }

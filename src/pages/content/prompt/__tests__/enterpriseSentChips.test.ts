@@ -35,7 +35,9 @@ it.each([true, false])(
     const root = shadow ? renderer.attachShadow({ mode: 'open' }) : bubble;
     const body = document.createElement('div');
     body.className = 'markdown-document';
-    body.innerHTML = `<p>${message}</p>`;
+    body.innerHTML = shadow
+      ? `<p dir="auto" style="font-size: 14px"><span data-markdown-start-index="0">${message}</span></p>`
+      : `<p>${message}</p>`;
     root.append(body);
     const original = () =>
       captureCatalogWindow(site, adapter).find((row) => row.role === 'user')?.text;
@@ -45,6 +47,8 @@ it.each([true, false])(
     const identity = turnSummary(bubble);
     const attached = vi.spyOn(Element.prototype, 'attachShadow');
     chips = startSentPromptChips({ prompts: [prompt], scheme: () => 'light' });
+    chips.refresh();
+    expect(attached).toHaveBeenCalledTimes(1);
     expect(turnSummary(bubble)).toBe(identity);
     expect(bubble.outerHTML).not.toContain(prompt.name);
     expect(root.innerHTML).not.toContain(prompt.name);
@@ -75,6 +79,9 @@ it('never replaces a link, an answer or a navigation label with a template', () 
     <div class="question-wrapper"><div class="markdown-document"><a href="/help">${message}</a></div></div>
     <div class="question-wrapper"><div class="markdown-document"><p>${message}</p><p>More</p></div></div>
     <div class="question-wrapper"><div class="markdown-document"><p hidden>${message}</p></div></div>
+    <div class="question-wrapper"><div class="markdown-document" hidden><p>${message}</p></div></div>
+    <div class="question-wrapper"><div class="markdown-document" aria-hidden="true">${message}</div></div>
+    <div class="question-wrapper"><div class="markdown-document"><p><span data-markdown-start-index="0" style="display:none">${message}</span></p></div></div>
     <ucs-summary><div class="markdown-document">${message}</div></ucs-summary>`;
   chips = startSentPromptChips({ prompts: [prompt], scheme: () => 'dark' });
   expect(document.querySelector('[data-gv-component="sent-prompt"]')).toBeNull();

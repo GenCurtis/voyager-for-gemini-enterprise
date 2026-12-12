@@ -241,6 +241,12 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
     for (const { bubble, lines: lineEls, anchor, toggle, privateLabel } of readSentChipTargets(
       root,
     )) {
+      // Never reveal a host-hidden message. Only the line we hid may stay folded.
+      const current = mounted.get(bubble);
+      if (privateLabel && anchor?.hidden && current?.hiddenLine !== anchor) {
+        if (current) release(bubble);
+        continue;
+      }
       const message = lineEls.map((line) => line.textContent ?? '').join('\n');
       const already = bubble.getAttribute(MARKED_ATTR);
       const cached = scanned.get(bubble);
@@ -258,7 +264,6 @@ export function startSentPromptChips(options: SentPromptChipsOptions): SentPromp
       }
       // Same prompt, same turn, and the container survived whatever the
       // observer just reacted to.
-      const current = mounted.get(bubble);
       if (
         already !== null &&
         current?.name === match.name &&
