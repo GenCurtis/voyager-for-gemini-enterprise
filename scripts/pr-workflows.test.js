@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -103,12 +104,20 @@ describe('PR intake job routing', () => {
 });
 
 describe('commit message lint', () => {
+  const cli = createRequire(import.meta.url).resolve('@commitlint/cli/cli.js');
+
   function runHook(message) {
     const dir = mkdtempSync(join(tmpdir(), 'voyager-commit-msg-'));
     try {
       const file = join(dir, 'COMMIT_EDITMSG');
       writeFileSync(file, message);
-      return spawnSync('.githooks/commit-msg', [file], { encoding: 'utf8' }).status;
+      // Windows cannot spawn the extensionless Bash hook. Run its local commitlint entry directly.
+      const result =
+        process.platform === 'win32'
+          ? spawnSync(process.execPath, [cli, '--edit', file], { encoding: 'utf8' })
+          : spawnSync('.githooks/commit-msg', [file], { encoding: 'utf8' });
+      if (result.error) throw result.error;
+      return result.status;
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
