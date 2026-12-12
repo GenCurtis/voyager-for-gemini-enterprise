@@ -1,5 +1,12 @@
 # Enterprise 治理进度
 
+## 2026-12-12 · 对话分支和 CoBridge
+
+本地提交 `6a4a4f61d` 统一操作栏和路由监听，`11ff3a6f8` 接入问答分支，`1897fad60` 约束本机端点，`bd20653f6` 接入手动同步。两个开关独立，默认关闭。见[决策 019](DECISIONS.md)。
+
+- 分支先复现同 ID 旧问题被采用，再核验已挂载提问和顺序。相关 387 项通过。实页核对轮次、文本和按钮位置，停用后无残余。隔离 Brave 对比上一包，10 项通过，包含下载内容、草稿保护与零发送。工作树证据在 `output/fork-stale-red.log`、`fork-green.log`、`fork-live.png`、`fork-before.mp4` 和 `fork-verified.mp4`。
+- CoBridge 的目标限制与选项页来源先失败，修复后相关 221 项通过。标准包与开发包未授权时均无请求。无头环境无法批准原生权限框，仅在测试副本将已有本机权限预授。隔离接收端收到一次手动请求，三轮合成问答顺序正确，换组织后旧弹窗未发第二次。见 `output/ide-standard-trace.json` 与 `output/ide-fixture-trace.json`。未向外部 IDE 发送真实会话。
+
 ## 2026-12-12 · Chromium 本地研究资料包
 
 工作区与写入校验 `7e3fa1d7c`，共享回答定位 `7f7d174f2`，修复导出遗漏高亮文字 `78599459c`，收集与编辑 `cb007d705`。默认关闭，跨站交接、共享模板和云同步未启用。见[决策 018](DECISIONS.md)、[功能对照](FEATURE_PARITY.md)与工作树 `output/rp-evidence.html`。尚未发布。
