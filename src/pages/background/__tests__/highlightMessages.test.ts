@@ -299,7 +299,14 @@ describe('Enterprise local highlight messages', () => {
     expect(sendMessage.mock.calls).toEqual(Array(3).fill([7, invalidation, { frameId: 0 }]));
   });
 
-  it.each([href.split('/r/session/')[0], href.replace('123', 'old')])(
+  it.each([
+    href.split('/r/session/')[0],
+    href.replace('123', 'old'),
+    href.replace('session/123', 'research/987?hl=en_US'),
+    href.replace('session/123', 'agents'),
+    href.replace('session/123', 'agent/123456789/session/-'),
+    href.replace('session/123', 'image-and-video/'),
+  ])(
     'after pushState from %s the current session alone can read and write highlights',
     async (initial) => {
       const from = { ...sender, url: initial };
@@ -330,6 +337,8 @@ describe('Enterprise local highlight messages', () => {
       { ...sender, frameId: 1 },
       { ...sender, origin: 'https://example.com' },
       { ...sender, url: otherOrg },
+      { ...sender, url: otherOrg.replace('session/123', 'research/987') },
+      { ...sender, tab: { ...sender.tab!, url: href.replace('session/123', 'agents') } },
       { ...sender, url: href.replace('/acme/', '/another/../acme/') },
       { ...sender, url: href.replace('/acme/', '/acme%2Fbad/') },
       { ...sender, url: href.replace('123', '%31') },

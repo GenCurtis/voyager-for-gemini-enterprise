@@ -1,4 +1,8 @@
-import { ENTERPRISE_ORIGIN, canonicalEnterprisePage } from '@/core/services/enterpriseChatRoute';
+import {
+  ENTERPRISE_ORIGIN,
+  canonicalEnterprisePage,
+  enterpriseToolDocument,
+} from '@/core/services/enterpriseChatRoute';
 
 /**
  * Chromium can keep the initial document URL through pushState. Only the live
@@ -26,6 +30,9 @@ export function enterpriseSenderPage(
   if (!live) return null;
   if (sender.url === undefined) {
     if (!allowMissingDocument) return null;
-  } else if (canonicalEnterprisePage(sender.url)?.scope !== live.scope) return null;
+  } else {
+    const initial = canonicalEnterprisePage(sender.url) ?? enterpriseToolDocument(sender.url);
+    if (initial?.scope !== live.scope) return null;
+  }
   return { ...live, href: tab.url };
 }

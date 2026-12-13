@@ -1,4 +1,8 @@
-import { ENTERPRISE_ORIGIN, canonicalEnterprisePage } from '@/core/services/enterpriseChatRoute';
+import {
+  ENTERPRISE_ORIGIN,
+  canonicalEnterprisePage,
+  enterpriseToolDocument,
+} from '@/core/services/enterpriseChatRoute';
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
 
@@ -15,11 +19,8 @@ const GALLERY = 'ucs-media-carousel';
 const OWNER = CARD + ',' + GALLERY;
 
 function surface() {
-  const { origin, pathname, href } = location;
-  if (canonicalEnterprisePage(href)?.session) return CARD;
-  const base = pathname.replace(/\/r\/image-and-video\/?$/, '');
-  if (base !== pathname && canonicalEnterprisePage(origin + base)?.scope === base) return GALLERY;
-  return null;
+  if (canonicalEnterprisePage(location.href)?.session) return CARD;
+  return enterpriseToolDocument(location.href)?.tool === 'image-and-video' ? GALLERY : null;
 }
 
 // Only a response attachment or an open gallery asset owns a full-size generated image.

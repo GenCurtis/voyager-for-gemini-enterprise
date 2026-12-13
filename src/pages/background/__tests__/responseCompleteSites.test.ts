@@ -106,7 +106,11 @@ describe('completion notifications per site', () => {
     expect(JSON.stringify(api.createNotification.mock.calls)).not.toContain('Secret');
   });
 
-  it.each([enterprise.split('/r/session/')[0], enterprise.replace('123', '456')])(
+  it.each([
+    enterprise.split('/r/session/')[0],
+    enterprise.replace('123', '456'),
+    enterprise.replace('session', 'research'),
+  ])(
     'notifies after in-app navigation from %s without exposing a URL or a prompt',
     async (initial) => {
       storeSettings({ geminiSwitch: false, enterprisePlugin: true });
@@ -118,6 +122,15 @@ describe('completion notifications per site', () => {
     },
   );
 
+  it('rejects a live research document even if the original tab was a chat', async () => {
+    storeSettings({ geminiSwitch: true, enterprisePlugin: true });
+    const research = enterprise.replace('session', 'research');
+    for (const initial of [enterprise, research]) {
+      await expect(fromEnterprise(initial, 0, research)).resolves.toEqual({ ok: false });
+    }
+    expect(api.createNotification).not.toHaveBeenCalled();
+  });
+
   it('requires both URLs to identify the same account, region and organization', async () => {
     storeSettings({ geminiSwitch: true, enterprisePlugin: true });
     for (const initial of [
@@ -125,7 +138,7 @@ describe('completion notifications per site', () => {
       enterprise.replace('acme', 'wrong'),
       enterprise.replace('/acme/', '/other/../acme/'),
       enterprise.replace('123', '%31'),
-      enterprise.replace('session', 'research'),
+      enterprise.replace('session', 'research').replace('acme', 'wrong'),
     ]) {
       await expect(fromEnterprise(initial, 0, enterprise)).resolves.toEqual({ ok: false });
     }

@@ -26,6 +26,23 @@ export function canonicalEnterprisePage(href: string) {
   return raw === page.path || raw === page.path + '/' ? page : null;
 }
 
+/**
+ * Initial documents observed before an in-app transition into a chat.
+ * These pages can establish the workspace only, never a session or storage key.
+ */
+export function enterpriseToolDocument(href: string) {
+  if (typeof href !== 'string') return null;
+  const path = href.split(/[?#]/, 1)[0];
+  const match =
+    /^(.+)\/r\/(agents|image-and-video|research\/[0-9]{1,32}|agent\/[0-9]{1,32}\/session\/-)\/?$/.exec(
+      path,
+    );
+  if (!match) return null;
+  const home = canonicalEnterprisePage(match[1]);
+  if (!home || home.session || match[1] !== ENTERPRISE_ORIGIN + home.scope) return null;
+  return { scope: home.scope, tool: match[2] };
+}
+
 /** A legacy star carries a full URL, while links in the site adapter can be root-relative. */
 export function enterprisePage(href: string, allowRelative = false) {
   let url: URL;

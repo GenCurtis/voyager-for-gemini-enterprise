@@ -42,6 +42,16 @@ it('allows the live Enterprise tab on a same-workspace navigation only', async (
     initial.replace('/team', '/other'),
     initial.replace('/us/', '/eu/'),
     initial.replace('/0/', '/1/'),
+    initial.replace('/us/', '/eu/') + '/r/agents',
+    initial.replace('/0/', '/1/') + '/r/image-and-video',
+    initial + '/r/unknown/123',
+    initial + '/r/research/123/other',
+    initial + '/r/research/%31',
+    initial + '/r/research/../agents',
+    initial + '/r/session/one/r/agents',
+    initial + '//r/agents',
+    initial + '/r/agent/a/session/-',
+    initial + '/r/invalid?fake=/r/agents',
     'https://gemini.google.com/app/test',
   ]) {
     expect(await handlePageRuntimeMessage(request, { ...sender, tab, url })).toMatchObject({
