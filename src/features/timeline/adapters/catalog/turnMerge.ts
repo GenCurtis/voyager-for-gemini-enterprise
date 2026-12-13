@@ -27,6 +27,7 @@ const MAX_ALIGNMENT_CELLS = 250_000;
 
 export interface Marker {
   id: string;
+  turnKey?: string;
   hash: string;
   summary: string;
   starred: boolean;
@@ -47,6 +48,8 @@ export interface Marker {
 }
 
 export interface MountedTurn {
+  /** Stable host identity within this route only. Never part of a persisted star ID. */
+  readonly turnKey?: string;
   /** Preserve existing star IDs when the displayed text lives in a separate shadow tree. */
   readonly identityText?: string;
   readonly element: HTMLElement;
@@ -87,6 +90,34 @@ export class TurnIds {
     this.used.add(id);
     return id;
   }
+}
+
+// Enterprise prompt bodies live in shadow roots. Different prompts can therefore
+// have identical legacy hashes. Use host keys only for unambiguous, ordered windows.
+function matchTurnKeys(
+  known: readonly Marker[],
+  mounted: readonly MountedEntry[],
+): number[] | null {
+  if (!mounted[0]?.turnKey) return null;
+  const index = new Map<string, number>();
+  for (const [i, { turnKey }] of known.entries()) {
+    if (!turnKey || index.has(turnKey)) return null;
+    index.set(turnKey, i);
+  }
+  const seen = new Set<string>();
+  const result: number[] = [];
+  let previous = -1;
+  for (const { turnKey } of mounted) {
+    if (!turnKey || seen.has(turnKey)) return null;
+    seen.add(turnKey);
+    const match = index.get(turnKey);
+    if (match !== undefined) {
+      if (match <= previous) return null;
+      previous = match;
+    }
+    result.push(match ?? -1);
+  }
+  return result;
 }
 
 /**
@@ -250,10 +281,17 @@ export function rememberedMarkers(
   known: readonly Marker[],
   mounted: readonly MountedTurn[],
 ): Marker[] {
-  const current = new Map(mounted.map((turn) => [turn.element, mountedHash(turn)]));
-  return known.filter(
-    (marker) => !marker.element.isConnected || current.get(marker.element) === marker.hash,
-  );
+  const current = new Map(mounted.map((turn) => [turn.element, turn]));
+  const remembered: Marker[] = [];
+  for (const marker of known) {
+    const turn = current.get(marker.element);
+    if (!marker.element.isConnected) remembered.push(marker);
+    else if (turn?.turnKey && marker.turnKey && turn.turnKey !== marker.turnKey) {
+      // A virtualizer reused this very node. The old turn is now unmounted.
+      remembered.push({ ...marker, element: marker.element.ownerDocument.createElement('div') });
+    } else if (turn && mountedHash(turn) === marker.hash) remembered.push(marker);
+  }
+  return remembered;
 }
 
 export function mergeMountedTurns(
@@ -268,7 +306,7 @@ export function mergeMountedTurns(
   }));
   if (!mounted.length) return known;
 
-  const matchedKnownIndex = matchKnownMarkers(known, mounted);
+  const matchedKnownIndex = matchTurnKeys(known, mounted) ?? matchKnownMarkers(known, mounted);
 
   const turnIds = new TurnIds(new Set(known.map((marker) => marker.id)));
   const createMarker = (entry: MountedEntry): Marker => {
@@ -277,6 +315,7 @@ export function mergeMountedTurns(
     return {
       id,
       hash: entry.hash,
+      ...(entry.turnKey ? { turnKey: entry.turnKey } : {}),
       summary: entry.summary,
       starred: false,
       element: entry.element,
@@ -310,6 +349,8 @@ export function mergeMountedTurns(
       anchorDrift.set(knownIndex, mounted[i].center - survivor.center);
       survivor.element = mounted[i].element;
       survivor.summary = mounted[i].summary;
+      // A fallback match during an ambiguous render cannot rename a known turn.
+      if (!survivor.turnKey && mounted[i].turnKey) survivor.turnKey = mounted[i].turnKey;
       mounted[i].element.setAttribute(TURN_ID_ATTR, survivor.id);
       lastAnchor = knownIndex;
       continue;

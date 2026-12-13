@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
+import { sendSiteOf } from '@/features/plugins/sends/trackUserSends';
 import { type MemoryStorage, createMemoryStorage, settle } from '@/tests/memoryStorage';
 
 import { TimelineHierarchyGeometry } from '../../TimelineHierarchyGeometry';
@@ -59,23 +61,96 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('updates an Enterprise marker with the rendered prompt and keeps its pre-render star ID', () => {
-  const turn = document.createElement('div');
-  turn.className = 'question-wrapper';
-  turn.innerHTML = '<button>chevron_left</button><ucs-fast-markdown></ucs-fast-markdown>';
-  document.body.append(turn);
+function enterpriseAdapter() {
   const ownership = new CatalogTurnOwnership({ routeId: () => location.href, starId: () => null });
-  const adapter = new CatalogTimelineAdapter(
+  return new CatalogTimelineAdapter(
     {
       siteId: 'gemini-enterprise',
       siteLabel: 'Gemini Enterprise',
       position: 'right',
+      sendSite: sendSiteOf(requireBundledSiteAdapter('gemini-enterprise')),
       turnSelector: '.question-wrapper',
       pluginId: 'voyager.gemini-enterprise-timeline',
       coachmarkId: 'test',
     },
     ownership,
   );
+}
+
+function enterpriseRow(key: string) {
+  const item = document.createElement('div');
+  item.dataset.turnId = key;
+  const prompt = document.createElement('div');
+  prompt.className = 'question-wrapper';
+  prompt.innerHTML = '<button>chevron_left</button><ucs-fast-markdown></ucs-fast-markdown>';
+  prompt.querySelector('ucs-fast-markdown')!.attachShadow({ mode: 'open' }).innerHTML =
+    '<div class="markdown-document">Continue</div>';
+  item.append(prompt);
+  return item;
+}
+
+it.each([
+  ['missing', ['', 'b', 'c']],
+  ['duplicate', ['a', 'a', 'c']],
+  ['out of order', ['b', 'a', 'c']],
+] as const)('does not learn %s host keys over the last unambiguous window', (_, keys) => {
+  const { turns } = enterpriseAdapter();
+  document.body.replaceChildren(...['a', 'b', 'c'].map(enterpriseRow));
+  let markers = turns.read([]).markers;
+  const ids = markers.map(({ id }) => id);
+  document.body.replaceChildren(...keys.map(enterpriseRow));
+  markers = turns.read(markers).markers;
+  // The same intermediate DOM can be observed twice before the next window arrives.
+  markers = turns.read(markers).markers;
+  expect(markers.map(({ id }) => id)).toEqual(ids);
+
+  document.body.replaceChildren(enterpriseRow('b'));
+  markers = turns.read(markers).markers;
+  expect(markers.filter(({ element }) => element.isConnected).map(({ id }) => id)).toEqual([
+    ids[1],
+  ]);
+  turns.stop();
+});
+
+it('keeps Enterprise star IDs tied to native rows when only the tail remounts', () => {
+  const { turns } = enterpriseAdapter();
+  document.body.append(enterpriseRow('a'), enterpriseRow('b'), enterpriseRow('c'));
+  let markers = turns.read([]).markers;
+  const ids = markers.map(({ id }) => id);
+  const tail = enterpriseRow('c');
+  const prompt = tail.firstElementChild;
+  document.body.replaceChildren(tail);
+  markers = turns.read(markers).markers;
+  expect(markers.find(({ element }) => element === prompt)?.id).toBe(ids[2]);
+  expect(markers.map(({ id }) => id)).toEqual(ids);
+
+  // The host reuses a mounted node for a later prompt with exactly the same text.
+  const observer = turns.observe(() => {});
+  tail.dataset.turnId = 'd';
+  expect(turns.shouldRefresh(observer.takeRecords())).toBe(true);
+  observer.disconnect();
+  markers = turns.read(markers).markers;
+  expect(markers).toHaveLength(4);
+  expect(markers[2].element.isConnected).toBe(false);
+  expect(markers[3].element).toBe(prompt);
+  expect(ids).not.toContain(markers[3].id);
+  const mounted = markers.map(({ id }) => id);
+  document.body.replaceChildren(
+    enterpriseRow('a'),
+    enterpriseRow('b'),
+    enterpriseRow('c'),
+    enterpriseRow('d'),
+  );
+  expect(turns.read(markers).markers.map(({ id }) => id)).toEqual(mounted);
+  turns.stop();
+});
+
+it('updates an Enterprise marker with the rendered prompt and keeps its pre-render star ID', () => {
+  const turn = document.createElement('div');
+  turn.className = 'question-wrapper';
+  turn.innerHTML = '<button>chevron_left</button><ucs-fast-markdown></ucs-fast-markdown>';
+  document.body.append(turn);
+  const adapter = enterpriseAdapter();
   const previous = adapter.turns.read([]).markers;
   const renderer = turn.querySelector('ucs-fast-markdown')!.attachShadow({ mode: 'open' });
   renderer.innerHTML =

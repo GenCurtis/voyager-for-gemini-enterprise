@@ -1,3 +1,5 @@
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
+
 import type {
   TimelineAdapter,
   TimelineHomingPolicy,
@@ -12,7 +14,7 @@ import { CatalogTurnOwnership } from './CatalogTurnOwnership';
 import type { CatalogTimelineConfig } from './config';
 import { starConversationId } from './conversationId';
 import { type HistoryLoader, startHistoryLoader } from './historyLoader';
-import { HistoryMerge } from './historyMerge';
+import { HistoryMerge, readTurnKey } from './historyMerge';
 import { mountedTurnsWithLaterReplies } from './laterReplies';
 import type { CatalogTimelineTimes } from './sendTimestamps';
 import { turnSummary } from './turnHash';
@@ -99,7 +101,7 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
         subtree: true,
         attributes: true,
         attributeOldValue: true,
-        attributeFilter: ['style', 'hidden'],
+        attributeFilter: ['style', 'hidden', ...this.turnKeyAttributes],
       });
     return observer;
   }
@@ -115,12 +117,15 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
   private keyById: ReadonlyMap<string, string> = new Map();
   private notify: (() => void) | null = null;
   private readonly refreshSelector: string;
+  private readonly turnKeyAttributes: readonly string[];
 
   constructor(
     private readonly config: CatalogTimelineConfig,
     private readonly ownership: CatalogTurnOwnership,
     private readonly url: string,
   ) {
+    this.turnKeyAttributes =
+      config.siteId === ENTERPRISE_SITE_ID ? (config.sendSite?.turnKeyAttributes ?? []) : [];
     this.historyMerge = config.history?.keyAttributes.length
       ? new HistoryMerge(config.history.keyAttributes)
       : null;
@@ -216,9 +221,15 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
           .map((element) => {
             const identityText = turnSummary(element);
             const body = enterprisePromptBody(element);
-            return body
-              ? { element, summary: turnSummary(body), identityText }
-              : { element, summary: identityText };
+            const turnKey = this.turnKeyAttributes.length
+              ? readTurnKey(element, this.turnKeyAttributes)
+              : null;
+            return {
+              element,
+              summary: body ? turnSummary(body) : identityText,
+              identityText,
+              ...(turnKey ? { turnKey } : {}),
+            };
           });
     this.rememberStamps(mounted);
     const viewport = this.viewport(mounted[0]?.element ?? container);
@@ -340,7 +351,10 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
         )
       )
         return false;
-      if (record.type === 'attributes') return togglesVisibility(record) && touches(record.target);
+      if (record.type === 'attributes') {
+        const keyChanged = this.turnKeyAttributes.includes(record.attributeName ?? '');
+        return (keyChanged || togglesVisibility(record)) && touches(record.target);
+      }
       return (
         !!targetEl?.closest(selectors) ||
         anyTouches(record.addedNodes) ||
