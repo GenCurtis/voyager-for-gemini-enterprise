@@ -4183,6 +4183,10 @@
     "message": "Сохранить инструкцию как шаблон",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "Сохранить название шаблона и инструкцию в менеджере промптов? Они будут доступны в других рабочих пространствах и могут попасть в синхронизацию или резервные копии. Остальные материалы останутся здесь.",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "Шаблон сохранён в менеджере промптов",
     "description": "Research pack: a template was saved"

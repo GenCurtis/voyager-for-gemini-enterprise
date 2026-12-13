@@ -4183,6 +4183,10 @@
     "message": "指示をテンプレートとして保存",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "テンプレート名と指示をプロンプト管理に保存しますか？他のワークスペースでも使えるようになり、同期やバックアップの対象になることがあります。その他の資料はこのワークスペースに残ります。",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "テンプレートをプロンプトマネージャーに保存しました",
     "description": "Research pack: a template was saved"

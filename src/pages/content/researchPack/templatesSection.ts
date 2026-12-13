@@ -7,6 +7,7 @@
  * imported is shown in full and saved only on an explicit Save; every string
  * from storage or a file is written with `textContent` / `value`.
  */
+import { isUserEvent } from '@/core/utils/userEvent';
 import {
   RESEARCH_PACK_TEMPLATE_LIMITS,
   type ResearchPackTemplate,
@@ -22,11 +23,15 @@ import {
 } from '@/features/researchPack/services/templates';
 import type { TranslationKey } from '@/utils/translations';
 
+import { el } from './panelElements';
+
 type Translate = (key: TranslationKey) => string;
 
 export interface TemplatesSectionDeps {
   t: Translate;
   library: TemplateLibrary;
+  /** Present on pages that must recheck the visible workspace before every action. */
+  inWorkspace?: (control: HTMLElement) => boolean;
   /** The instruction as currently typed. */
   instruction: () => string;
   /** Put a template's text into the instruction and save it to the pack. */
@@ -57,17 +62,6 @@ const STATUS_LABELS = {
   duplicate_text: 'researchPackTemplateStatusDuplicate',
   name_taken: 'researchPackTemplateStatusNameTaken',
 } as const satisfies Record<TemplateSaveStatus, TranslationKey>;
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
 
 function button(className: string): HTMLButtonElement {
   const element = el('button', className);
@@ -117,6 +111,19 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
   root.append(summary, hint, pickRow, saveRow, importRow, preview);
 
   let stopped = false;
+  let revealed = !deps.inWorkspace;
+  let trustedName = '';
+  const available = () =>
+    !stopped && revealed && (!deps.inWorkspace || (root.open && deps.inWorkspace(root)));
+  const allow = (event: Event) => {
+    const control = event.currentTarget as HTMLElement;
+    return (
+      available() &&
+      !locked &&
+      (!deps.inWorkspace ||
+        (isUserEvent(event) && root.contains(control) && deps.inWorkspace(control)))
+    );
+  };
   let locked = false;
   let busy = false;
   let templates: ResearchPackTemplate[] = [];
@@ -170,7 +177,7 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
    */
   const checkedTemplate = (id: string): TemplateDraft | null => {
     const template = templates.find((entry) => entry.id === id);
-    if (!template || locked || stopped) return null;
+    if (!template || locked || !available()) return null;
     const draft = checkTemplateDraft(template.name, template.text);
     if (!draft) deps.notify(t('researchPackTemplateInvalid'), 'error');
     return draft;
@@ -206,10 +213,11 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
   };
 
   const refresh = (): void => {
+    if (!available()) return;
     const seq = ++refreshSeq;
     void deps.library.load().then(
       (library) => {
-        if (stopped || seq !== refreshSeq) return;
+        if (!available() || seq !== refreshSeq) return;
         templates = listTemplates(library);
         renderOptions();
       },
@@ -263,7 +271,7 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
   const importFile = async (file: File): Promise<void> => {
     const seq = ++importSeq;
     const invalid = (): void => {
-      if (!stopped && seq === importSeq)
+      if (available() && seq === importSeq)
         deps.notify(t('researchPackTemplateImportInvalid'), 'error');
     };
     // Checked before reading, so a huge file is never loaded.
@@ -278,14 +286,14 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
       invalid();
       return;
     }
-    if (stopped || seq !== importSeq) return;
+    if (!available() || seq !== importSeq) return;
     const parsed = parseTemplateFile(content);
     if (!parsed.ok) {
       invalid();
       return;
     }
     const library = await deps.library.load();
-    if (stopped || seq !== importSeq) return;
+    if (!available() || seq !== importSeq) return;
     showPreview(planTemplateSave(library, parsed.templates));
   };
 
@@ -309,9 +317,25 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
     if (current) deps.applyInstruction(current.text);
   };
 
+  // Templates enter the shared prompt library. No answer, link or source is copied.
+  const authorizeSave = async (anchor: HTMLButtonElement): Promise<boolean> => {
+    return (
+      (await deps.confirm({
+        anchor,
+        message: t('researchPackTemplateShareConfirm'),
+        confirmLabel: t(
+          anchor === previewSave ? 'researchPackTemplateImportSave' : 'researchPackTemplateSave',
+        ),
+      })) &&
+      available() &&
+      !locked &&
+      deps.inWorkspace?.(anchor) === true
+    );
+  };
+
   const saveTemplate = (): Promise<void> =>
     withBusy(async () => {
-      const name = nameInput.value;
+      const name = deps.inWorkspace ? trustedName : nameInput.value;
       const text = deps.instruction();
       if (!name.trim()) {
         deps.notify(t('researchPackTemplateNeedName'), 'error');
@@ -328,7 +352,7 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
         return;
       }
       const library = await deps.library.load();
-      if (stopped) return;
+      if (!available() || locked) return;
       const [planned] = planTemplateSave(library, [draft]);
       if (planned.status !== 'new') {
         deps.notify(
@@ -341,6 +365,11 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
         );
         return;
       }
+      if (
+        deps.inWorkspace &&
+        (!(await authorizeSave(saveButton)) || name !== trustedName || text !== deps.instruction())
+      )
+        return;
       const added = await deps.library.save([draft]);
       if (stopped) return;
       if (added === 0) {
@@ -348,6 +377,7 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
         return;
       }
       nameInput.value = '';
+      trustedName = '';
       deps.notify(t('researchPackTemplateSaved'));
       refresh();
     });
@@ -356,6 +386,7 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
     withBusy(async () => {
       const drafts = pending;
       if (stopped || !drafts?.length) return;
+      if (deps.inWorkspace && (!(await authorizeSave(previewSave)) || pending !== drafts)) return;
       const added = await deps.library.save(drafts);
       if (stopped) return;
       closePreview();
@@ -368,20 +399,46 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
       refresh();
     });
 
+  if (deps.inWorkspace) {
+    // An open pack may contain sensitive material. Only reveal shared template names on request.
+    summary.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (stopped || locked || !isUserEvent(event) || !deps.inWorkspace?.(summary)) return;
+      root.open = !root.open;
+      revealed = root.open;
+      if (revealed) refresh();
+      else {
+        refreshSeq += 1;
+        closePreview();
+        templates = [];
+        renderOptions();
+      }
+    });
+    nameInput.addEventListener('input', (event) => {
+      if (allow(event)) trustedName = nameInput.value;
+    });
+  }
+
+  const onClick = (control: HTMLButtonElement, action: () => void) => {
+    control.addEventListener('click', (event) => {
+      if (allow(event)) action();
+    });
+  };
   select.addEventListener('change', syncControls);
-  useButton.addEventListener('click', () => void applyTemplate());
-  exportButton.addEventListener('click', () => {
+  onClick(useButton, () => void applyTemplate());
+  onClick(exportButton, () => {
     const template = checkedTemplate(select.value);
     if (!template) return;
     const at = now();
     deps.download(buildTemplateFilename(at), buildTemplateFile(template, at));
   });
-  saveButton.addEventListener('click', () => void saveTemplate());
-  importButton.addEventListener('click', () => {
+  onClick(saveButton, () => void saveTemplate());
+  onClick(importButton, () => {
     closePreview();
     fileInput.click();
   });
-  fileInput.addEventListener('change', () => {
+  fileInput.addEventListener('change', (event) => {
+    if (!allow(event)) return;
     const file = fileInput.files?.[0];
     // Cleared so choosing the same file again still fires a change.
     fileInput.value = '';
@@ -390,8 +447,8 @@ export function createTemplatesSection(deps: TemplatesSectionDeps): TemplatesSec
       if (!stopped) deps.notify(t('researchPackTemplateFailed'), 'error');
     });
   });
-  previewSave.addEventListener('click', () => void saveImport());
-  previewCancel.addEventListener('click', closePreview);
+  onClick(previewSave, () => void saveImport());
+  onClick(previewCancel, closePreview);
 
   const relabel = (): void => {
     summary.textContent = t('researchPackTemplates');

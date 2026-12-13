@@ -4183,6 +4183,10 @@
     "message": "حفظ التعليمات كقالب",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "هل تريد حفظ اسم القالب والتعليمات في مدير المطالبات؟ سيتاح القالب في مساحات العمل الأخرى وقد تتم مزامنته أو نسخه احتياطيًا. ستبقى بقية محتويات الحزمة في مساحة العمل هذه.",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "حُفظ القالب في مدير المطالبات",
     "description": "Research pack: a template was saved"

@@ -4183,6 +4183,10 @@
     "message": "지시문을 템플릿으로 저장",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "템플릿 이름과 지침을 프롬프트 관리자에 저장할까요? 다른 워크스페이스에서도 사용할 수 있으며 동기화하거나 백업할 수 있습니다. 나머지 자료는 현재 워크스페이스에 남습니다.",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "템플릿을 프롬프트 관리자에 저장했습니다",
     "description": "Research pack: a template was saved"

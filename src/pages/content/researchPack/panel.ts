@@ -9,15 +9,14 @@
 import { askConfirm } from '@/core/ui/confirm';
 import { createToaster } from '@/core/ui/toast/toaster';
 import { isUserEvent } from '@/core/utils/userEvent';
-import { safeHttpUrl } from '@/features/researchPack/services/citations';
 import { HANDOFF_TARGET_IDS, type HandoffTarget } from '@/features/researchPack/services/handoff';
-import { platformLabel } from '@/features/researchPack/services/markdown';
 import type { TemplateLibrary } from '@/features/researchPack/services/templates';
-import type { ResearchPack, ResearchPackItem } from '@/features/researchPack/services/types';
+import type { ResearchPack } from '@/features/researchPack/services/types';
 import type { TranslationKey } from '@/utils/translations';
 
 import { announceSurfaceOpened } from '../floatingSurfaces';
 import { formatTarget } from './continueIn';
+import { el, format, renderPackItem } from './panelElements';
 import { createTemplatesSection } from './templatesSection';
 
 export interface ResearchPackPanelActions {
@@ -73,32 +72,8 @@ export interface ResearchPackPanel {
 const INSTRUCTION_SAVE_DELAY_MS = 400;
 const STATUS_CLEAR_DELAY_MS = 3500;
 const STATUS_CHANNEL = 'status';
-const SNIPPET_CHARS = 220;
 
 type Translate = (key: TranslationKey) => string;
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-function snippet(text: string): string {
-  const compact = text.replace(/\s+/g, ' ').trim();
-  return compact.length > SNIPPET_CHARS ? `${compact.slice(0, SNIPPET_CHARS)}…` : compact;
-}
-
-function format(template: string, values: Record<string, string | number>): string {
-  return Object.entries(values).reduce(
-    (result, [key, value]) => result.split(`{${key}}`).join(String(value)),
-    template,
-  );
-}
 
 export function createResearchPackPanel(
   t: Translate,
@@ -239,22 +214,29 @@ export function createResearchPackPanel(
   const applyInstruction = (text: string): void => {
     if (instructionTimer !== null) clearTimeout(instructionTimer);
     instructionTimer = null;
+    if (actions.inWorkspace) trustedInstruction = text;
     instruction.value = text;
     saveInstruction();
   };
 
-  const templates =
-    actions.templateLibrary &&
-    createTemplatesSection({
+  // Enterprise mounts only while open. Closing also cancels reads, imports and confirmations.
+  let templates: ReturnType<typeof createTemplatesSection> | undefined;
+  const mountTemplates = () => {
+    if (!actions.templateLibrary || templates) return;
+    templates = createTemplatesSection({
       t,
       library: actions.templateLibrary,
-      instruction: () => instruction.value,
+      instruction: draft,
       applyInstruction,
       confirm,
       notify: (message, tone) => notify(message, tone),
       download: actions.onDownloadFile,
+      inWorkspace: actions.inWorkspace ? currentControl : undefined,
     });
-  if (templates) preview.before(templates.root);
+    templates.setLocked(panel.getAttribute('aria-busy') === 'true');
+    preview.before(templates.root);
+  };
+  if (!actions.inWorkspace) mountTemplates();
 
   const syncLauncher = (): void => {
     const itemCount = currentPack?.items.length ?? 0;
@@ -276,6 +258,7 @@ export function createResearchPackPanel(
     if (actions.inWorkspace) {
       showContent();
       root.append(panel);
+      mountTemplates();
     }
     toaster.dismiss(STATUS_CHANNEL);
     syncLauncher();
@@ -290,6 +273,8 @@ export function createResearchPackPanel(
     dropConfirm();
     panel.hidden = true;
     if (actions.inWorkspace) {
+      templates?.destroy();
+      templates = undefined;
       panel.remove();
       instruction.value = '';
       markdownView.textContent = '';
@@ -299,74 +284,24 @@ export function createResearchPackPanel(
   };
 
   // Check the actual control. A host can detach a button from its original ancestors.
+  function currentControl(control: HTMLElement): boolean {
+    return (
+      !actions.inWorkspace ||
+      (!destroyed &&
+        root.isConnected &&
+        actions.inWorkspace() &&
+        (control === launcher
+          ? launcher.parentElement === root && !launcher.hidden
+          : panel.parentElement === root && !panel.hidden && panel.contains(control)))
+    );
+  }
   const allow = (event: Event) =>
     !actions.inWorkspace ||
-    (!destroyed &&
-      root.isConnected &&
-      isUserEvent(event) &&
-      actions.inWorkspace() &&
-      (event.currentTarget === launcher
-        ? launcher.parentElement === root && !launcher.hidden
-        : panel.parentElement === root &&
-          !panel.hidden &&
-          panel.contains(event.currentTarget as Node)));
+    (isUserEvent(event) && currentControl(event.currentTarget as HTMLElement));
   const onClick = (button: HTMLButtonElement, action: () => void) => {
     button.addEventListener('click', (event) => {
       if (allow(event)) action();
     });
-  };
-
-  const renderItem = (item: ResearchPackItem, position: number, total: number): HTMLLIElement => {
-    const row = el('li', 'gv-rp-item');
-    row.dataset.itemId = item.id;
-
-    const head = el('div', 'gv-rp-item-head');
-    head.append(el('span', 'gv-rp-item-index', `${position + 1}`));
-    const sourceText = item.sourceTitle || t('researchPackUntitledSource');
-    const href = safeHttpUrl(item.sourceUrl);
-    if (href) {
-      const source = el('a', 'gv-rp-item-source', sourceText);
-      source.href = href;
-      source.target = '_blank';
-      source.rel = 'noopener noreferrer';
-      source.title = href;
-      head.append(source);
-    } else {
-      head.append(el('span', 'gv-rp-item-source', sourceText));
-    }
-    if (item.excerpt) head.append(el('span', 'gv-rp-badge', t('researchPackExcerptBadge')));
-
-    const text = el('p', 'gv-rp-item-snippet', snippet(item.text));
-    const meta = el(
-      'p',
-      'gv-rp-item-meta',
-      `${platformLabel(item.platform)} · ${format(t('researchPackSourceCount'), {
-        count: item.citations.length,
-      })}`,
-    );
-
-    const controls = el('div', 'gv-rp-item-actions');
-    const up = el('button', 'gv-rp-icon-btn', '↑');
-    const down = el('button', 'gv-rp-icon-btn', '↓');
-    const remove = el('button', 'gv-rp-icon-btn', '×');
-    for (const [button, label] of [
-      [up, t('researchPackMoveUp')],
-      [down, t('researchPackMoveDown')],
-      [remove, t('researchPackRemove')],
-    ] as const) {
-      button.type = 'button';
-      button.setAttribute('aria-label', label);
-      button.title = label;
-    }
-    up.disabled = position === 0;
-    down.disabled = position === total - 1;
-    onClick(up, () => actions.onMove(item.id, -1));
-    onClick(down, () => actions.onMove(item.id, 1));
-    onClick(remove, () => actions.onRemove(item.id));
-    controls.append(up, down, remove);
-
-    row.append(head, text, meta, controls);
-    return row;
   };
 
   const relabel = (): void => {
@@ -401,7 +336,9 @@ export function createResearchPackPanel(
   const showContent = () => {
     if (!currentPack) return;
     const { items } = currentPack;
-    list.replaceChildren(...items.map((item, index) => renderItem(item, index, items.length)));
+    list.replaceChildren(
+      ...items.map((item, index) => renderPackItem(item, index, items.length, t, onClick, actions)),
+    );
     markdownView.textContent = currentMarkdown;
     if (actions.inWorkspace && instruction.value !== trustedInstruction)
       instruction.value = trustedInstruction;

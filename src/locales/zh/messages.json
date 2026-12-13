@@ -4183,6 +4183,10 @@
     "message": "把指令存为模板",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "将模板名称和指令保存到提示词管理器吗？保存后，其他工作区也可以使用该模板，模板可能随提示词一起同步或备份。其余资料包内容留在当前工作区。",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "模板已存到提示词管理器",
     "description": "Research pack: a template was saved"

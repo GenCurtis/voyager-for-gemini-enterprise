@@ -4183,6 +4183,10 @@
     "message": "Save instruction as template",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "Save the template name and instruction to Prompt Manager? They’ll be available across workspaces and may be synced or backed up. The rest of the pack stays here.",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "Template saved to Prompt Manager",
     "description": "Research pack: a template was saved"

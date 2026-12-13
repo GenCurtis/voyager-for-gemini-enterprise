@@ -4183,6 +4183,10 @@
     "message": "Enregistrer la consigne comme modèle",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "Enregistrer le nom et la consigne du modèle dans le gestionnaire de prompts ? Ils seront accessibles dans les autres espaces de travail et pourront être synchronisés ou sauvegardés. Le reste du dossier restera ici.",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "Modèle enregistré dans le gestionnaire de prompts",
     "description": "Research pack: a template was saved"

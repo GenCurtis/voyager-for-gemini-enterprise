@@ -358,9 +358,7 @@ export function startResearchPack(options: StartResearchPackOptions = {}): StopN
       ? (target) => continueIn.continueIn(target, exportMarkdown())
       : undefined,
     onOpen: () => continueIn?.refresh(),
-    templateLibrary: enterprise
-      ? undefined
-      : (options.templateLibrary ?? createChromeTemplateLibrary()),
+    templateLibrary: options.templateLibrary ?? createChromeTemplateLibrary(),
     onDownloadFile: (filename, content) =>
       downloadFile(filename, content, 'application/json;charset=utf-8'),
   });

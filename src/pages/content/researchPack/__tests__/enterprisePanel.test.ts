@@ -88,7 +88,7 @@ it('runs only when the packaged Enterprise plugin is enabled and removes its UI 
   }
 });
 
-it('exposes the draft only while open and never contacts cross-site handoff or shared templates', async () => {
+it('exposes the draft only while open and never contacts cross-site handoff', async () => {
   await start();
   expect(launcher().hidden).toBe(false);
   expect(shownItems()).toEqual([]);
@@ -97,7 +97,8 @@ it('exposes the draft only while open and never contacts cross-site handoff or s
   expect(shownItems()).toEqual([]);
   launcher().click();
   expect(shownItems()).toEqual(['Workspace note']);
-  expect(document.querySelector('.gv-rp-continue, .gv-rp-templates')).toBeNull();
+  expect(document.querySelector('.gv-rp-continue')).toBeNull();
+  expect(document.querySelector('.gv-rp-templates[open]')).toBeNull();
   expect(sent).not.toHaveBeenCalled();
   const input = document.querySelector<HTMLTextAreaElement>('.gv-rp-instruction')!;
   input.value = 'Compare costs';
@@ -111,6 +112,103 @@ it('exposes the draft only while open and never contacts cross-site handoff or s
   expect(db.instruction(key)).toBe('Compare costs');
   document.querySelector<HTMLButtonElement>('.gv-rp-close')!.click();
   expect(document.body.textContent).not.toContain('Workspace note');
+});
+
+const openTemplates = async () => {
+  launcher().click();
+  const toggle = document.querySelector<HTMLElement>('.gv-rp-templates-summary');
+  expect(toggle).toBeTruthy();
+  toggle!.click();
+  await settle();
+};
+const templateLibrary = () => ({
+  load: vi.fn(async () => [
+    { id: 't1', name: 'Outline', text: 'Organize by topic', tags: ['research-pack'] },
+    { id: 'p1', name: 'Other prompt', text: 'Other', tags: [] },
+  ]),
+  save: vi.fn(async () => 1),
+});
+
+it('keeps templates behind a trusted open, and only applies one to the current workspace', async () => {
+  const library = templateLibrary();
+  stop = startResearchPack({ store: db.store, templateLibrary: library });
+  await settle();
+  launcher().click();
+  emitStorageChange({ gvPromptItems: { newValue: [] } }, 'local');
+  const toggle = document.querySelector<HTMLElement>('.gv-rp-templates-summary')!;
+  expect(toggle).toBeTruthy();
+  vi.mocked(isUserEvent).mockReturnValueOnce(false);
+  toggle.click();
+  expect(library.load).not.toHaveBeenCalled();
+  toggle.click();
+  await settle();
+  const select = document.querySelector<HTMLSelectElement>('.gv-rp-template-select')!;
+  expect(select.options).toHaveLength(2);
+  select.value = 't1';
+  select.dispatchEvent(new Event('change'));
+  const use = document.querySelector<HTMLButtonElement>('.gv-rp-template-use')!;
+  vi.mocked(isUserEvent).mockReturnValueOnce(false);
+  use.click();
+  await settle();
+  expect(db.instruction(key)).toBe('');
+  use.click();
+  await settle();
+  expect(db.instruction(key)).toBe('Organize by topic');
+  copy().click();
+  expect(writeText.mock.calls[0][0]).toContain('## Instruction\n\nOrganize by topic');
+  document.querySelector<HTMLButtonElement>('.gv-rp-close')!.click();
+  expect(document.querySelector('.gv-rp-templates')).toBeNull();
+  use.click();
+  expect(library.save).not.toHaveBeenCalled();
+});
+
+it('requires confirmation to share only the saved name and trusted instruction, never the pack', async () => {
+  const library = templateLibrary();
+  stop = startResearchPack({ store: db.store, templateLibrary: library });
+  await settle();
+  await openTemplates();
+  const input = document.querySelector<HTMLTextAreaElement>('.gv-rp-instruction')!;
+  input.value = 'Sort by date';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+  const name = document.querySelector<HTMLInputElement>('.gv-rp-template-name')!;
+  name.value = 'Timeline';
+  name.dispatchEvent(new Event('input'));
+  const save = document.querySelector<HTMLButtonElement>('.gv-rp-template-save')!;
+  input.value = 'Workspace note';
+  name.value = 'Forged';
+  save.click();
+  await settle();
+  expect(library.save).not.toHaveBeenCalled();
+  const choice = confirmDriver.labels().at(-1)!;
+  confirmDriver.answer(choice);
+  await settle();
+  expect(library.save).toHaveBeenCalledWith([{ name: 'Timeline', text: 'Sort by date' }]);
+  expect(db.instruction(key)).toBe('Sort by date');
+});
+
+it('cancels a pending library confirmation on navigation, even before the route watcher runs', async () => {
+  const library = templateLibrary();
+  stop = startResearchPack({ store: db.store, templateLibrary: library });
+  await settle();
+  await openTemplates();
+  const input = document.querySelector<HTMLTextAreaElement>('.gv-rp-instruction')!;
+  input.value = 'Private';
+  input.dispatchEvent(new Event('input'));
+  const name = document.querySelector<HTMLInputElement>('.gv-rp-template-name')!;
+  name.value = 'Local';
+  name.dispatchEvent(new Event('input'));
+  const save = document.querySelector<HTMLButtonElement>('.gv-rp-template-save')!;
+  save.click();
+  await settle();
+  const choice = confirmDriver.labels().at(-1)!;
+  history.replaceState(null, '', other);
+  confirmDriver.answer(choice);
+  await settle();
+  expect(library.save).not.toHaveBeenCalled();
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  await settle();
+  expect(document.querySelector('.gv-rp-template-name')).toBeNull();
 });
 
 it('keeps the pack on home, rejects an old action before route polling and clears on workspace change', async () => {

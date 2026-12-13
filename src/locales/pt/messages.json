@@ -4183,6 +4183,10 @@
     "message": "Salvar instrução como modelo",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "Salvar o nome e a instrução do modelo no gerenciador de prompts? Eles ficarão disponíveis em outros espaços de trabalho e poderão ser sincronizados ou incluídos em backups. O restante do pacote ficará aqui.",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "Modelo salvo no Gerenciador de Prompts",
     "description": "Research pack: a template was saved"

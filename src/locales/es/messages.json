@@ -4183,6 +4183,10 @@
     "message": "Guardar instrucción como plantilla",
     "description": "Research pack: save the typed instruction as a template"
   },
+  "researchPackTemplateShareConfirm": {
+    "message": "¿Guardar el nombre y la instrucción de la plantilla en el gestor de prompts? Estarán disponibles en otros espacios de trabajo y podrán sincronizarse o incluirse en copias de seguridad. El resto del paquete se quedará aquí.",
+    "description": "Research pack confirmation before saving to the shared prompt library"
+  },
   "researchPackTemplateSaved": {
     "message": "Plantilla guardada en el Gestor de Prompts",
     "description": "Research pack: a template was saved"
