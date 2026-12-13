@@ -29,18 +29,23 @@ function shadow(root: ParentNode, tag: string): ShadowRoot {
   return el.attachShadow({ mode: 'open' });
 }
 
-function answer(text = source) {
+function answer(text = source, indexed = false) {
   const summary = shadow(document.body, 'ucs-summary');
   const response = shadow(summary, 'ucs-response-markdown');
   const markdown = shadow(response, 'ucs-fast-markdown');
   markdown.innerHTML = '<div class="markdown-document"><p></p></div>';
   const p = markdown.querySelector('p')!;
-  p.textContent = text;
+  const run = indexed ? document.createElement('span') : p;
+  if (indexed) {
+    run.dataset.markdownStartIndex = '32';
+    p.append(run);
+  }
+  run.textContent = text;
   const finish = () => {
     shadow(summary, 'ucs-answer-footer').innerHTML =
       '<div class="utility-buttons more-options-button"></div>';
   };
-  return { summary, markdown, p, finish };
+  return { summary, markdown, p, run, finish };
 }
 
 async function flip(enabled: boolean) {
@@ -82,37 +87,39 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-it('opts in independently and repairs punctuation-bound bold without changing copy or export', async () => {
-  const { p, finish } = answer();
-  finish();
-  await vi.advanceTimersByTimeAsync(300);
-  expect(p.childElementCount).toBe(0);
-  const capture = () => captureCatalogWindow(site, buildCatalogExportAdapter(site))[0].content;
-  const before = capture();
-  expect(before.text).toContain(source);
+it.each(['direct', 'indexed'])(
+  'repairs %s text independently without changing copy or export',
+  async (kind) => {
+    const { p, run, finish } = answer(source, kind === 'indexed');
+    const original = p.innerHTML;
+    finish();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(run.childElementCount).toBe(0);
+    const capture = () => captureCatalogWindow(site, buildCatalogExportAdapter(site))[0].content;
+    const before = capture();
+    expect(before.text).toContain(source);
 
-  await flip(true);
-  const visible = Array.from(p.children, (el) => el as HTMLElement);
-  expect(visible.filter((el) => el.style.fontWeight === '700').map((el) => el.textContent)).toEqual(
-    ['方案（甲）', '「备选」'],
-  );
-  expect(visible.filter((el) => el.style.fontSize === '0px').map((el) => el.textContent)).toEqual([
-    '**',
-    '**',
-    '**',
-    '**',
-  ]);
-  const selection = document.createRange();
-  selection.selectNodeContents(p);
-  expect(selection.toString()).toBe(source);
-  expect(capture()).toEqual(before);
+    await flip(true);
+    const visible = Array.from(run.children, (el) => el as HTMLElement);
+    expect(
+      visible.filter((el) => el.style.fontWeight === '700').map((el) => el.textContent),
+    ).toEqual(['方案（甲）', '「备选」']);
+    expect(visible.filter((el) => el.style.fontSize === '0px').map((el) => el.textContent)).toEqual(
+      ['**', '**', '**', '**'],
+    );
+    const selection = document.createRange();
+    selection.selectNodeContents(p);
+    expect(selection.toString()).toBe(source);
+    expect(capture()).toEqual(before);
 
-  await flip(false);
-  expect(p.innerHTML).toBe(source);
-  await flip(true);
-  expect(p.childElementCount).toBe(6);
-  expect(capture()).toEqual(before);
-});
+    await flip(false);
+    expect(p.innerHTML).toBe(original);
+    await flip(true);
+    expect(p.contains(run)).toBe(true);
+    expect(run.childElementCount).toBe(6);
+    expect(capture()).toEqual(before);
+  },
+);
 
 it('leaves formulas, controls, rich text, literal syntax, user turns and status replies intact', async () => {
   const { p, finish } = answer('**按时完成。**随后跟进。');
@@ -133,6 +140,11 @@ it('leaves formulas, controls, rich text, literal syntax, user turns and status 
     '<p>尝试**「 」**时</p>',
     '<p>尝试 **「示例」** 时</p>',
     '<p><a href="/a">采用**方案（甲）**时</a></p>',
+    '<p><span>采用**方案（甲）**时</span></p>',
+    '<p><span data-markdown-start-index="bad">采用**方案（甲）**时</span></p>',
+    '<p><span data-markdown-start-index="0" role="button">采用**方案（甲）**时</span></p>',
+    '<p><span data-markdown-start-index="0">采用**方案（甲）**时</span><em>强调</em></p>',
+    '<p><span data-markdown-start-index="0"><code>采用**方案（甲）**时</code></span></p>',
     '<p>采用**<strong>方案（甲）</strong>**时</p>',
     '<p><code>采用**方案（甲）**时</code></p>',
     '<p>采用**方案（甲）**时<button>More</button></p>',
@@ -183,13 +195,16 @@ it('waits for completion, handles recycled text, and leaves host updates alone o
   expect(queued.p.innerHTML).toBe(source);
 });
 
-it('does not hide new host text when a delimiter node is reused', async () => {
-  const { p, finish } = answer('**按时完成。**随后跟进。');
-  finish();
-  await flip(true);
-  const marker = p.firstElementChild!;
-  expect(marker.textContent).toBe('**');
-  marker.firstChild!.nodeValue = '新内容';
-  await vi.advanceTimersByTimeAsync(300);
-  expect(p.innerHTML).toBe('新内容按时完成。**随后跟进。');
-});
+it.each(['direct', 'indexed'])(
+  'does not hide new %s host text when a delimiter node is reused',
+  async (kind) => {
+    const { run, finish } = answer('**按时完成。**随后跟进。', kind === 'indexed');
+    finish();
+    await flip(true);
+    const marker = run.firstElementChild!;
+    expect(marker.textContent).toBe('**');
+    marker.firstChild!.nodeValue = '新内容';
+    await vi.advanceTimersByTimeAsync(300);
+    expect(run.innerHTML).toBe('新内容按时完成。**随后跟进。');
+  },
+);

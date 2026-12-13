@@ -31,9 +31,27 @@ function punctuatedBold(text: string): string[] | undefined {
   return parts;
 }
 
+// The site also wraps a plain paragraph in one source-index span. Keep that node
+// and its offset intact, and never cross an inline formatting or control boundary.
+function plainRun(p: HTMLParagraphElement): HTMLElement | null {
+  if (p.childNodes.length !== 1 || p.matches('[tabindex], [role]')) return null;
+  const child = p.firstChild;
+  if (child instanceof Text) return p;
+  if (
+    child instanceof HTMLSpanElement &&
+    child.attributes.length === 1 &&
+    /^\d+$/.test(child.dataset.markdownStartIndex ?? '') &&
+    child.childNodes.length === 1 &&
+    child.firstChild instanceof Text
+  ) {
+    return child;
+  }
+  return null;
+}
+
 // Keep the literal markers in the selection and in the exporter's inline text.
 // A <strong> here would introduce a second pair of Markdown delimiters.
-function render(p: HTMLParagraphElement, parts: string[]): HTMLSpanElement[] {
+function render(run: HTMLElement, parts: string[]): HTMLSpanElement[] {
   const fragment = document.createDocumentFragment();
   const spans: HTMLSpanElement[] = [];
   function append(text: string, style: string) {
@@ -54,21 +72,21 @@ function render(p: HTMLParagraphElement, parts: string[]): HTMLSpanElement[] {
     append(part, 'font-weight:700');
     append('**', markerStyle);
   });
-  p.replaceChildren(fragment);
+  run.replaceChildren(fragment);
   return spans;
 }
 
 export function activateEnterpriseMarkdownFix(scope: PluginScope): void {
   if (scope.isDisposed || !isEnterpriseDocument(document)) return;
-  const repaired = new Map<HTMLParagraphElement, HTMLSpanElement[]>();
-  const restore = (p: HTMLParagraphElement, spans: HTMLSpanElement[]) => {
-    repaired.delete(p);
+  const repaired = new Map<HTMLElement, HTMLSpanElement[]>();
+  const restore = (run: HTMLElement, spans: HTMLSpanElement[]) => {
+    repaired.delete(run);
     // Unwrap the current content only. The host may have replaced or edited it.
-    if (spans.every((span) => span.parentNode !== p)) return;
+    if (spans.every((span) => span.parentNode !== run)) return;
     for (const span of spans) {
-      if (span.parentNode === p) span.replaceWith(...span.childNodes);
+      if (span.parentNode === run) span.replaceWith(...span.childNodes);
     }
-    if (!p.childElementCount) p.normalize();
+    if (!run.childElementCount) run.normalize();
   };
 
   function scan(summary: Element) {
@@ -85,10 +103,11 @@ export function activateEnterpriseMarkdownFix(scope: PluginScope): void {
       for (const p of fast.shadowRoot.querySelectorAll<HTMLParagraphElement>(
         '.markdown-document > p',
       )) {
-        if (p.childNodes.length !== 1 || !(p.firstChild instanceof Text)) continue;
-        const parts = punctuatedBold(p.firstChild.data);
-        if (parts && !p.matches('[tabindex], [role]') && !p.closest(exclude)) {
-          repaired.set(p, render(p, parts));
+        const run = plainRun(p);
+        if (!run) continue;
+        const parts = punctuatedBold(run.textContent);
+        if (parts && !p.closest(exclude)) {
+          repaired.set(run, render(run, parts));
         }
       }
     }
@@ -97,7 +116,7 @@ export function activateEnterpriseMarkdownFix(scope: PluginScope): void {
   const pending = new Set<Element>();
   scope.effect(() => () => {
     pending.clear();
-    repaired.forEach((spans, p) => restore(p, spans));
+    repaired.forEach((spans, run) => restore(run, spans));
   });
   document.querySelectorAll(assistantTurn).forEach(scan);
   const flush = () => {
@@ -110,8 +129,9 @@ export function activateEnterpriseMarkdownFix(scope: PluginScope): void {
     (records) => {
       if (scope.isDisposed) return;
       if (records.some((record) => record.removedNodes.length)) {
-        for (const [p, spans] of repaired) {
-          if (!p.isConnected || spans.some((span) => span.parentNode !== p)) restore(p, spans);
+        for (const [run, spans] of repaired) {
+          if (!run.isConnected || spans.some((span) => span.parentNode !== run))
+            restore(run, spans);
         }
       }
       const scheduled = pending.size > 0;
@@ -125,7 +145,7 @@ export function activateEnterpriseMarkdownFix(scope: PluginScope): void {
               : node.parentElement;
         // A host update inside a marker must not inherit its zero font size.
         const parent = target?.parentElement;
-        if (parent instanceof HTMLParagraphElement) {
+        if (parent) {
           const spans = repaired.get(parent);
           if (spans) restore(parent, spans);
         }
