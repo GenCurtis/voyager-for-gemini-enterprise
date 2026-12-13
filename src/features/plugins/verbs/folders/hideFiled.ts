@@ -1,3 +1,4 @@
+import { createShadowStyles } from '@/core/ui/shadowStyles';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 
 import type { HideFiledDom, SidebarRows } from './types';
@@ -14,6 +15,7 @@ let nextOwner = 0;
  * attribute instead. The sidebar watcher reconciles recycled rows and pagination.
  */
 export class SidebarHideFiled {
+  private readonly shadowStyles: ReturnType<typeof createShadowStyles>;
   private readonly style: HTMLStyleElement;
   private filed: ReadonlySet<string> = new Set();
   private marked = new Set<HTMLElement>();
@@ -29,6 +31,7 @@ export class SidebarHideFiled {
     label: string,
     private readonly doc: Document = document,
   ) {
+    this.shadowStyles = createShadowStyles(dom.css, dom.styleAttribute);
     this.style = doc.createElement('style');
     this.style.setAttribute(dom.styleAttribute, '');
     this.style.textContent = dom.css;
@@ -90,6 +93,8 @@ export class SidebarHideFiled {
       this.marked.add(row);
       stale.delete(row);
     }
+    // Enterprise can replace the entire open shadow tree during navigation.
+    this.shadowStyles.sync([...this.marked]);
     for (const row of stale) {
       if (row.getAttribute(attribute) === this.owner) row.removeAttribute(attribute);
     }

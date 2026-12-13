@@ -6,6 +6,7 @@ import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
 import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
+import { installEnterpriseShadowDomSupport } from '@/pages/content/enterpriseShadowDom';
 import { createMemoryStorage } from '@/tests/memoryStorage';
 
 import { foldersPrimitive } from '../index';
@@ -159,5 +160,70 @@ describe('Gemini Enterprise local folders', () => {
     history.pushState(null, '', '/search');
     window.dispatchEvent(new PopStateEvent('popstate'));
     await vi.waitFor(() => expect(tree()).toBeUndefined());
+  });
+
+  it('keeps filed rows scoped to the current workspace and updates inside the native shadow tree', async () => {
+    installEnterpriseShadowDomSupport();
+    const memory = createMemoryStorage();
+    chrome.storage = memory.api;
+    const local = siteFoldersFromData(adapter)!.localBucket!;
+    memory.values.local.set(local, {
+      folders: [
+        { id: 'work', name: 'Study', parentId: null, isExpanded: true, createdAt: 1, updatedAt: 1 },
+      ],
+      folderContents: {
+        work: [
+          { conversationId: 'gemini-enterprise:conv:' + path, title: 'Engineers', url, addedAt: 1 },
+        ],
+      },
+    });
+    const panel = document.querySelector<HTMLElement>('.nav-panel')!;
+    // Keep the :scope mount anchor in light DOM for jsdom. The native rows
+    // live behind an open shadow boundary, as they do in the browser.
+    const list = panel.querySelector('ul')!;
+    const [row, foreign] = panel.querySelectorAll('li');
+    const root = list
+      .appendChild(document.createElement('ucs-nav-panel'))
+      .attachShadow({ mode: 'open' });
+    root.append(row, foreign);
+    const attr = 'data-gv-gemini-enterprise-filed';
+    const sheet = () =>
+      [...root.querySelectorAll('style')].filter((style) => style.textContent.includes(attr));
+    const instance = await foldersPrimitive.activate(
+      scope,
+      {},
+      {
+        doc: document,
+        adapter,
+        pluginId: 'voyager.gemini-enterprise-folders',
+        settings: { hideFiledChats: true },
+        setTargetCounter: () => {},
+      },
+    );
+    const tree = () => panel.querySelector(section);
+    await vi.waitFor(() => expect(tree()?.shadowRoot?.textContent).toContain('Study'));
+    const first = tree();
+    expect(row.hasAttribute(attr)).toBe(true);
+    expect(foreign.hasAttribute(attr)).toBe(false);
+    expect(sheet()).toHaveLength(1);
+    expect(sheet()[0].textContent).toContain('.selected');
+    instance?.updateSettings?.({ hideFiledChats: false });
+    await vi.waitFor(() => expect(row.hasAttribute(attr)).toBe(false));
+    expect(sheet()).toHaveLength(0);
+    expect(tree()).toBe(first);
+    const change = (org: string) => {
+      history.pushState(null, '', path.replace('acme', org));
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    };
+    change('other');
+    await vi.waitFor(() => expect(tree() && tree() !== first).toBe(true));
+    instance?.updateSettings?.({ hideFiledChats: true });
+    expect(foreign.hasAttribute(attr)).toBe(false);
+    change('acme');
+    await vi.waitFor(() => expect(row.hasAttribute(attr)).toBe(true));
+    expect(sheet()).toHaveLength(1);
+    await scope.dispose();
+    expect(sheet()).toHaveLength(0);
+    expect(row.hasAttribute(attr)).toBe(false);
   });
 });

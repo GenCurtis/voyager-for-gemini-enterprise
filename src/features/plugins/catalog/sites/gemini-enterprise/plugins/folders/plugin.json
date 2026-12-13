@@ -2,42 +2,87 @@
   "$schema": "https://voyager.nagi.fun/plugin.schema.json",
   "id": "voyager.gemini-enterprise-folders",
   "name": "Gemini Enterprise · Folders",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Organize chats in local folders in the sidebar or floating panel. Each account path, region and organization has separate folders. Import and export JSON locally.",
   "i18n": {
     "zh": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "在侧边栏的聊天列表中隐藏已放入文件夹的对话"
+        }
+      },
       "name": "Gemini Enterprise · 文件夹",
       "description": "在侧边栏或浮动面板用本地文件夹整理对话，按账号路径、区域和组织分别保存，支持本地 JSON 导入导出。"
     },
     "zh_TW": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "在側邊欄的聊天列表中隱藏已放入資料夾的對話"
+        }
+      },
       "name": "Gemini Enterprise · 資料夾",
       "description": "在側邊欄或浮動面板用本機資料夾整理對話，按帳戶路徑、區域和組織分開儲存，支援本機 JSON 匯入和匯出。"
     },
     "ja": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "フォルダに入れたチャットをサイドバーのチャット一覧に表示しない"
+        }
+      },
       "name": "Gemini Enterprise · フォルダ",
       "description": "サイドバーやフローティングパネルで Gemini Enterprise の会話をフォルダに整理できます。インポートとエクスポートにも対応。"
     },
     "ko": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "폴더에 넣은 채팅을 사이드바 채팅 목록에서 숨기기"
+        }
+      },
       "name": "Gemini Enterprise · 폴더",
       "description": "사이드바나 플로팅 패널에서 Gemini Enterprise 대화를 폴더로 정리합니다. 가져오기와 내보내기를 지원합니다."
     },
     "fr": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "Masquer les chats classés dans un dossier de la liste latérale"
+        }
+      },
       "name": "Gemini Enterprise · Dossiers",
       "description": "Classez vos conversations Gemini Enterprise dans des dossiers depuis la barre latérale ou un panneau flottant, avec import et export."
     },
     "es": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "Ocultar de la lista lateral los chats que ya están en carpetas"
+        }
+      },
       "name": "Gemini Enterprise · Carpetas",
       "description": "Organiza las conversaciones de Gemini Enterprise en carpetas desde la barra lateral o un panel flotante, con importación y exportación."
     },
     "pt": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "Ocultar da lista lateral as conversas que já estão em pastas"
+        }
+      },
       "name": "Gemini Enterprise · Pastas",
       "description": "Organize as conversas do Gemini Enterprise em pastas na barra lateral ou num painel flutuante, com importação e exportação."
     },
     "ru": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "Скрывать из списка в боковой панели чаты, уже разложенные по папкам"
+        }
+      },
       "name": "Gemini Enterprise · Папки",
       "description": "Раскладывайте диалоги Gemini Enterprise по папкам в боковой панели или в плавающей панели, с импортом и экспортом."
     },
     "ar": {
+      "settings": {
+        "hideFiledChats": {
+          "label": "إخفاء المحادثات الموجودة في مجلدات من قائمة الشريط الجانبي"
+        }
+      },
       "name": "Gemini Enterprise · المجلدات",
       "description": "نظّم محادثات Gemini Enterprise في مجلدات من الشريط الجانبي أو لوحة عائمة، مع الاستيراد والتصدير."
     }
@@ -53,6 +98,13 @@
     "handlers": ["folders"]
   },
   "contributes": {
+    "settings": {
+      "hideFiledChats": {
+        "type": "boolean",
+        "label": "Hide chats already in folders from the sidebar list",
+        "default": false
+      }
+    },
     "domOps": [
       {
         "op": "native",

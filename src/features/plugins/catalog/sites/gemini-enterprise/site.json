@@ -39,6 +39,10 @@
       "observe": ["class"],
       "drag": "pointer"
     },
+    "hideFiled": {
+      "rows": "li.conversation-container",
+      "keepShown": [":has(a.list-item.selected)"]
+    },
     "mount": {
       "anchors": [
         {

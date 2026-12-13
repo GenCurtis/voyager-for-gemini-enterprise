@@ -41,6 +41,7 @@ export const foldersPrimitive: Primitive<FoldersParams> = {
   activate(scope, _params, context) {
     const { adapter } = context;
     if (adapter?.folders && adapter.id === ENTERPRISE_SITE_ID) {
+      let settings = context.settings;
       let current: {
         key: string;
         scope: PluginScope;
@@ -54,7 +55,11 @@ export const foldersPrimitive: Primitive<FoldersParams> = {
         if (!site?.localBucket || scope.isDisposed) return;
         const child = new PluginScope();
         // No global send-history tracker or cloud actions for a scoped local bucket.
-        current = { key: site.localBucket, scope: child, runtime: startSiteFolders(child, site) };
+        current = {
+          key: site.localBucket,
+          scope: child,
+          runtime: startSiteFolders(child, site, settings),
+        };
       };
       scope.effect(() => {
         follow();
@@ -65,7 +70,12 @@ export const foldersPrimitive: Primitive<FoldersParams> = {
         };
       }, 'enterprise-folders:route');
       context.setTargetCounter(() => current?.runtime.onScreen() ?? 0);
-      return;
+      return {
+        updateSettings(next) {
+          settings = next;
+          current?.runtime.updateSettings(next);
+        },
+      };
     }
     // Before any branch: the site id can come from a remote site.json, and only a page the
     // bundled data gives that site may open its bucket (Gemini's and AI Studio's included).
