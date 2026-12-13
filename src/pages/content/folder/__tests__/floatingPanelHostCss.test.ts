@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { readContentStyle } from '@/tests/contentStyle';
+
 import { POPOVER_LAYER_HOST_CSS } from '../floatingTree/popoverLayer';
 
 // The vitest config swallows `?raw` CSS outside the plugin catalog, so read the file.
@@ -36,6 +38,17 @@ function hostOnlyDeclarations(css: string): string[] {
 }
 
 describe('floating panel host stylesheet', () => {
+  it('keeps the export picker and toolbar clickable over a floating folder', () => {
+    const css = readContentStyle();
+    const active = css.match(/\.gv-export-select-mode\s*\{([^}]*)\}/)?.[1];
+    const panel = Number(active?.match(/--gv-floating-folder-layer:\s*(\d+)/)?.[1]);
+    const toolbar = Number(css.match(/\.gv-export-select-bar\s*\{[^}]*z-index:\s*(\d+)/)?.[1]);
+    const picker = Number(css.match(/\.gv-export-turn-panel\s*\{[^}]*z-index:\s*(\d+)/)?.[1]);
+    expect(panelCss).toMatch(/z-index:\s*var\(--gv-floating-folder-layer,\s*\d+\)\s*!important/);
+    expect(panel).toBeLessThan(picker);
+    expect(picker).toBeLessThan(toolbar);
+  });
+
   it('marks every host declaration important so page rules cannot restyle the panel', () => {
     const declarations = hostOnlyDeclarations(panelCss);
 

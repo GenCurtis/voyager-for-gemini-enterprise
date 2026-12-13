@@ -137,21 +137,28 @@ export function alignToConversationCenter(
     }
 
     const rawCenter = resolveConversationCanvasCenterX(anchors);
-    const safeMargin = 24;
-    const clampedCenter = Math.round(
-      Math.max(safeMargin, Math.min(window.innerWidth - safeMargin, rawCenter)),
+    // The fallback anchor may be a short question at the very edge of the page.
+    // Leave room for both halves of the translated bar, including its cancel button.
+    const half = element.getBoundingClientRect().width / 2;
+    const inset = Math.min(window.innerWidth / 2, Math.ceil(half) + 16);
+    const clampedCenter = Math.max(
+      inset,
+      Math.min(window.innerWidth - inset, Math.round(rawCenter)),
     );
     element.style.left = `${clampedCenter}px`;
     element.style.transform = 'translateX(-50%)';
   };
 
   apply();
-  const resizeHandler = () => apply();
-  window.addEventListener('resize', resizeHandler);
+  // Labels and the selected count can grow after layout has settled.
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null;
+  observer?.observe(element);
+  window.addEventListener('resize', apply);
   const timeoutId = window.setTimeout(apply, 220);
 
   return () => {
-    window.removeEventListener('resize', resizeHandler);
+    observer?.disconnect();
+    window.removeEventListener('resize', apply);
     window.clearTimeout(timeoutId);
   };
 }

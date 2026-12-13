@@ -151,6 +151,11 @@ html[data-gv-scheme='dark'] .gv-export-width-btn.active {
 }
 
 /* Message selection mode for export */
+.gv-export-select-mode {
+  /* A floating folder must yield to the turn picker and toolbar during selection. */
+  --gv-floating-folder-layer: 2147483598;
+}
+
 .gv-export-select-mode .gv-export-msg-host {
   position: relative;
   cursor: pointer;
@@ -554,6 +559,33 @@ html[data-gv-scheme='dark'] .gv-export-width-btn.active {
 
   .gv-export-select-count {
     min-width: 0;
+  }
+}
+
+/* Keep all actions in view when translated labels need more than one row.
+   Leave the scrollable single row in place where the panel cannot follow it. */
+@supports (top: anchor(--gv-export-selection bottom, 54px)) {
+  .gv-export-select-bar:not(.gv-export-select-bar--docked) {
+    anchor-name: --gv-export-selection;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .gv-export-turn-panel {
+    top: calc(anchor(--gv-export-selection bottom, 54px) + 10px);
+    max-height: min(70vh, 620px, calc(100dvh - anchor(--gv-export-selection bottom, 54px) - 20px));
+  }
+
+  /* Leave the first message checkbox reachable on a phone-sized viewport. */
+  @media (max-width: 480px) {
+    .gv-export-select-bar:not(.gv-export-select-bar--docked) {
+      top: 6px;
+      padding: 4px;
+    }
+
+    .gv-export-select-bar:not(.gv-export-select-bar--docked) > button {
+      padding-inline: 4px;
+    }
   }
 }
 

@@ -75,6 +75,29 @@ describe('alignToConversationCenter', () => {
     stop();
   });
 
+  it('keeps both ends inside the viewport when a narrow question anchors a growing toolbar', () => {
+    vi.useFakeTimers();
+    mount('<div class="turn"></div><div class="bar"></div>');
+    const turn = document.querySelector<HTMLElement>('.turn')!;
+    const bar = document.querySelector<HTMLElement>('.bar')!;
+    const viewport = window.innerWidth;
+    placeAt(turn, viewport - 100, 80, 0, 48);
+    placeAt(bar, 0, 360, 10, 42);
+    const stop = alignToConversationCenter(bar, { ...noAnchors, topUserElement: () => turn });
+    try {
+      expect.soft(parseFloat(bar.style.left) + 180).toBeLessThanOrEqual(viewport - 16);
+      placeAt(bar, 0, viewport - 32, 10, 42);
+      vi.advanceTimersByTime(250);
+      expect.soft(parseFloat(bar.style.left)).toBeCloseTo(viewport / 2, 0);
+      placeAt(turn, 10, 48, 0, 40);
+      placeAt(bar, 0, 510, 10, 42);
+      window.dispatchEvent(new Event('resize'));
+      expect(parseFloat(bar.style.left) - 255).toBeGreaterThanOrEqual(16);
+    } finally {
+      stop();
+    }
+  });
+
   it('stops following resizes after cleanup', () => {
     mount('<div id="chat-history"></div><div class="bar"></div>');
     const canvas = document.querySelector<HTMLElement>('#chat-history')!;
