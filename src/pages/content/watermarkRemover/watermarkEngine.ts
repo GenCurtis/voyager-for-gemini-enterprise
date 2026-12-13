@@ -53,6 +53,7 @@ export interface WatermarkInfo {
  * What the anchor scan concluded about the image it was handed.
  *   reliable  — a watermark cleared the trusted thresholds and was removed
  *   difficult — no anchor was trusted, but a weak candidate was suppressed
+ *   retained  — a trusted match was found, but all removal attempts rolled back
  *   none      — nothing watermark-shaped was found, so the pixels are untouched
  *
  * 'none' is what tells us Gemini's own "Media watermark: Off" switch is doing

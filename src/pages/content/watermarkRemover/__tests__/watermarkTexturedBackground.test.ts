@@ -95,3 +95,37 @@ describe('watermark removal over a textured background', () => {
     }
   });
 });
+
+describe('a visible mark over a solid fill', () => {
+  // A captured 8-bit alpha of 128/255 leaves a one-level rounding trace.
+  const alphaMap = STAR.map((a) => (a === 0.5 ? 128 / 255 : a));
+  const config = { logoSize: LOGO, marginRight: 6, marginBottom: 6 };
+  const position = calculateWatermarkPosition(SIZE, SIZE, config);
+  const fill = [36, 69, 100];
+  function solid(marked: boolean) {
+    const data = new Uint8ClampedArray(SIZE * SIZE * 4);
+    for (let pixel = 0; pixel < SIZE * SIZE; pixel++) {
+      const x = (pixel % SIZE) - position.x;
+      const y = Math.floor(pixel / SIZE) - position.y;
+      const alpha = marked && x >= 0 && x < LOGO && y >= 0 && y < LOGO ? alphaMap[y * LOGO + x] : 0;
+      fill.forEach((channel, i) => {
+        data[4 * pixel + i] = channel * (1 - alpha) + 255 * alpha;
+      });
+      data[4 * pixel + 3] = 255;
+    }
+    return new ImageData(data, SIZE, SIZE);
+  }
+  it('accepts a reconstruction matching the surrounding color within rounding error', () => {
+    const image = solid(true);
+    expect(removeWatermarkFromAnchorOptions(image, [{ config, alphaMap }])).toBe('reliable');
+    expect(maxDifference(image, solid(false))).toBeLessThanOrEqual(1);
+  });
+
+  it('reports a rollback when the reconstructed patch does not match its border', () => {
+    const image = solid(true);
+    image.data[4 * ((position.y - 1) * SIZE + position.x)] = 130;
+    const before = image.data.slice();
+    expect(removeWatermarkFromAnchorOptions(image, [{ config, alphaMap }])).toBe('retained');
+    expect(image.data).toEqual(before);
+  });
+});

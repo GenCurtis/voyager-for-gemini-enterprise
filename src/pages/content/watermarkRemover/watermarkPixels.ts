@@ -22,7 +22,7 @@ import {
   measureWatermarkSignal,
 } from './watermarkDetector';
 
-type WatermarkPresence = 'reliable' | 'difficult' | 'none';
+type WatermarkPresence = 'reliable' | 'difficult' | 'retained' | 'none';
 
 export interface WatermarkConfig {
   logoSize: number;
@@ -275,8 +275,9 @@ export function removeWatermarkFromAnchorOptions(
       trustedPosition,
       allowSupportedReliabilityTransition,
     );
-    if (passes === 0) removeOnGradientEvidence(imageData, anchorOptions);
-    return 'reliable';
+    return passes > 0 || removeOnGradientEvidence(imageData, anchorOptions)
+      ? 'reliable'
+      : 'retained';
   }
 
   // Only fall back after every known anchor misses the trusted thresholds.
@@ -439,6 +440,26 @@ function softenWatermarkResidual(
   }
 }
 
+// On a solid fill, sub-pixel rounding alone can correlate strongly with the
+// template. Accept only a near-exact original match and an opaque result
+// indistinguishable from its untouched one-pixel border.
+function matchesSolidBorder(image: ImageData, position: WatermarkPosition): boolean {
+  const { x, y, width, height } = position;
+  if (x < 1 || y < 1 || x + width >= image.width || y + height >= image.height) return false;
+  const { data } = image;
+  const corner = ((y - 1) * image.width + x - 1) * 4;
+  for (let row = y - 1; row <= y + height; row++) {
+    for (let col = x - 1; col <= x + width; col++) {
+      const i = (row * image.width + col) * 4;
+      if (data[i + 3] !== 255) return false;
+      for (let c = 0; c < 3; c++) {
+        if (Math.abs(data[i + c] - data[corner + c]) > 2) return false;
+      }
+    }
+  }
+  return true;
+}
+
 export function removeWatermarkWithResidualCheck(
   imageData: ImageData,
   alphaMap: Float32Array,
@@ -472,6 +493,15 @@ export function removeWatermarkWithResidualCheck(
       passes === 0 &&
       hasSafeSupportedReliabilityTransition(assessment);
     if (!assessment.safe && !supportedReliabilityTransition) {
+      if (
+        passes === 0 &&
+        currentSignal.spatialScore >= 0.999 &&
+        currentSignal.gradientScore >= 0.999 &&
+        severeUndershootRatio === 0 &&
+        assessment.newlyClippedRatio === 0 &&
+        matchesSolidBorder(imageData, position)
+      )
+        return 1;
       restoreWatermarkRegion(imageData, position, previousRegion);
       break;
     }
