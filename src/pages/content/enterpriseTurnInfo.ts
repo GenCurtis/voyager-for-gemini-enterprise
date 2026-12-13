@@ -1,7 +1,8 @@
+import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
-import { sendSiteOf } from '@/features/plugins/sends/trackUserSends';
+import { type UserSend, sendSiteOf } from '@/features/plugins/sends/trackUserSends';
 import { CatalogSendTimestamps } from '@/features/timeline/adapters/catalog/sendTimestamps';
 import { getTranslationSync } from '@/utils/i18n';
 
@@ -62,8 +63,18 @@ export function startEnterpriseTurnInfo(): () => void {
   function schedule() {
     if (!frame && !scope.isDisposed) frame = requestAnimationFrame(render);
   }
+  // A row first rendered on home has no route owner. Accept proof only for that exact
+  // user element, for its send label. It grants no access to the answer or other turns.
+  let first: { prompt: HTMLElement; sent: UserSend } | null = null;
+  function updateTimes(sent?: UserSend) {
+    if (sent?.fromHome) {
+      const prompts = document.querySelectorAll<HTMLElement>(site.selectors.userTurn);
+      if (prompts.length === 1) first = { prompt: prompts[0], sent };
+    }
+    schedule();
+  }
   const sendSite = sendSiteOf(requireBundledSiteAdapter(site.id));
-  const times = sendSite && CatalogSendTimestamps.startEnterprisePage(scope, sendSite, schedule);
+  const times = sendSite && CatalogSendTimestamps.startEnterprisePage(scope, sendSite, updateTimes);
 
   function render() {
     frame = 0;
@@ -71,11 +82,7 @@ export function startEnterpriseTurnInfo(): () => void {
     const questions: HTMLElement[] = [];
     for (const { id, row } of dom.ownedRows()) {
       const prompts = row.querySelectorAll<HTMLElement>(site.selectors.userTurn);
-      if (prompts.length === 1) {
-        // The host lays out the copy control and bubble horizontally inside this block.
-        const block = prompts[0].closest<HTMLElement>('.question-block');
-        questions.push(block && row.contains(block) ? block : prompts[0]);
-      }
+      if (prompts.length === 1) questions.push(prompts[0]);
       const info = pathname === location.pathname && turns.get(id);
       if (!info) continue;
       const reply =
@@ -86,7 +93,27 @@ export function startEnterpriseTurnInfo(): () => void {
         ?.shadowRoot?.querySelector('.utility-buttons.more-options-button');
       if (actions) keep.add(renderBadge(actions, info, reply));
     }
-    times?.update(questions);
+    if (first) {
+      const { prompt, sent } = first;
+      if (
+        !prompt.isConnected ||
+        enterpriseSession(location.href)?.key !== sent.conversationKey ||
+        prompt.closest('[data-turn-id]')?.getAttribute('data-turn-id') !== sent.turnKey
+      )
+        first = null;
+      else if (!questions.includes(prompt)) {
+        const sameKey = Array.from(
+          document.querySelectorAll<HTMLElement>(site.selectors.userTurn),
+        ).filter(
+          (item) => item.closest('[data-turn-id]')?.getAttribute('data-turn-id') === sent.turnKey,
+        );
+        if (sameKey.length === 1) questions.push(prompt);
+      }
+    }
+    // The host lays out the copy control and bubble horizontally inside this block.
+    times?.update(
+      questions.map((question) => question.closest<HTMLElement>('.question-block') ?? question),
+    );
     for (const badge of mounted) if (!keep.has(badge)) badge.remove();
     mounted.clear();
     for (const badge of keep) mounted.add(badge);
@@ -135,6 +162,7 @@ export function startEnterpriseTurnInfo(): () => void {
   const route = () => {
     if (pathname === location.pathname) return;
     pathname = location.pathname;
+    if (first && enterpriseSession(location.href)?.key !== first.sent.conversationKey) first = null;
     turns.clear();
     schedule();
     request();

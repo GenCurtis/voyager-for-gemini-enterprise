@@ -41,7 +41,85 @@ beforeEach(() => {
 
 afterEach(async () => {
   await scope.dispose();
+  history.replaceState(null, '', existing);
   document.body.replaceChildren();
+});
+
+const existing = location.pathname;
+const home = existing.split('/r/session/')[0];
+function navigate(path: string) {
+  history.pushState(null, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+it.each(['prompt first', 'route first', 'control last'])(
+  'reports the first send once when the app assigns its session (%s)',
+  async (order) => {
+    navigate(home);
+    const at = Date.now();
+    click();
+    submit();
+    if (order !== 'control last') send.classList.replace('submit', 'stop');
+    if (order === 'prompt first') await showTurn();
+    expect(report).not.toHaveBeenCalled();
+    navigate(existing);
+    if (order !== 'prompt first') await showTurn();
+    if (order === 'control last') {
+      expect(report).not.toHaveBeenCalled();
+      send.classList.replace('submit', 'stop');
+    }
+    await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+    const [sent] = report.mock.calls[0];
+    expect(sent).toMatchObject({
+      turnKey: 'sent',
+      conversationKey: sendConversationKey(site, location.href),
+    });
+    expect(sent.at).toBeGreaterThanOrEqual(at);
+    expect(sent.at).toBeLessThanOrEqual(Date.now());
+  },
+);
+
+it.each([
+  'other account',
+  'other region',
+  'other workspace',
+  'other session',
+  'history',
+  'different prompt',
+  'no generation',
+  'second turn',
+  'unkeyed turn',
+  'replaced editor',
+  'manual navigation',
+  'inactive scope',
+])('does not assign a home send to %s', async (reason) => {
+  navigate(home);
+  if (reason === 'history') {
+    const a = document.body.appendChild(document.createElement('a'));
+    a.href = existing;
+  }
+  click();
+  if (reason === 'inactive scope') await scope.dispose();
+  if (reason === 'other account') navigate(existing.replace('/u/1', '/u/2'));
+  if (reason === 'other region') navigate(existing.replace('/us/', '/eu/'));
+  if (reason === 'other workspace') navigate(existing.replace('/demo/', '/other/'));
+  if (reason === 'other session') navigate(existing + '4');
+  if (reason === 'manual navigation') {
+    const a = document.body.appendChild(document.createElement('a'));
+    a.href = existing;
+    a.addEventListener('click', (e) => e.preventDefault());
+    a.click();
+  }
+  if (reason === 'replaced editor') document.querySelector('ucs-search-bar')!.remove();
+  navigate(existing);
+  if (reason === 'second turn') await showTurn('another message');
+  if (reason === 'unkeyed turn') {
+    document.querySelector('main')!.innerHTML = '<div class="question-wrapper">loading</div>';
+  }
+  if (reason !== 'no generation') send.classList.replace('submit', 'stop');
+  await showTurn(reason === 'different prompt' ? 'not the draft' : 'draft');
+  await Promise.resolve();
+  expect(report).not.toHaveBeenCalled();
 });
 
 function enter(options: KeyboardEventInit = {}) {
@@ -49,6 +127,29 @@ function enter(options: KeyboardEventInit = {}) {
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, ...options }),
   );
 }
+
+it.each(['ucs-standalone-app', 'unrelated-surface'])(
+  'checks the replacement search bar under %s when leaving the landing view',
+  async (tag) => {
+    navigate(home);
+    const landing = document.body.appendChild(document.createElement('ucs-chat-landing'));
+    landing.attachShadow({ mode: 'open' }).append(document.querySelector('ucs-search-bar')!);
+    click();
+    landing.remove();
+    await Promise.resolve();
+    navigate(existing);
+    const shell = document.body
+      .appendChild(document.createElement(tag))
+      .attachShadow({ mode: 'open' });
+    const surface = shell
+      .appendChild(document.createElement('ucs-search-bar'))
+      .attachShadow({ mode: 'open' });
+    surface.innerHTML =
+      '<md-filled-tonal-icon-button class="send-button stop"></md-filled-tonal-icon-button>';
+    await showTurn();
+    expect(report).toHaveBeenCalledTimes(tag === 'ucs-standalone-app' ? 1 : 0);
+  },
+);
 
 function click() {
   icon.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));

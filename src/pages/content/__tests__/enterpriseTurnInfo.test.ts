@@ -62,6 +62,36 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
+it('keeps the verified first prompt time if it mounted before the host assigned its session', async () => {
+  await stop();
+  document.body.replaceChildren();
+  history.replaceState({}, '', path.split('/r/session/')[0]);
+  const bar = document.body
+    .appendChild(document.createElement('ucs-search-bar'))
+    .attachShadow({ mode: 'open' });
+  bar.innerHTML =
+    '<form><div class="ProseMirror" contenteditable="true">Question</div><md-filled-tonal-icon-button class="send-button submit"></md-filled-tonal-icon-button></form>';
+  stop = startEnterpriseTurnInfo();
+  const button = bar.querySelector<HTMLElement>('.submit')!;
+  button.click();
+  button.classList.replace('submit', 'stop');
+  const row = host();
+  const question = row.querySelector('.question-wrapper')!;
+  question.innerHTML = '<ucs-fast-markdown></ucs-fast-markdown>';
+  question.firstElementChild!.attachShadow({ mode: 'open' }).innerHTML =
+    '<div class="markdown-document">Question</div>';
+  await tick();
+  expect(row.querySelector('.gv-timestamp-user')).toBeNull();
+  history.pushState({}, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  await vi.waitFor(() =>
+    expect(row.querySelector('.gv-timestamp-user')?.textContent).toBe(time(at)),
+  );
+  history.pushState({}, '', path.replace('/demo/', '/other/'));
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  await vi.waitFor(() => expect(row.querySelector('.gv-timestamp-user')).toBeNull());
+});
+
 it('keeps the time above the host flex row and outside the prompt width calculation', async () => {
   const question = document.querySelector('.question-wrapper')!;
   const block = document.createElement('div');

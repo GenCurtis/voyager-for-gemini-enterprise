@@ -56,7 +56,7 @@ export class CatalogSendTimestamps {
   private constructor(
     private readonly scope: PluginScope,
     private readonly site: SendSite,
-    private readonly onPageChange?: () => void,
+    private readonly onPageChange?: (first?: UserSend) => void,
   ) {
     let settingChanged = false;
     scope.effect(() => {
@@ -90,7 +90,10 @@ export class CatalogSendTimestamps {
       if (!settingChanged) this.enabled = setting.success && setting.data === true;
       this.renderInline();
     })().catch(() => {});
-    trackUserSends(scope, site, (send) => void this.record(send).catch(() => {}));
+    trackUserSends(scope, site, (send) => {
+      if (send.fromHome) this.onPageChange?.(send);
+      void this.record(send).catch(() => {});
+    });
   }
 
   private async record({ conversationKey, turnKey, at }: UserSend): Promise<void> {
@@ -145,7 +148,11 @@ export class CatalogSendTimestamps {
   }
 
   /** The Enterprise page renders inline times even when its rail is disabled. */
-  static startEnterprisePage(scope: PluginScope, site: SendSite, render: () => void) {
+  static startEnterprisePage(
+    scope: PluginScope,
+    site: SendSite,
+    render: (first?: UserSend) => void,
+  ) {
     const times = new CatalogSendTimestamps(scope, site, render);
     const inline = new InlineSendTimes(site.turnKeyAttributes, (turnKey) =>
       times.label(sendConversationKey(site, location.href), turnKey),

@@ -5,7 +5,8 @@
  * transcript or loading older messages never reports one.
  *
  * A send is a submit from the site's composer (Enter, its send button or the
- * form) with a prompt or a file in it, in a chat whose route already names it.
+ * form) with a prompt or a file in it. An Enterprise home submission must
+ * also prove active generation and the first session assigned in its workspace.
  * It is reported once the message it produced shows up as the newest user
  * turn, holding exactly the prompt that was submitted. Leaving the chat
  * forgets the send, and so does waiting 30 seconds. Chats the host keeps
@@ -24,8 +25,9 @@ import type { SiteAdapter } from '@/features/plugins/types';
 import { enterprisePromptBody } from '@/features/timeline/enterprisePromptBody';
 import { isSendActionButton } from '@/pages/content/sendBehavior/sendButton';
 
+import { enterpriseFirstSend } from './enterpriseFirstSend';
 import { watchEnterpriseSendIntent } from './enterpriseSendIntent';
-import { startPendingSend } from './pendingSend';
+import { NEW_CHAT, startPendingSend } from './pendingSend';
 import { sendInputsOf } from './sendInputs';
 import { prepareSendTargets, type TrackingTargets, type SendTargetSource } from './sendTargets';
 
@@ -42,6 +44,8 @@ export interface UserSend {
   readonly turnKey: string;
   /** When the user sent it. */
   readonly at: number;
+  /** The original prompt may still be mounted under the home page when its first session is assigned. */
+  readonly fromHome?: true;
 }
 
 /** Chats a site keeps nowhere, by site id; a send there is never reported. */
@@ -106,11 +110,14 @@ export function trackUserSends(
   /** Set while one submission's events arrive: its Enter or click, then its form's submit. */
   let submitting = false;
 
-  const keyedTurns = (selector: string): Array<{ turn: Element; key: string }> =>
-    Array.from(doc.querySelectorAll(selector), (turn) => ({
+  const keyedTurns = (selector: string, onlyTurn = false) => {
+    const turns = doc.querySelectorAll(selector);
+    if (onlyTurn && turns.length !== 1) return [];
+    return Array.from(turns, (turn) => ({
       turn,
       key: readTurnKey(turn, site.turnKeyAttributes),
     })).filter((entry): entry is { turn: Element; key: string } => entry.key !== null);
+  };
   const routeConversation = (): string | null => sendConversationKey(site, location.href);
 
   /** Whether a submit carries a prompt or a file; the host sends nothing from an empty composer. */
@@ -126,12 +133,16 @@ export function trackUserSends(
     if (scope.isDisposed || submitting || site.isEphemeral?.()) return;
     // An empty submit sends nothing; armed, it would claim whichever chat's turn mounted next.
     if (!hasDraft(fields, form)) return;
-    // A chat without its id in the route yet has nothing to key a send by.
     const conversationKey = routeConversation();
-    if (!conversationKey) return;
+    if (!conversationKey && !enterprise) return;
     const prompt = compact(
       fields.map((field) => (field instanceof HTMLElement ? readComposerText(field) : '')).join(''),
     );
+    const first =
+      !conversationKey && form && !doc.querySelector(targets.userTurn)
+        ? enterpriseFirstSend(doc, form, prompt)
+        : null;
+    if (!conversationKey && !first) return;
     // One submission dispatches its events in one task; a later send is its own, with its own time.
     submitting = true;
     scope.timer(() => (submitting = false), 0);
@@ -139,19 +150,19 @@ export function trackUserSends(
     stopPending = startPendingSend(
       {
         sentAt: Date.now(),
-        conversationKey,
+        conversationKey: conversationKey ?? NEW_CHAT,
         known: new Set(keyedTurns(targets.userTurn).map(({ key }) => key)),
         prompt,
       },
       {
         doc,
         signal: scope.signal,
-        conversation: routeConversation,
-        report,
+        conversation: first?.destination ?? routeConversation,
+        report: first ? (sent) => report({ ...sent, fromHome: true }) : report,
         newest: () => {
-          const newest = keyedTurns(targetsFor.readUserTurn?.() ?? targetsFor.bundled.userTurn).at(
-            -1,
-          );
+          if (first && !first.generating()) return null;
+          const selector = targetsFor.readUserTurn?.() ?? targetsFor.bundled.userTurn;
+          const newest = keyedTurns(selector, !!first).at(-1);
           if (!newest) return null;
           const { key, turn } = newest;
           return {

@@ -125,6 +125,23 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
+it.each(['route first', 'prompt first'])(
+  'announces the first generated reply only after assignment to this workspace (%s)',
+  async (order) => {
+    await flip(true);
+    navigate(path.split('/r/session/')[0]);
+    icon.click();
+    if (order === 'route first') navigate(path);
+    const { summary } = await begin(false);
+    if (order === 'prompt first') navigate(path);
+    await vi.advanceTimersByTimeAsync(360);
+    expect(messages()).toEqual([]);
+    finish(summary);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(messages()).toEqual([{ type: 'gv.responseComplete.notify' }]);
+  },
+);
+
 it('requires its own opt-in, waits for a stable reply and sends no chat details or URL', async () => {
   finish((await begin()).summary);
   await vi.advanceTimersByTimeAsync(2500);
