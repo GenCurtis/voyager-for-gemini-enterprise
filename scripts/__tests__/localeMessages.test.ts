@@ -48,7 +48,9 @@ function transformedCode(path: string): string {
 }
 
 beforeAll(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'voyager-locale-messages-')));
+  // On Windows, Vite can switch to native realpath during the probe. Expand
+  // 8.3 aliases in TEMP up front so both resolvers use the same fixture root.
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), 'voyager-locale-messages-')));
   for (const language of ['en', 'fr', 'ja']) {
     fixture(`src/locales/${language}/messages.json`, JSON.stringify(BASE));
     for (const verb of ['copy', 'quote']) {
