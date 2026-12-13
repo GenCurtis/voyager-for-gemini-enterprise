@@ -37,10 +37,14 @@ export default defineConfig({
     ],
     // Nested worktrees run their own suites. Local diagnostic fixtures can also contain tests.
     exclude: [...configDefaults.exclude, '.claude/worktrees/**', '.worktrees/**', 'output/**'],
-    // Vitest stubs CSS imports to '' unless the file is listed here, which
-    // also swallows `?raw` imports. The bundled plugin catalog is plain CSS
-    // read as text, so let Vite serve it for real; app CSS stays stubbed.
-    css: { include: [/src\/features\/plugins\/catalog\/.*\.css(?:\?raw)?$/] },
+    // CSS read as text by the catalog and shadow renderers must reach the tests.
+    // Keep application stylesheet imports stubbed.
+    css: {
+      include: [
+        /src\/features\/plugins\/catalog\/.*\.css(?:\?raw)?$/,
+        /src\/styles\/contentStyle\/.*\.css(?:\?raw)?$/,
+      ],
+    },
     // khroma imports `.//index.js`. The VM pools' loader joins that as a URL
     // and keeps the `//`, so the module's own `../` imports miss; Vite's
     // resolver does not. Both Mermaid builds import khroma, so Vite loads all three.

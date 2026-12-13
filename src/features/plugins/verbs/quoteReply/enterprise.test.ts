@@ -263,3 +263,56 @@ it('does not issue an editing command when the shadow editor refuses the caret',
   expect(document.execCommand).not.toHaveBeenCalled();
   expect(readComposer(field)).toBe('Draft');
 });
+
+it('paints only complete plain quote paragraphs without changing the shadow draft', async () => {
+  const root = field.getRootNode() as ShadowRoot;
+  const sheet = () => root.querySelector('style[data-gv-plugin-scope="quoteReply"]');
+  const painted = (p: number) => sheet()?.textContent?.includes(`p:nth-child(${p})`) ?? false;
+  field.innerHTML =
+    '<p>Draft</p><p>&gt; First</p><p>&gt; Second</p><p>&gt;= 2</p>' +
+    '<p>&gt; <b>Widget</b></p><p>&gt; Line<br>Mixed</p>';
+  const draft = field.innerHTML;
+  const mutated = vi.fn();
+  const observer = new MutationObserver(mutated);
+  observer.observe(field, {
+    childList: true,
+    characterData: true,
+    attributes: true,
+    subtree: true,
+  });
+  await vi.waitFor(() => expect(painted(2)).toBe(true));
+  expect([1, 2, 3, 4, 5, 6].filter(painted)).toEqual([2, 3]);
+  expect(sheet()?.textContent).not.toContain('Second');
+  expect(field.innerHTML).toBe(draft);
+  expect(mutated).not.toHaveBeenCalled();
+  observer.disconnect();
+  field.children[1].firstChild!.nodeValue = 'Now plain';
+  await vi.waitFor(() => expect(painted(2)).toBe(false));
+  expect(painted(3)).toBe(true);
+  fireStateChange({ [id]: { enabled: false, installedAt: 1 } });
+  await host.whenSettled();
+  expect(sheet()).toBeNull();
+});
+
+it('recovers a late editor and leaves competing drafts unstyled', async () => {
+  const root = field.getRootNode() as ShadowRoot;
+  const sheet = () => root.querySelector('style[data-gv-plugin-scope="quoteReply"]');
+  field.innerHTML = '<p>&gt; First<br class="ProseMirror-trailingBreak"></p>';
+  await vi.waitFor(() => expect(sheet()).not.toBeNull());
+  const other = composer();
+  await vi.waitFor(() => expect(sheet()).toBeNull());
+  expect(
+    (other.getRootNode() as ShadowRoot).querySelector('style[data-gv-plugin-scope]'),
+  ).toBeNull();
+  // The original editor can be hidden while the second one disappears.
+  field.hidden = true;
+  other.remove();
+  await Promise.resolve();
+  field.hidden = false;
+  field.querySelector('p')!.firstChild!.nodeValue = '> New draft';
+  await vi.waitFor(() => expect(sheet()).not.toBeNull());
+  const extra = field.cloneNode(true) as HTMLElement;
+  extra.hidden = true;
+  root.append(extra);
+  await vi.waitFor(() => expect(sheet()).toBeNull());
+});

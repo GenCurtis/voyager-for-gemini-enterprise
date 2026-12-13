@@ -16,6 +16,7 @@ import { getTranslationSync, onCachedLanguageChange } from '@/utils/i18n';
 
 import { getPrimitiveContract } from '../contracts';
 import type { Primitive } from '../types';
+import { enterpriseDraftQuotes } from './enterpriseDraft';
 import './messages';
 
 export type QuoteReplyParams = Readonly<Record<string, never>>;
@@ -258,7 +259,9 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
       );
       view.addEventListener('scroll', hide, { ...options, capture: true, passive: true });
       view.addEventListener('resize', hide, options);
+      const draft = enterprise ? enterpriseDraftQuotes(doc, adapter) : null;
       const observer = new view.MutationObserver((records) => {
+        draft?.sync(records);
         if (
           saved &&
           // Enterprise mounts hover styles next to the Markdown document in its shadow root.
@@ -276,6 +279,7 @@ export const quoteReplyPrimitive: Primitive<QuoteReplyParams> = {
       return () => {
         listeners.abort();
         observer.disconnect();
+        draft?.stop();
         stopLanguage();
         hide();
         style.remove();

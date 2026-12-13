@@ -1,6 +1,8 @@
 import { GEMINI_FORMULA_PACKAGED } from '@/core/gemini/math/formula';
 import { nativeStartPointSiteForHost } from '@/features/plugins/sites/hostPolicy';
 
+export const QUOTE_PREFIX_PATTERN = /^\s*>(?:[ \t]+|$)/u;
+
 /** Prefix each selected line, including blank lines, for a Markdown quote. */
 export function formatQuotedText(text: string): string {
   return text

@@ -1,0 +1,21 @@
+/* Keep the editable text untouched so caret, IME, and the submitted Markdown stay native. */
+.gv-composer-quote-line {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 !important;
+  padding-inline: 12px;
+  border-inline-start: 3px solid
+    color-mix(in srgb, var(--gv-pm-brand, var(--gv-pm-brand-default)) 78%, transparent);
+  background: color-mix(in srgb, var(--gv-pm-brand, var(--gv-pm-brand-default)) 9%, transparent);
+  color: inherit;
+}
+
+.gv-composer-quote-start {
+  padding-block-start: 8px;
+  border-start-end-radius: 12px;
+}
+
+.gv-composer-quote-end {
+  padding-block-end: 8px;
+  border-end-end-radius: 12px;
+}

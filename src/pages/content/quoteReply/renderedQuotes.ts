@@ -2,6 +2,8 @@
 // Composer classes alone preserve caret, IME and native submitted Markdown.
 import { resolveGeminiUserLatexLines } from '@/core/gemini/math/userLatex';
 import { getBundledGeminiSelectorView, getGeminiSelectorView } from '@/core/gemini/selectors';
+import { COMPOSER_QUOTE_CLASSES, composerQuoteClasses } from '@/core/ui/composerQuotes';
+import { QUOTE_PREFIX_PATTERN } from '@/core/utils/quotedText';
 
 import { CHAT_INPUT_SELECTOR, findChatInput } from '../chatInput/index';
 
@@ -18,15 +20,6 @@ const QUOTE_LINE_CLASSES = [
   QUOTE_EMPTY_LINE_CLASS,
 ] as const;
 const QUOTE_MARKER_CLASS = 'gv-rendered-quote-marker';
-const COMPOSER_QUOTE_LINE_CLASS = 'gv-composer-quote-line';
-const COMPOSER_QUOTE_START_CLASS = 'gv-composer-quote-start';
-const COMPOSER_QUOTE_END_CLASS = 'gv-composer-quote-end';
-const COMPOSER_QUOTE_CLASSES = [
-  COMPOSER_QUOTE_LINE_CLASS,
-  COMPOSER_QUOTE_START_CLASS,
-  COMPOSER_QUOTE_END_CLASS,
-] as const;
-const QUOTE_PREFIX_PATTERN = /^\s*>(?:[ \t]+|$)/u;
 const OBSERVER_DEBOUNCE_MS = 80;
 
 /**
@@ -140,16 +133,12 @@ function renderQuotedComposerLines(): void {
     (child): child is HTMLElement => child instanceof HTMLElement && child.matches('p'),
   );
 
-  lines.forEach((line) => line.classList.remove(...COMPOSER_QUOTE_CLASSES));
+  const classes = composerQuoteClasses(lines.map(getLineSource));
   lines.forEach((line, index) => {
-    if (!isQuoteLine(line)) return;
-
-    const previousIsQuote = index > 0 && isQuoteLine(lines[index - 1]);
-    const nextIsQuote = index < lines.length - 1 && isQuoteLine(lines[index + 1]);
+    line.classList.remove(...COMPOSER_QUOTE_CLASSES);
+    if (!classes[index].length) return;
     owned.composerLines.add(line);
-    line.classList.add(COMPOSER_QUOTE_LINE_CLASS);
-    line.classList.toggle(COMPOSER_QUOTE_START_CLASS, !previousIsQuote);
-    line.classList.toggle(COMPOSER_QUOTE_END_CLASS, !nextIsQuote);
+    line.classList.add(...classes[index]);
   });
 }
 
