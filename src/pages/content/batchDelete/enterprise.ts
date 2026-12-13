@@ -5,13 +5,13 @@ import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { sectionToolbarIcon } from '@/features/plugins/verbs/folders/sectionHeader';
 import { getCachedLanguage, getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
+import { type NativeChat, recentChats, recentList, sidebarChanged } from '../enterpriseRecentMenu';
 import { SelectionToolbarHost } from '../folder/selectionToolbar';
 import { navigationApi } from '../utils/navigationApi';
 import { watchRouteChanges } from '../utils/routeWatcher';
 import { MAX_BATCH_DELETE_COUNT } from './constants';
 import css from './enterprise.css?raw';
 import { createEnterpriseDelete } from './enterpriseDelete';
-import { type NativeChat, recentChats, recentList, sidebarChanged } from './enterpriseRows';
 
 function mount(list: HTMLElement) {
   const toast = createToaster();
@@ -89,7 +89,7 @@ function mount(list: HTMLElement) {
   );
   start.onclick = () => {
     if (inputs.size || list !== recentList()) return;
-    for (const chat of recentChats(list)) {
+    for (const chat of recentChats(list, 'delete')) {
       const input = document.createElement('input');
       input.type = 'checkbox';
       input.className = 'gv-enterprise-batch-check';

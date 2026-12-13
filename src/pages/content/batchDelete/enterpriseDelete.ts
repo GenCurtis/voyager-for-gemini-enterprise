@@ -2,16 +2,25 @@ import { askConfirm } from '@/core/ui/confirm';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
-import { MAX_BATCH_DELETE_COUNT } from './constants';
 import {
   type NativeChat,
   hasChat,
-  openDeleteItem,
+  openMenuItem,
   recentChats,
   recentList,
   sameChat,
-  showMenu,
-} from './enterpriseRows';
+} from '../enterpriseRecentMenu';
+import { MAX_BATCH_DELETE_COUNT } from './constants';
+
+function showMenu(chat: NativeChat): () => void {
+  chat.button.setAttribute('data-gv-batch-target', '');
+  if (
+    chat.button.getAttribute('data-aria-expanded') === 'false' &&
+    chat.button.checkVisibility?.() !== false
+  )
+    chat.button.click();
+  return () => chat.button.removeAttribute('data-gv-batch-target');
+}
 
 type Batch = { chats: readonly NativeChat[]; index: number; anchor: HTMLElement };
 type State =
@@ -55,7 +64,7 @@ export function createEnterpriseDelete(
   const current = () => location.pathname === path && list.isConnected;
   const matches = ({ chats, index }: Batch) => {
     if (!current() || recentList() !== list) return false;
-    const live = recentChats(list);
+    const live = recentChats(list, 'delete');
     return chats.slice(index).every((chat) => live.some((r) => sameChat(chat, r)));
   };
   return startMachine<State, Event>(
@@ -97,7 +106,7 @@ export function createEnterpriseDelete(
           scope.effect(() => showMenu(chat), 'native-menu');
           const check = () => {
             if (!current() || !list.contains(chat.row)) send({ type: 'fail' });
-            else if (openDeleteItem(chat)) send({ type: 'ready' });
+            else if (openMenuItem(chat, 'delete')) send({ type: 'ready' });
           };
           check();
           scope.timer(check, 100, { repeat: true });
@@ -105,12 +114,12 @@ export function createEnterpriseDelete(
         waiting({ state, send, scope }) {
           const batch = state().batch,
             chat = batch.chats[batch.index];
-          const item = matches(batch) && openDeleteItem(chat);
+          const item = matches(batch) && openMenuItem(chat, 'delete');
           if (!item) {
             send({ type: 'fail' });
             return;
           }
-          const siblings = recentChats(list).filter((c) => c.row !== chat.row);
+          const siblings = recentChats(list, 'delete').filter((c) => c.row !== chat.row);
           // Whole-list replacement or virtualization is not an acknowledgement.
           let stable = 0;
           scope.timer(() => send({ type: 'fail' }), 30_000);

@@ -7,7 +7,6 @@ const LIST = site.folders.mount.anchors[0].steps[0].find.replace(':scope', PANEL
 const SIDEBAR = [site.selectors.sidebar, PANEL, LIST.split(' ').at(-1)].join(',');
 const BUTTON = 'md-icon-button.conversation-action-menu-button';
 const UNAVAILABLE = '[disabled],[aria-disabled=true],[hidden],[inert],[aria-hidden=true]';
-const ITEM = 'md-menu-item.delete-menu-item';
 
 export interface NativeChat {
   path: string;
@@ -42,7 +41,7 @@ function sessionLink(element: HTMLElement) {
 }
 
 /** The host creates menus on demand. Snapshot the row and its unique trigger before asking. */
-export function recentChats(list: HTMLElement): NativeChat[] {
+export function recentChats(list: HTMLElement, purpose: 'delete' | 'folder'): NativeChat[] {
   const here = enterpriseChatRoute(location.pathname);
   if (!here || !list.isConnected) return [];
   const byPath = new Map<string, NativeChat | null>();
@@ -54,7 +53,7 @@ export function recentChats(list: HTMLElement): NativeChat[] {
     const session = sessionLink(el);
     if (
       !session ||
-      session.id === here.session ||
+      (purpose === 'delete' && session.id === here.session) ||
       enterpriseChatRoute(session.path)?.scope !== here.scope
     )
       continue;
@@ -63,7 +62,7 @@ export function recentChats(list: HTMLElement): NativeChat[] {
     if (
       duplicate ||
       el.matches('[hidden],[inert],[aria-hidden=true]') ||
-      el.querySelector('.selected,[aria-current=page]')
+      (purpose === 'delete' && el.querySelector('.selected,[aria-current=page]'))
     )
       continue;
     const buttons = el.querySelectorAll<HTMLElement>(BUTTON);
@@ -93,29 +92,19 @@ export function hasChat(list: HTMLElement, path: string): boolean {
 }
 
 /** Resolve the action only inside this row's single visible, correctly anchored menu. */
-export function openDeleteItem(chat: NativeChat): HTMLElement | null {
+export function openMenuItem(chat: NativeChat, action: 'rename' | 'delete'): HTMLElement | null {
   const { button, row, buttonId } = chat;
   if (button.id !== buttonId || button.getAttribute('data-aria-expanded') !== 'true') return null;
   const menus = row.querySelectorAll<HTMLElement>('md-menu[open]');
   if (menus.length !== 1) return null;
   const menu = menus[0];
   if (menu.matches(UNAVAILABLE) || menu.getAttribute('anchor') !== buttonId) return null;
-  const items = menu.querySelectorAll<HTMLElement>(ITEM);
+  const items = menu.querySelectorAll<HTMLElement>(`md-menu-item.${action}-menu-item`);
   if (items.length !== 1) return null;
   const item = items[0];
   return item.closest('md-menu') === menu &&
-    !item.matches(UNAVAILABLE) &&
+    !item.matches(UNAVAILABLE + ',.delete-menu-item.rename-menu-item') &&
     item.checkVisibility?.({ visibilityProperty: true }) !== false
     ? item
     : null;
-}
-
-export function showMenu(chat: NativeChat): () => void {
-  chat.button.setAttribute('data-gv-batch-target', '');
-  if (
-    chat.button.getAttribute('data-aria-expanded') === 'false' &&
-    chat.button.checkVisibility?.() !== false
-  )
-    chat.button.click();
-  return () => chat.button.removeAttribute('data-gv-batch-target');
 }

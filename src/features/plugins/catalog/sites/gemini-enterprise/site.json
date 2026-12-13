@@ -36,7 +36,15 @@
       "row": "li.conversation-container",
       "link": "a.list-item[href]",
       "title": [".conversation-title"],
-      "observe": ["class"],
+      "observe": [
+        "class",
+        "data-aria-expanded",
+        "open",
+        "anchor",
+        "disabled",
+        "aria-disabled",
+        "id"
+      ],
       "drag": "pointer"
     },
     "hideFiled": {

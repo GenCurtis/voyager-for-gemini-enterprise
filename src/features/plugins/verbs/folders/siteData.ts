@@ -25,6 +25,7 @@ import type {
 } from '@/features/plugins/sites/sections/foldersData';
 import type { SiteAdapter } from '@/features/plugins/types';
 
+import { enterpriseMoveMenu } from './enterpriseMenu';
 import { createRowMenu } from './rowMenu';
 import { createRowRename } from './rowRename';
 import { siteSectionCss } from './sectionCss';
@@ -181,16 +182,18 @@ export function siteFoldersFromData(
     transfer: { export: transfer.export, filename: () => transfer.filename() },
     native: {
       rowAt: (target) => dom.rowAt(target),
-      ...(rowMenu
-        ? {
-            createMoveMenu: (options) =>
-              createRowMenu(
-                rowMenu,
-                { dom, entryAttribute, storedId: (id) => `${identity.prefix}${id}` },
-                options,
-              ),
-          }
-        : {}),
+      ...(scoped
+        ? { createMoveMenu: (options) => enterpriseMoveMenu(identity, entryAttribute, options) }
+        : rowMenu
+          ? {
+              createMoveMenu: (options) =>
+                createRowMenu(
+                  rowMenu,
+                  { dom, entryAttribute, storedId: (id) => `${identity.prefix}${id}` },
+                  options,
+                ),
+            }
+          : {}),
       ...(rowMenu?.rename
         ? { rename: createRowRename(rowMenu, rowMenu.rename.plainItem, { dom, entryAttribute }) }
         : {}),

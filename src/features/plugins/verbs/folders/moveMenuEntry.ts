@@ -44,7 +44,7 @@ const MASK_FILL_CLASS = 'bg-current';
 /** An icon holder that paints the native icon itself, through a CSS mask. */
 const MASK_PAINTED_ICON = `[style*="mask"], .${MASK_FILL_CLASS}`;
 
-function folderIcon(): SVGSVGElement {
+export function folderIcon(): SVGSVGElement {
   const svg = createLucideIcon('folder-input', MOVE_ICON_NODE, 20);
   // The menus' own icons are drawn at about 1.5px; Lucide's 2px reads heavier beside them.
   svg.setAttribute('stroke-width', '1.75');
