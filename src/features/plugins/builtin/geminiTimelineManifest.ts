@@ -193,13 +193,19 @@ export const ENTERPRISE_TIMELINE_MANIFEST: PluginManifest = {
   i18n: Object.fromEntries(
     Object.entries(GEMINI_TIMELINE_MANIFEST.i18n).map(([locale, copy]) => [
       locale,
-      { ...rail.i18n?.[locale], settings: copy.settings },
+      {
+        ...rail.i18n?.[locale],
+        settings: { ...rail.i18n?.[locale]?.settings, scrollMode: copy.settings.scrollMode },
+      },
     ]),
   ),
   contributes: {
     ...rail.contributes,
     settings: {
-      ...controls,
+      ...rail.contributes.settings,
+      scrollMode: controls.scrollMode,
+      hideContainer: controls.hideContainer,
+      previewPinned: controls.previewPinned,
       // Existing catalog rails are draggable when the user has no saved preference.
       draggable: { ...controls.draggable, default: true },
     },
