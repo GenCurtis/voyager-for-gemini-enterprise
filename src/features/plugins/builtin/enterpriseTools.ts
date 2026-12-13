@@ -1,3 +1,8 @@
+import {
+  DEFAULT_GEMS_SIDEBAR_COUNT,
+  MAX_GEMS_SIDEBAR_COUNT,
+  MIN_GEMS_SIDEBAR_COUNT,
+} from '@/core/utils/gemsSidebarValues';
 import type { AppLanguage } from '@/utils/language';
 
 import enterprise from '../catalog/sites/gemini-enterprise/site.json';
@@ -6,16 +11,19 @@ import type { PluginManifest } from '../types';
 /** These native tools are independent opt-ins and do not inherit consumer preferences. */
 function enterpriseTool(
   suffix: string,
-  translations: Record<AppLanguage, [string, string]>,
+  translations:
+    | Record<AppLanguage, [string, string]>
+    | Record<AppLanguage, [string, string, string]>,
 ): PluginManifest {
-  const localized = ([label, description]: [string, string]) => ({
+  const localized = ([label, description, count]: [string, string, string?]) => ({
     name: enterprise.label + ' · ' + label,
     description,
+    ...(count && { settings: { count: { label: count } } }),
   });
   const { en, ...others } = translations;
   return {
     id: 'voyager.' + enterprise.id + '-' + suffix,
-    ...localized(en),
+    ...localized([en[0], en[1]]),
     version: '1.0.0',
     i18n: Object.fromEntries(
       Object.entries(others).map(([locale, copy]) => [locale, localized(copy)]),
@@ -26,7 +34,19 @@ function enterpriseTool(
     engine: '>=2.4.1',
     tier: 'declarative',
     matches: enterprise.matches,
-    contributes: {},
+    contributes: en[2]
+      ? {
+          settings: {
+            count: {
+              type: 'number',
+              label: en[2],
+              default: DEFAULT_GEMS_SIDEBAR_COUNT,
+              min: MIN_GEMS_SIDEBAR_COUNT,
+              max: MAX_GEMS_SIDEBAR_COUNT,
+            },
+          },
+        }
+      : {},
   };
 }
 
@@ -193,5 +213,58 @@ export const ENTERPRISE_BATCH_DELETE_MANIFEST = enterpriseTool('batch-delete', {
   ar: [
     'حذف متعدد',
     'اختر محادثات حديثة أخرى. راجع العناوين وأكّد طلبات الموقع. تتوقف العملية إذا بقيت المحادثة في القائمة.',
+  ],
+});
+
+export const ENTERPRISE_GEMS_SIDEBAR_MANIFEST = enterpriseTool('gems-sidebar', {
+  en: [
+    'Recent agents',
+    'Show recently opened agents below pinned agents. History stays in this browser, separate for each workspace.',
+    'Recent agents to show',
+  ],
+  zh: [
+    '最近使用的智能体',
+    '在已固定的智能体下方显示最近打开的智能体。记录仅保存在本机浏览器，各工作区相互独立。',
+    '最近使用的智能体数量',
+  ],
+  zh_TW: [
+    '最近使用的代理程式',
+    '在已釘選的代理程式下方顯示最近開啟的代理程式。記錄僅保存在本機瀏覽器，各工作區相互獨立。',
+    '最近使用的代理程式數量',
+  ],
+  ja: [
+    '最近使ったエージェント',
+    '固定済みのエージェントの下に最近開いたエージェントを表示します。履歴はワークスペースごとにこのブラウザにのみ保存されます。',
+    '表示する最近のエージェント数',
+  ],
+  ko: [
+    '최근 사용한 에이전트',
+    '고정한 에이전트 아래에 최근 연 에이전트를 표시합니다. 기록은 작업공간별로 이 브라우저에만 저장됩니다.',
+    '최근 에이전트 표시 개수',
+  ],
+  fr: [
+    'Agents récents',
+    'Affichez les agents récents sous les agents épinglés. L’historique reste dans ce navigateur, séparé par espace de travail.',
+    'Nombre d’agents récents à afficher',
+  ],
+  es: [
+    'Agentes recientes',
+    'Muestra los agentes recientes debajo de los fijados. El historial de cada espacio de trabajo se guarda solo en este navegador.',
+    'Número de agentes recientes',
+  ],
+  pt: [
+    'Agentes recentes',
+    'Veja os agentes recentes abaixo dos fixados. O histórico de cada espaço de trabalho fica apenas neste navegador.',
+    'Número de agentes recentes',
+  ],
+  ru: [
+    'Недавние агенты',
+    'Показывать недавно открытых агентов под закреплёнными. История хранится только в этом браузере отдельно для каждого рабочего пространства.',
+    'Количество недавних агентов',
+  ],
+  ar: [
+    'الوكلاء الأخيرون',
+    'اعرض الوكلاء الذين فتحتهم مؤخرًا أسفل الوكلاء المثبتين. يُحفظ السجل في هذا المتصفح فقط لكل مساحة عمل على حدة.',
+    'عدد الوكلاء الأخيرين المعروضين',
   ],
 });

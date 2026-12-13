@@ -32,7 +32,7 @@ export interface GemMruEntry extends GemMetadata {
   lastUsedAt: number;
 }
 
-const MRU_CAP = 20;
+export const MRU_CAP = 20;
 export const DEFAULT_COUNT = DEFAULT_GEMS_SIDEBAR_COUNT;
 
 /**

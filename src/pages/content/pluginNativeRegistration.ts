@@ -107,6 +107,10 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
   'voyager.gemini-context-sync': lazyNativeHandler(() =>
     import('./contextSync/pluginHandler').then((m) => ({ activate: m.activateGeminiContextSync })),
   ),
+  'voyager.gemini-enterprise-gems-sidebar': lazyNativeHandler(
+    () => import('./gemsSidebar/enterprise').then((m) => m.createEnterpriseAgents()),
+    true,
+  ),
   'voyager.gemini-gems-sidebar': lazyNativeHandler(
     () =>
       import('./gemsSidebar/pluginHandler').then((m) => ({
