@@ -71,7 +71,11 @@ export function startEnterpriseTurnInfo(): () => void {
     const questions: HTMLElement[] = [];
     for (const { id, row } of dom.ownedRows()) {
       const prompts = row.querySelectorAll<HTMLElement>(site.selectors.userTurn);
-      if (prompts.length === 1) questions.push(prompts[0]);
+      if (prompts.length === 1) {
+        // The host lays out the copy control and bubble horizontally inside this block.
+        const block = prompts[0].closest<HTMLElement>('.question-block');
+        questions.push(block && row.contains(block) ? block : prompts[0]);
+      }
       const info = pathname === location.pathname && turns.get(id);
       if (!info) continue;
       const reply =

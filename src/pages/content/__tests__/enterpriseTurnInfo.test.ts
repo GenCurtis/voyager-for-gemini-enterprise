@@ -62,6 +62,20 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
+it('keeps the time above the host flex row and outside the prompt width calculation', async () => {
+  const question = document.querySelector('.question-wrapper')!;
+  const block = document.createElement('div');
+  block.className = 'question-block';
+  question.before(block);
+  block.innerHTML = '<div class="button-and-questions"><div class="question-anchor"></div></div>';
+  block.querySelector('.question-anchor')!.append(question);
+  await vi.waitFor(() =>
+    expect(document.querySelector('.gv-timestamp-user')?.textContent).toBe(time(at)),
+  );
+  expect(block.previousElementSibling?.classList.contains('gv-timestamp-user')).toBe(true);
+  expect(block.textContent).toBe('Question');
+});
+
 it('scopes the shared send-time rules to the open shadow tree and releases them with the labels', async () => {
   const shadow = document.body
     .appendChild(document.createElement('ucs-results'))
