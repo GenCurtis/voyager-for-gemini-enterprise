@@ -45,8 +45,8 @@
 | `deepResearchExport`   | 部分   | 已完成报告的原生下载菜单支持保存报告和单独下载研究步骤。复杂交互图形待核验。                                                       |
 | `gemsSidebar`          | 部分   | 保留原生固定项。按工作区显示最近打开的智能体，可调整数量和移除本地记录。仅支持已核验的入口。                                       |
 | `usageStatus`          | 待核验 | 缺少可验证的额度和刷新时间来源。                                                                                                   |
-| `watermarkDownload`    | 待核验 | 需要确认原图下载入口与受支持的图片类型。                                                                                           |
-| `watermarkPreview`     | 待核验 | 需要确认预览图的原始来源与生命周期。                                                                                               |
+| `watermarkDownload`    | 部分   | 生成图片和图库大图中可靠检测到可见水印时，可另存为 PNG。原生下载不变。                                                             |
+| `watermarkPreview`     | 部分   | 可单独开启本地预览。仅覆盖已核验的同源回答图片与图库大图。                                                                         |
 | `safariEnterFix`       | 不适用 | Safari 专用，排除在 Chromium 目标之外。                                                                                            |
 
 ## 注册表以外

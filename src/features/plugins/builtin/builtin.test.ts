@@ -9,6 +9,19 @@ import { legacyValueBindingsFor } from '../storage/legacyValueBindings';
 import { BUILTIN_PLUGINS, NATIVE_BUILTIN_PLUGIN_IDS } from './index';
 
 describe('BUILTIN_PLUGINS', () => {
+  it.each(['preview', 'download'])(
+    'keeps Enterprise watermark %s independent of consumer Gemini',
+    (mode) => {
+      const id = 'voyager.gemini-enterprise-watermark-' + mode;
+      const manifest = BUILTIN_PLUGINS.find((m) => m.id === id);
+      expect(manifest?.matches).toEqual(['https://vertexaisearch.cloud.google.com/*']);
+      expect(NATIVE_BUILTIN_PLUGIN_IDS).toContain(id);
+      expect(typeof NATIVE_HANDLER_BINDINGS[id]?.activate).toBe('function');
+      expect(legacyValueBindingsFor(id)).toEqual([]);
+      expect(Object.keys(manifest?.i18n ?? {})).toHaveLength(9);
+    },
+  );
+
   it('every builtin manifest passes validation', () => {
     for (const m of BUILTIN_PLUGINS) {
       expect(validateManifest(m).success).toBe(true);

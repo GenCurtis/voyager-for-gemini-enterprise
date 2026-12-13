@@ -268,3 +268,83 @@ export const ENTERPRISE_GEMS_SIDEBAR_MANIFEST = enterpriseTool('gems-sidebar', {
     'عدد الوكلاء الأخيرين المعروضين',
   ],
 });
+
+export const ENTERPRISE_WATERMARK_PREVIEW_MANIFEST = enterpriseTool('watermark-preview', {
+  en: [
+    'Preview without watermark',
+    'Hide a detected visible watermark locally in generated replies and the gallery viewer. The original stays unchanged.',
+  ],
+  zh: ['无水印预览', '在本机隐藏回答生成图片和图库大图中识别到的可见水印，保留原图。'],
+  zh_TW: ['無浮水印預覽', '在本機隱藏回覆生成圖片和圖庫大圖中辨識到的可見浮水印，保留原圖。'],
+  ja: [
+    '透かしなしでプレビュー',
+    '回答の生成画像とギャラリーの拡大表示で、検出した透かしを端末上で非表示にします。元画像は変わりません。',
+  ],
+  ko: [
+    '워터마크 없이 미리보기',
+    '답변에서 생성한 이미지와 갤러리 확대 화면에서 감지한 워터마크를 기기에서 숨깁니다. 원본은 유지됩니다.',
+  ],
+  fr: [
+    'Aperçu sans filigrane',
+    'Masque localement le filigrane visible détecté sur les images générées des réponses et dans la visionneuse de la galerie. L’original est conservé.',
+  ],
+  es: [
+    'Vista previa sin marca de agua',
+    'Oculta localmente la marca de agua visible detectada en las imágenes generadas de las respuestas y en el visor de la galería. Conserva el original.',
+  ],
+  pt: [
+    'Prévia sem marca d’água',
+    'Oculta localmente a marca d’água visível detectada nas imagens geradas das respostas e no visualizador da galeria. Mantém o original.',
+  ],
+  ru: [
+    'Просмотр без водяного знака',
+    'Локально скрывает обнаруженный видимый водяной знак на изображениях из ответов и при просмотре в галерее. Оригинал сохраняется.',
+  ],
+  ar: [
+    'معاينة بلا علامة مائية',
+    'إخفاء العلامة المائية المرئية المكتشفة محليًا في الصور المنشأة في الردود وعارض المعرض مع الاحتفاظ بالأصل.',
+  ],
+});
+
+export const ENTERPRISE_WATERMARK_DOWNLOAD_MANIFEST = enterpriseTool('watermark-download', {
+  en: [
+    'Save PNG without watermark',
+    'Add a separate PNG button when a visible watermark is detected in generated replies or the gallery viewer. Native downloads keep the original.',
+  ],
+  zh: [
+    '保存无水印 PNG',
+    '在回答生成图片或图库大图中识别到可见水印时，另加 PNG 保存按钮。原下载按钮仍保存原图。',
+  ],
+  zh_TW: [
+    '儲存無浮水印 PNG',
+    '在回覆生成圖片或圖庫大圖中辨識到可見浮水印時，另加 PNG 儲存按鈕。原下載按鈕仍儲存原圖。',
+  ],
+  ja: [
+    '透かしなしの PNG を保存',
+    '回答の生成画像やギャラリーの拡大表示で透かしを検出したときに PNG 保存ボタンを追加します。既存のボタンでは元画像を保存します。',
+  ],
+  ko: [
+    '워터마크 없이 PNG 저장',
+    '답변에서 생성한 이미지나 갤러리 확대 화면에서 워터마크를 감지하면 PNG 저장 버튼을 추가합니다. 기존 버튼은 원본을 저장합니다.',
+  ],
+  fr: [
+    'Enregistrer le PNG sans filigrane',
+    'Ajoute un bouton PNG si un filigrane visible est détecté sur les images générées des réponses ou dans la galerie agrandie. Le bouton habituel conserve l’original.',
+  ],
+  es: [
+    'Guardar PNG sin marca de agua',
+    'Añade un botón PNG si se detecta una marca de agua visible en las imágenes generadas de las respuestas o el visor de la galería. La descarga habitual conserva el original.',
+  ],
+  pt: [
+    'Salvar PNG sem marca d’água',
+    'Adiciona um botão PNG ao detectar uma marca d’água visível em imagens geradas nas respostas ou no visualizador da galeria. O botão original mantém a imagem original.',
+  ],
+  ru: [
+    'Сохранить PNG без водяного знака',
+    'Добавляет кнопку PNG при обнаружении видимого водяного знака на изображениях из ответов или в просмотрщике галереи. Штатная кнопка сохраняет оригинал.',
+  ],
+  ar: [
+    'حفظ PNG بلا علامة مائية',
+    'إضافة زر PNG منفصل عند اكتشاف علامة مائية مرئية في صور الردود المنشأة أو عارض المعرض. يحتفظ زر التنزيل الأصلي بالصورة الأصلية.',
+  ],
+});
