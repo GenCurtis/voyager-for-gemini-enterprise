@@ -202,6 +202,10 @@ export class DeepResearchPDFPrintService {
 
         body.${this.PRINT_BODY_CLASS} {
           background: #fff !important;
+          /* The cover already fills the printable height. A host margin
+             would push its forced page break onto an otherwise empty page. */
+          margin: 0 !important;
+          padding: 0 !important;
         }
 
         body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} * {
@@ -323,6 +327,11 @@ export class DeepResearchPDFPrintService {
 
         body.${this.PRINT_BODY_CLASS} .gv-dr-print-meta p {
           margin: 0.3em 0;
+        }
+
+        /* Keep long source URLs and printed citation destinations inside the page. */
+        body.${this.PRINT_BODY_CLASS} .gv-dr-print-document a {
+          overflow-wrap: anywhere;
         }
 
         body.${this.PRINT_BODY_CLASS} .gv-dr-print-meta a {
