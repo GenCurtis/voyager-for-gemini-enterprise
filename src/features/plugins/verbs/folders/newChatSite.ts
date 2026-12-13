@@ -4,9 +4,12 @@
  * `composer` and `sendButton` keys, and the new conversation is filed as "Add
  * current conversation" files the open one.
  */
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import type { ConversationReference } from '@/core/types/folder';
 import type { ToastTone } from '@/core/ui/toast/types';
+import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
 import type { SiteAdapter } from '@/features/plugins/types';
+import { enterpriseCreationTarget } from '@/pages/content/createMode/enterprise';
 import { newChatTarget, samePath } from '@/pages/content/createMode/newChat';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
@@ -26,15 +29,29 @@ export function siteNewChatPort(
   store: SiteFoldersStore,
   view: NewChatSiteView,
 ): NewChatPort | null {
-  const target = adapter ? newChatTarget(adapter.id) : null;
+  const scoped = !!site.localBucket && adapter?.id === ENTERPRISE_SITE_ID;
+  // Preferences may finish loading between a workspace change and the route poll.
+  if (scoped && enterpriseFolders(location.href)?.row.config.storageKey !== site.localBucket)
+    return null;
+  const target = scoped ? enterpriseCreationTarget : adapter ? newChatTarget(adapter.id) : null;
   const composer = adapter?.selectors.composer;
   const sendButton = adapter?.selectors.sendButton;
   if (!target || !composer || !sendButton) return null;
   const conversationIdOf = (href: string) => site.identity.conversationIdOf(href);
+  const home = scoped ? target.path(location) : null;
   return {
-    newChatLink: () => target.link(document),
+    requireConfirmedSend: scoped,
+    newChatLink: () => (scoped && !conversationIdOf(location.href) ? null : target.link(document)),
     isNewChat: (href) => {
       const url = new URL(href, location.href);
+      if (home !== null) {
+        return (
+          url.origin === location.origin &&
+          !url.username &&
+          !url.password &&
+          samePath(url.pathname, home)
+        );
+      }
       return !conversationIdOf(url.href) && samePath(url.pathname, target.path(url));
     },
     conversationIdOf,

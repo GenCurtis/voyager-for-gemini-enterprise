@@ -9,6 +9,7 @@
  */
 import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { folderSiteForPage } from '@/features/folder/sites/folderSiteTable';
+import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 
@@ -41,6 +42,7 @@ export const foldersPrimitive: Primitive<FoldersParams> = {
   activate(scope, _params, context) {
     const { adapter } = context;
     if (adapter?.folders && adapter.id === ENTERPRISE_SITE_ID) {
+      const bundled = requireBundledSiteAdapter(ENTERPRISE_SITE_ID);
       let settings = context.settings;
       let current: {
         key: string;
@@ -48,17 +50,16 @@ export const foldersPrimitive: Primitive<FoldersParams> = {
         runtime: ReturnType<typeof startSiteFolders>;
       } | null = null;
       const follow = () => {
-        const site = siteFoldersFromData(adapter);
+        const site = siteFoldersFromData(bundled);
         if (site?.localBucket === current?.key) return;
         void current?.scope.dispose();
         current = null;
         if (!site?.localBucket || scope.isDisposed) return;
         const child = new PluginScope();
-        // No global send-history tracker or cloud actions for a scoped local bucket.
         current = {
           key: site.localBucket,
           scope: child,
-          runtime: startSiteFolders(child, site, settings),
+          runtime: startSiteFolders(child, site, settings, bundled),
         };
       };
       scope.effect(() => {

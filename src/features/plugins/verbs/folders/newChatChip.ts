@@ -107,7 +107,9 @@ export function mountNewChatChip(port: NewChatPort, machine: ChipMachine): () =>
       if (anchor) anchorPosition = positionAnchor(anchor, window, ANCHOR_CLASS, host);
     }
     anchorPosition?.reapply();
-    if (anchor && host.parentElement !== anchor) anchor.append(host);
+    // A search bar with an unslotted shadow tree hides its light children.
+    const container = anchor?.shadowRoot ?? anchor;
+    if (container && host.parentNode !== container) container.append(host);
   };
 
   const render = (): void => {

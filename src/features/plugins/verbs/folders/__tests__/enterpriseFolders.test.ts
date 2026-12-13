@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
+import type { FolderData } from '@/core/types/folder';
 import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
 import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
@@ -226,4 +227,123 @@ describe('Gemini Enterprise local folders', () => {
     expect(sheet()).toHaveLength(0);
     expect(row.hasAttribute(attr)).toBe(false);
   });
+});
+
+describe('Enterprise folder activity and new conversations', () => {
+  const home = path.split('/r/session/')[0];
+  const fresh = home + '/r/session/456';
+
+  const navigate = (next: string) => {
+    history.pushState(null, '', next);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  async function mount(at: string) {
+    installEnterpriseShadowDomSupport();
+    history.replaceState(null, '', at);
+    const memory = createMemoryStorage();
+    chrome.storage = memory.api;
+    const bucket = siteFoldersFromData(adapter)!.localBucket!;
+    memory.values.local.set(bucket, {
+      folders: [
+        { id: 'f', name: 'Racing', parentId: null, isExpanded: true, createdAt: 1, updatedAt: 1 },
+      ],
+      folderContents: {
+        f: [
+          { conversationId: 'gemini-enterprise:conv:' + path, title: 'Engineers', url, addedAt: 1 },
+        ],
+      },
+    });
+    const bar = document.body.appendChild(document.createElement('ucs-search-bar'));
+    const surface = bar.attachShadow({ mode: 'open' });
+    surface.innerHTML =
+      '<ucs-prosemirror-editor></ucs-prosemirror-editor><button class="send-button submit">Send</button>';
+    surface.firstElementChild!.attachShadow({ mode: 'open' }).innerHTML =
+      '<div class="ProseMirror" contenteditable="true"><p>Tyres</p></div>';
+    const send = surface.querySelector('button')!;
+    const submitted = () => {
+      send.click();
+      send.classList.replace('submit', 'stop');
+    };
+    const turn = (text = 'Tyres') => {
+      const entry = document.body.appendChild(document.createElement('div'));
+      entry.dataset.turnId = 'new-turn';
+      entry.innerHTML =
+        '<div class="question-wrapper"><ucs-fast-markdown></ucs-fast-markdown></div>';
+      entry.querySelector('ucs-fast-markdown')!.attachShadow({ mode: 'open' }).innerHTML =
+        '<div class="markdown-document">' + text + '</div>';
+    };
+    foldersPrimitive.activate(
+      scope,
+      {},
+      {
+        doc: document,
+        adapter,
+        pluginId: 'voyager.gemini-enterprise-folders',
+        settings: {},
+        setTargetCounter: () => {},
+      },
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector(section)?.shadowRoot?.textContent).toContain('Racing'),
+    );
+    const rows = () => (memory.values.local.get(bucket) as FolderData).folderContents.f;
+    const choose = async () => {
+      const chip = () => surface.querySelector('.gv-new-chat-folder-chip')?.shadowRoot;
+      await vi.waitFor(() => expect(chip()?.querySelector('.pick')).toBeTruthy());
+      chip()!.querySelector<HTMLButtonElement>('.pick')!.click();
+      const picker = document.querySelector('.gv-chatgpt-folder-picker')!.shadowRoot!;
+      picker.querySelector<HTMLButtonElement>('button.item')!.click();
+      expect(chip()!.textContent).toContain('Racing');
+      return chip()!;
+    };
+    return { rows, submitted, turn, choose };
+  }
+
+  it('updates activity in the scoped bucket only when a new turn confirms the send', async () => {
+    const { rows, submitted, turn } = await mount(path);
+    expect(rows()[0].lastTurnAt).toBeUndefined();
+    const at = Date.now();
+    submitted();
+    expect(rows()[0].lastTurnAt).toBeUndefined();
+    turn();
+    await vi.waitFor(() => expect(rows()[0].lastTurnAt).toBeGreaterThanOrEqual(at));
+  });
+
+  it.each(['route first', 'turn before poll'])(
+    'files just once with the first send time (%s)',
+    async (order) => {
+      const { rows, submitted, turn, choose } = await mount(home);
+      const chip = await choose();
+      const at = Date.now();
+      submitted();
+      if (order === 'route first') navigate(fresh);
+      else history.pushState(null, '', fresh);
+      expect(rows()).toHaveLength(1);
+      turn();
+      await vi.waitFor(() => expect(rows()).toHaveLength(2));
+      expect(chip.host.isConnected).toBe(false);
+      const created = rows().find((row) => row.url === location.origin + fresh);
+      expect(created?.conversationId).toBe('gemini-enterprise:conv:' + fresh);
+      expect(created?.lastTurnAt).toBeGreaterThanOrEqual(at);
+    },
+  );
+
+  it.each(['clear', 'different prompt', 'workspace', 'existing session', 'no send'])(
+    'drops a pending folder on %s',
+    async (scenario) => {
+      const { rows, submitted, turn, choose } = await mount(home);
+      const chip = await choose();
+      if (scenario === 'clear') chip.querySelector<HTMLButtonElement>('.clear')!.click();
+      if (scenario !== 'no send') submitted();
+      if (scenario === 'workspace') navigate(home.replace('acme', 'other'));
+      if (scenario === 'existing session') navigate(path);
+      navigate(fresh);
+      turn(scenario === 'different prompt' ? 'Other' : 'Tyres');
+      await Promise.resolve();
+      await scope.dispose();
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].lastTurnAt).toBeUndefined();
+    },
+  );
 });

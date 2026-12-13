@@ -28,6 +28,8 @@ export interface NewChatPort {
   isNewChat(href: string): boolean;
   /** The conversation `href` opens; null for the new-chat page and anything else. */
   conversationIdOf(href: string): string | null;
+  /** The route alone cannot identify a new chat on sites that confirm the first turn. */
+  readonly requireConfirmedSend?: boolean;
   /** The site's prompt field and send button, from its semantic keys. */
   readonly composer: string;
   readonly sendButton: string;
@@ -48,6 +50,7 @@ export type NewChatState =
   | { readonly status: 'opening'; readonly folderId: string }
   | { readonly status: 'composing'; readonly folderId: string }
   | { readonly status: 'sent'; readonly folderId: string }
+  | { readonly status: 'verifying'; readonly folderId: string; readonly conversationId: string }
   | { readonly status: 'filing'; readonly folderId: string; readonly conversationId: string };
 
 export type NewChatEvent =
@@ -57,6 +60,7 @@ export type NewChatEvent =
   | { readonly type: 'arrivedNewChat' }
   | { readonly type: 'send' }
   | { readonly type: 'conversationRoute'; readonly conversationId: string }
+  | { readonly type: 'assigned' | 'confirmed'; readonly conversationId: string }
   | { readonly type: 'leftNewChat' }
   | { readonly type: 'conversationClick' }
   | { readonly type: 'timeout' }
@@ -79,9 +83,22 @@ export function transition(state: NewChatState, event: NewChatEvent): NewChatSta
         ? state
         : { status: 'composing', folderId: event.folderId };
     case 'arrivedNewChat':
+      if (state.status === 'verifying') return IDLE;
       return state.status === 'opening' ? { status: 'composing', folderId: state.folderId } : state;
     case 'send':
       return state.status === 'composing' ? { status: 'sent', folderId: state.folderId } : state;
+    case 'assigned':
+      return state.status === 'composing'
+        ? { status: 'verifying', folderId: state.folderId, conversationId: event.conversationId }
+        : IDLE;
+    case 'confirmed':
+      // The turn observer can beat the fallback route poll.
+      if (
+        state.status === 'composing' ||
+        (state.status === 'verifying' && state.conversationId === event.conversationId)
+      )
+        return { status: 'filing', folderId: state.folderId, conversationId: event.conversationId };
+      return state;
     case 'conversationRoute':
       if (state.status === 'sent') {
         return {
@@ -95,7 +112,9 @@ export function transition(state: NewChatState, event: NewChatEvent): NewChatSta
     case 'conversationClick':
       return state.status === 'idle' || state.status === 'filing' ? state : IDLE;
     case 'timeout':
-      return state.status === 'opening' || state.status === 'sent' ? IDLE : state;
+      return state.status === 'opening' || state.status === 'sent' || state.status === 'verifying'
+        ? IDLE
+        : state;
     case 'filed':
       return state.status === 'filing' ? IDLE : state;
     default: {
@@ -109,6 +128,8 @@ export function transition(state: NewChatState, event: NewChatEvent): NewChatSta
 export function routeEvent(port: NewChatPort, change: RouteChange): NewChatEvent {
   if (port.isNewChat(change.currentHref)) return { type: 'arrivedNewChat' };
   const conversationId = port.conversationIdOf(change.currentHref);
+  if (port.requireConfirmedSend && conversationId && port.isNewChat(change.previousHref))
+    return { type: 'assigned', conversationId };
   // Back, forward or a History API open lands on a chat the send did not create.
   if (conversationId && change.trigger === 'poll' && port.isNewChat(change.previousHref)) {
     return { type: 'conversationRoute', conversationId };
@@ -127,8 +148,13 @@ function watchConversationClicks(port: NewChatPort, stay: NewChatStay): void {
     document,
     'click',
     (event) => {
-      if (!plainLeftClick(event) || !(event.target instanceof Element)) return;
-      const link = event.target.closest<HTMLAnchorElement>('a[href]');
+      if (!plainLeftClick(event)) return;
+      const link = event
+        .composedPath()
+        .find(
+          (el): el is HTMLAnchorElement =>
+            el instanceof HTMLAnchorElement && el.hasAttribute('href'),
+        );
       if (link && port.conversationIdOf(link.href)) stay.send({ type: 'conversationClick' });
     },
     { capture: true },
@@ -162,10 +188,15 @@ function watchSends(port: NewChatPort, stay: NewChatStay): void {
 }
 
 export interface NewChatFiling {
+  readonly confirmFirstSend?: (conversationId: string) => void;
   readonly menuItems: NonNullable<TreeActions['folderMenuItems']>;
 }
 
 export function startNewChatFiling(scope: PluginScope, port: NewChatPort): NewChatFiling {
+  const waitForChat = (stay: NewChatStay) => {
+    stay.scope.timer(() => stay.send({ type: 'timeout' }), SENT_MS);
+    watchConversationClicks(port, stay);
+  };
   const machine = startMachine<NewChatState, NewChatEvent>(
     {
       id: 'new-chat-filing',
@@ -176,13 +207,11 @@ export function startNewChatFiling(scope: PluginScope, port: NewChatPort): NewCh
           watchConversationClicks(port, stay);
         },
         composing: (stay) => {
-          watchSends(port, stay);
+          if (!port.requireConfirmedSend) watchSends(port, stay);
           watchConversationClicks(port, stay);
         },
-        sent: (stay) => {
-          stay.scope.timer(() => stay.send({ type: 'timeout' }), SENT_MS);
-          watchConversationClicks(port, stay);
-        },
+        sent: waitForChat,
+        verifying: waitForChat,
         filing: (stay) => {
           const { folderId, conversationId } = stay.state();
           port.file(folderId, conversationId);
@@ -205,18 +234,22 @@ export function startNewChatFiling(scope: PluginScope, port: NewChatPort): NewCh
   const request = (folderId: string): void => {
     if (scope.isDisposed || port.folderName(folderId) === null) return;
     const onNewChat = port.isNewChat(location.href);
-    if (!onNewChat) {
-      const link = port.newChatLink();
-      if (!link) {
-        port.notify(t('folder_new_chat_unavailable'), 'error');
-        return;
-      }
-      clickNativeControl(link);
+    const link = onNewChat ? null : port.newChatLink();
+    if (!onNewChat && !link) {
+      port.notify(t('folder_new_chat_unavailable'), 'error');
+      return;
     }
     machine.send({ type: 'request', folderId, onNewChat });
+    if (link) clickNativeControl(link);
   };
 
   return {
+    confirmFirstSend: port.requireConfirmedSend
+      ? (conversationId) => {
+          if (!scope.isDisposed && port.conversationIdOf(location.href) === conversationId)
+            machine.send({ type: 'confirmed', conversationId });
+        }
+      : undefined,
     menuItems: (folder) => [
       {
         labelKey: 'folder_new_chat_in_folder',

@@ -50,6 +50,7 @@ function trackActivity(
   key: string,
   sendSite: NonNullable<ReturnType<typeof sendSiteOf>>,
   store: { readonly ready: boolean; subscribe(listener: () => void): () => void },
+  confirmFirstSend: ((conversationId: string) => void) | undefined,
   setActivity: (entries: { conversationId: string; lastTurnAt: number }[]) => void,
 ): void {
   const waiting = new Map<string, number>();
@@ -71,7 +72,9 @@ function trackActivity(
     };
   }, `${key}:activity-wait`);
   // A chat's Activity time is when the user last sent a message in it.
-  trackUserSends(scope, sendSite, ({ conversationKey, at }) => {
+  trackUserSends(scope, sendSite, ({ conversationKey, at, fromHome }) => {
+    // The same first turn both files a new chat and dates the newly added record.
+    if (fromHome) confirmFirstSend?.(conversationKey);
     waiting.set(conversationKey, Math.max(at, waiting.get(conversationKey) ?? 0));
     flush();
   });
@@ -155,7 +158,7 @@ export function startSiteFolders(
     const newChat = newChatPort ? startNewChatFiling(scope, newChatPort) : null;
     shown.start(sectionPrefs, sendSite !== null, newChat?.menuItems);
     if (sendSite) {
-      trackActivity(scope, key, sendSite, store, (entries) => {
+      trackActivity(scope, key, sendSite, store, newChat?.confirmFirstSend, (entries) => {
         void commands.run({ kind: 'setConversationActivity', entries });
       });
     }
