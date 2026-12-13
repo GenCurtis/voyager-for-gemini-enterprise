@@ -29,17 +29,17 @@ it('accounts for every Gemini owner and checks claimed Enterprise plugin registr
   );
   for (const { feature, officialPluginId } of upstream) {
     const status = rows.find(([, key]) => key === feature)?.[2].trim();
-    // The model menu is a native feature. Send times run as part of the timeline.
+    // Both Enterprise features mount as page services even when the timeline is disabled.
+    if (feature === 'messageTimestamps') {
+      expect(status).toMatch(/^(部分|已接入)$/);
+      continue;
+    }
     if (feature === 'defaultModel') {
       expect(status).toBe('原生');
       continue;
     }
     const suffix =
-      feature === 'chatWidth'
-        ? 'reading-width'
-        : feature === 'messageTimestamps'
-          ? 'timeline'
-          : officialPluginId.replace(/^voyager\.gemini-/, '');
+      feature === 'chatWidth' ? 'reading-width' : officialPluginId.replace(/^voyager\.gemini-/, '');
     const id = `voyager.${site.id}-${suffix}`;
     expect(status, id).toMatch(ids.has(id) ? /^(已接入|部分)$/ : /^(待移植|待核验|不适用)$/);
   }

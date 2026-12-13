@@ -434,6 +434,11 @@
       "official": true
     },
     {
+      "name": "gemini-enterprise-hide-input-halo",
+      "source": "sites/gemini-enterprise/plugins/hide-input-halo/plugin.json",
+      "official": true
+    },
+    {
       "name": "gemini-enterprise-sidebar-width",
       "source": "sites/gemini-enterprise/plugins/sidebar-width/plugin.json",
       "official": true

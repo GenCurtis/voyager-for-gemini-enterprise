@@ -1,0 +1,63 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-hide-input-halo",
+  "name": "Gemini Enterprise · Hide input halo",
+  "version": "1.0.0",
+  "description": "Hide the animated glow behind the input on the Gemini Enterprise home page.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 隐藏输入框光晕",
+      "description": "隐藏 Gemini Enterprise 首页输入框后方的动态光晕。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 隱藏輸入框光暈",
+      "description": "隱藏 Gemini Enterprise 首頁輸入框後方的動態光暈。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · 入力欄の光彩を非表示",
+      "description": "Gemini Enterprise のホーム画面で入力欄の背後の光るアニメーションを非表示にします。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 입력창 광채 숨기기",
+      "description": "Gemini Enterprise 홈에서 입력창 뒤의 빛나는 애니메이션을 숨깁니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Masquer le halo de saisie",
+      "description": "Masque le halo animé derrière le champ de saisie sur la page d’accueil de Gemini Enterprise."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Ocultar el halo del cuadro de entrada",
+      "description": "Oculta el halo animado detrás del cuadro de entrada en la página de inicio de Gemini Enterprise."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Ocultar o brilho da caixa de entrada",
+      "description": "Oculta o brilho animado atrás do campo de texto na página inicial do Gemini Enterprise."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Скрыть свечение поля ввода",
+      "description": "Скрывает анимированное свечение за полем ввода на главной странице Gemini Enterprise."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · إخفاء توهج حقل الإدخال",
+      "description": "يخفي التوهج المتحرك خلف حقل الإدخال في الصفحة الرئيسية لخدمة Gemini Enterprise."
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
+  "engine": ">=2.4.1",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "contributes": {
+    "domOps": [
+      {
+        "op": "setStyle",
+        "target": ".search-bar-wrapper:has(> ucs-search-bar) > .search-bar-glow:empty",
+        "styles": {
+          "display": "none !important"
+        }
+      }
+    ]
+  }
+}
