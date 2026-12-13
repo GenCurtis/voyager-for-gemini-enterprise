@@ -20,6 +20,7 @@ export async function sendCompletionNotification(
     conversationTitle: string;
     userPrompt: string;
   } | null,
+  onReceipt?: (receipt: string) => void,
 ): Promise<boolean> {
   try {
     const response: unknown = await chrome.runtime?.sendMessage?.({
@@ -36,9 +37,17 @@ export async function sendCompletionNotification(
       }),
     });
 
-    return (
-      typeof response === 'object' && response !== null && 'ok' in response && response.ok === true
-    );
+    if (!response || typeof response !== 'object' || !('ok' in response) || response.ok !== true)
+      return false;
+    if (
+      !details &&
+      'receipt' in response &&
+      typeof response.receipt === 'string' &&
+      response.receipt
+    ) {
+      onReceipt?.(response.receipt);
+    }
+    return true;
   } catch (error) {
     if (isExtensionContextInvalidatedError(error)) {
       return false;

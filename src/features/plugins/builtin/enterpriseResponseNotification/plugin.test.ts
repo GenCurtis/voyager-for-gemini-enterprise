@@ -200,3 +200,52 @@ it.each([
   await vi.advanceTimersByTimeAsync(4000);
   expect(messages()).toEqual([]);
 });
+
+function confirm(receipt: string, id = chrome.runtime.id) {
+  const reply = vi.fn();
+  const { onMessage } = chrome.runtime;
+  for (const [listener] of vi.mocked(onMessage.addListener).mock.calls) {
+    if (onMessage.hasListener(listener))
+      listener({ type: 'gv.responseComplete.confirm', receipt }, { id }, reply);
+  }
+  return reply;
+}
+
+it.each([
+  'current',
+  'route',
+  'disabled',
+  'removed',
+  'body removed',
+  'replaced',
+  'withdrawn',
+  'newer',
+])('confirms a private click only once for the original live answer (%s)', async (reason) => {
+  await flip(true);
+  const { turn, summary, body } = await begin();
+  const send: (message: unknown) => Promise<unknown> = chrome.runtime.sendMessage;
+  vi.mocked(send).mockImplementation(async (message) =>
+    (message as { type?: string })?.type === 'gv.responseComplete.notify'
+      ? { ok: true, receipt: 'original' }
+      : undefined,
+  );
+  const before = harness.ledger.openRuntimeListeners();
+  finish(summary);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(messages()).toEqual([{ type: 'gv.responseComplete.notify' }]);
+  expect(confirm('other')).not.toHaveBeenCalled();
+  expect(confirm('original', 'another-extension')).not.toHaveBeenCalled();
+  if (reason === 'route') navigate(path.replace('/demo/', '/other/'));
+  if (reason === 'disabled') await flip(false);
+  if (reason === 'removed') turn.remove();
+  if (reason === 'body removed') body.replaceChildren();
+  if (reason === 'replaced') turn.dataset.turnId = 'replacement';
+  if (reason === 'withdrawn')
+    summary.firstElementChild!.innerHTML = '<ucs-banned-answer></ucs-banned-answer>';
+  if (reason === 'newer') await begin(false);
+  const reply = confirm('original');
+  if (reason === 'current') expect(reply).toHaveBeenCalledWith('original');
+  else expect(reply).not.toHaveBeenCalled();
+  expect(confirm('original')).not.toHaveBeenCalled();
+  expect(harness.ledger.openRuntimeListeners()).toBeLessThanOrEqual(before);
+});

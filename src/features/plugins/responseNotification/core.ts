@@ -15,6 +15,7 @@ interface ResponseNotificationSite {
   readDetails(reply: HTMLElement | null): Parameters<typeof sendCompletionNotification>[0];
   /** Resync identity first; this can retire the delivery whose fallback is being checked. */
   beforeFlush(): boolean;
+  onReceipt?(receipt: string): void;
   onGenerationEnd?(): void;
 }
 
@@ -34,7 +35,7 @@ export function createResponseNotificationCore(site: ResponseNotificationSite) {
     getScrollTarget: () => latestCompletedReply ?? site.getLatestReply(),
   });
   const effects = completionEffects({
-    notify: (reply) => sendCompletionNotification(site.readDetails(reply)),
+    notify: (reply) => sendCompletionNotification(site.readDetails(reply), site.onReceipt),
     showToast: (reply) => {
       latestCompletedReply = reply ?? site.getLatestReply();
       toast.showIfNeeded(latestCompletedReply);

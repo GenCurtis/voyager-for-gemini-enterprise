@@ -10,12 +10,15 @@ const api = vi.hoisted(() => ({
   createNotification: vi.fn(async (_id: string) => 'id'),
   clear: vi.fn(async (_id: string) => true),
   update: vi.fn(),
+  focus: vi.fn(),
+  open: vi.fn(),
   permission: vi.fn(async () => true),
 }));
 vi.mock('webextension-polyfill', () => ({
   default: {
     notifications: { create: api.createNotification, clear: api.clear },
-    tabs: { update: api.update },
+    tabs: { update: api.update, create: api.open },
+    windows: { update: api.focus },
   },
 }));
 vi.mock('@/core/utils/browser', () => ({
@@ -63,7 +66,7 @@ function notifyFrom(url: string) {
 
 describe('completion notifications per site', () => {
   beforeEach(() => {
-    api.createNotification.mockClear();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
@@ -79,6 +82,7 @@ describe('completion notifications per site', () => {
     frameId = 0,
     tabUrl = url,
     service = createResponseNotifications(),
+    documentId?: string,
   ) {
     return service.handle(
       {
@@ -89,7 +93,13 @@ describe('completion notifications per site', () => {
           userPrompt: 'Secret prompt',
         },
       },
-      { id: chrome.runtime.id, frameId, url, tab: { id: 7, url: tabUrl } as chrome.tabs.Tab },
+      {
+        id: chrome.runtime.id,
+        frameId,
+        documentId,
+        url,
+        tab: { id: 7, url: tabUrl } as chrome.tabs.Tab,
+      },
     );
   }
 
@@ -157,8 +167,7 @@ describe('completion notifications per site', () => {
       const [[id]] = api.createNotification.mock.calls;
       for (const worker of [service, createResponseNotifications()]) {
         worker.registerClickListener();
-        addListener.mock.lastCall![0](id);
-        await Promise.resolve();
+        await addListener.mock.lastCall![0](id);
         expect(api.clear).toHaveBeenCalledWith(id);
         expect(api.update).not.toHaveBeenCalled();
         api.clear.mockClear();
@@ -166,6 +175,136 @@ describe('completion notifications per site', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  describe('return to the document that received the Enterprise completion', () => {
+    const home = enterprise.split('/r/session/')[0];
+    const tab: Pick<chrome.tabs.Tab, 'id' | 'url' | 'windowId' | 'pendingUrl'> = {
+      id: 7,
+      url: enterprise,
+      windowId: 5,
+    };
+    const bindings = new Map<string, unknown>();
+    const get = vi.fn(async () => ({ ...tab }));
+    const sendMessage = vi.fn(async (_id: number, request: { receipt: string }) => request.receipt);
+    const click = vi.fn<(fn: (id: string) => void) => void>();
+    const close = vi.fn<(fn: (id: string) => void) => void>();
+    const set = vi.fn(async (values: Record<string, unknown>) => {
+      for (const [key, value] of Object.entries(values)) bindings.set(key, value);
+    });
+    beforeEach(() => {
+      storeSettings({ geminiSwitch: false, enterprisePlugin: true });
+      bindings.clear();
+      vi.stubGlobal('chrome', {
+        ...chrome,
+        notifications: { onClicked: { addListener: click }, onClosed: { addListener: close } },
+        tabs: { get, sendMessage },
+        storage: {
+          ...chrome.storage,
+          session: {
+            get: async (key: string) => ({ [key]: bindings.get(key) }),
+            set,
+            remove: async (key: string) => {
+              bindings.delete(key);
+            },
+          },
+        },
+      });
+      api.update.mockResolvedValue(tab);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('registers on the first delivery if the optional notification API was absent at startup', async () => {
+      const service = createResponseNotifications();
+      const notifications = chrome.notifications;
+      vi.stubGlobal('chrome', { ...chrome, notifications: undefined });
+      service.registerClickListener();
+      vi.stubGlobal('chrome', { ...chrome, notifications });
+      await fromEnterprise(enterprise, 0, enterprise, service, 'doc-1');
+      expect(click).toHaveBeenCalledOnce();
+      await click.mock.lastCall![0](api.createNotification.mock.calls[0][0]);
+      expect(api.focus).toHaveBeenCalledOnce();
+    });
+
+    it('forgets the document if the system refuses the notification', async () => {
+      api.createNotification.mockRejectedValueOnce(new Error('notifications unavailable'));
+      await expect(
+        fromEnterprise(enterprise, 0, enterprise, createResponseNotifications(), 'doc-1'),
+      ).resolves.toEqual({ ok: false });
+      expect(bindings.size).toBe(0);
+    });
+
+    async function alert() {
+      const result = await fromEnterprise(
+        home,
+        0,
+        enterprise,
+        createResponseNotifications(),
+        'doc-1',
+      );
+      const [[id]] = api.createNotification.mock.calls;
+      // The service worker may have restarted since delivery.
+      createResponseNotifications().registerClickListener();
+      return { result, id, activate: () => click.mock.lastCall![0](id) };
+    }
+
+    it('focuses only the original top document, with no URL or chat text in storage or the system alert', async () => {
+      const { result, id, activate } = await alert();
+      expect(result).toEqual({ ok: true, receipt: id });
+      expect([...bindings.values()]).toEqual([{ tabId: 7, documentId: 'doc-1' }]);
+      expect(JSON.stringify([api.createNotification.mock.calls, set.mock.calls])).not.toMatch(
+        /Secret|https:|acme/,
+      );
+      get.mockResolvedValueOnce({ ...tab, url: enterprise + '#section' });
+      await activate();
+      expect(sendMessage).toHaveBeenCalledWith(
+        7,
+        { type: 'gv.responseComplete.confirm', receipt: id },
+        { frameId: 0, documentId: 'doc-1' },
+      );
+      expect(api.update).toHaveBeenCalledWith(7, { active: true });
+      expect(api.focus).toHaveBeenCalledWith(5, { focused: true });
+      expect(bindings.size).toBe(0);
+      await activate();
+      expect(api.update).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      'workspace',
+      'session',
+      'pending',
+      'no reply',
+      'wrong receipt',
+      'disabled',
+      'dismissed',
+      'permission lost',
+      'storage unavailable',
+    ])('only clears when the document cannot confirm (%s)', async (reason) => {
+      if (reason === 'storage unavailable') set.mockRejectedValueOnce(new Error('unavailable'));
+      const { result, id, activate } = await alert();
+      if (reason === 'storage unavailable') expect(result).toEqual({ ok: true });
+      if (reason === 'disabled') storeSettings({ geminiSwitch: true, enterprisePlugin: false });
+      if (reason === 'dismissed') await close.mock.lastCall?.[0](id);
+      if (reason === 'permission lost') api.permission.mockResolvedValueOnce(false);
+      if (reason === 'no reply') sendMessage.mockRejectedValueOnce(new Error('No receiving end'));
+      if (reason === 'wrong receipt') sendMessage.mockResolvedValueOnce('other');
+      if (reason === 'pending') get.mockResolvedValueOnce({ ...tab, pendingUrl: home });
+      if (reason === 'workspace' || reason === 'session') {
+        get.mockResolvedValueOnce(tab).mockResolvedValueOnce({
+          ...tab,
+          url:
+            reason === 'workspace'
+              ? enterprise.replace('acme', 'other')
+              : enterprise.replace('123', '456'),
+        });
+      }
+      await activate();
+      expect(api.clear).toHaveBeenCalledWith(id);
+      expect(api.update).not.toHaveBeenCalled();
+      expect(api.focus).not.toHaveBeenCalled();
+      expect(api.open).not.toHaveBeenCalled();
+      expect(bindings.size).toBe(0);
+    });
   });
 
   it('requires a top-frame Enterprise session, its own switch and the current permission', async () => {

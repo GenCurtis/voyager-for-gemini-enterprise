@@ -25,6 +25,12 @@ import { loadPluginState } from '@/features/plugins/storage/pluginState';
 import type { TranslationKey } from '@/utils/translations';
 
 import { getTranslation } from './allTranslations';
+import {
+  focusEnterpriseTarget,
+  forgetEnterpriseTarget,
+  rememberEnterpriseTarget,
+  takeEnterpriseTarget,
+} from './enterpriseNotificationTarget';
 import { enterpriseSenderPage } from './enterpriseSender';
 import { type NotificationSite, siteNotificationIcon } from './notificationSiteIcon';
 
@@ -38,6 +44,7 @@ const RESPONSE_COMPLETE_NOTIFICATION_TITLE_MAX_LENGTH = 120;
 const RESPONSE_COMPLETE_NOTIFICATION_MESSAGE_MAX_LENGTH = 220;
 const RESPONSE_COMPLETE_NOTIFICATION_ICON = 'icon-128.png';
 const RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX = 'gv-response-complete-';
+const PRIVATE_PREFIX = `${RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX}private-`;
 const RESPONSE_COMPLETE_UNKNOWN_TAB_ID = 'unknown';
 // Anchored to the start, so it only strips leading invisible characters and can
 // never split an emoji sequence in the label body.
@@ -132,14 +139,14 @@ export function createResponseNotifications() {
   async function showResponseCompleteNotification(
     sender: chrome.runtime.MessageSender,
     details: ResponseCompleteNotificationDetails,
-  ): Promise<boolean> {
+  ): Promise<{ ok: boolean; receipt?: string }> {
     const useSafariNativeNotification = getVoyagerBuildTarget() === 'safari';
-    if (!useSafariNativeNotification && !supportsExtensionNotifications()) return false;
+    if (!useSafariNativeNotification && !supportsExtensionNotifications()) return { ok: false };
 
     const site = completionSiteOf(sender);
-    if (!site || !(await isCompletionSwitchOn(site))) return false;
+    if (!site || !(await isCompletionSwitchOn(site))) return { ok: false };
     if (site === ENTERPRISE) {
-      if (useSafariNativeNotification) return false;
+      if (useSafariNativeNotification) return { ok: false };
       // System notifications can be visible on a lock screen. Discard even unsolicited details.
       details = {};
     }
@@ -147,7 +154,7 @@ export function createResponseNotifications() {
     // "notifications" is an optional permission (granted from the popup toggle or plugin switch);
     // the namespace check above is not reliable across grant/revoke, so verify
     // explicitly before attempting to create a notification.
-    if (!useSafariNativeNotification && !(await hasNotificationsPermission())) return false;
+    if (!useSafariNativeNotification && !(await hasNotificationsPermission())) return { ok: false };
 
     const conversationUrl = details.conversationUrl;
     const dedupKey = getTabDedupKey(
@@ -158,7 +165,7 @@ export function createResponseNotifications() {
     const now = Date.now();
     const lastShown = responseCompleteNotificationLastShown.get(dedupKey) ?? 0;
     if (now - lastShown < RESPONSE_COMPLETE_NOTIFICATION_DEDUP_MS) {
-      return true;
+      return { ok: true };
     }
 
     responseCompleteNotificationLastShown.set(dedupKey, now);
@@ -186,12 +193,11 @@ export function createResponseNotifications() {
             RESPONSE_COMPLETE_NOTIFICATION_MESSAGE_SEPARATOR.length,
     );
 
+    let receipt: string | undefined;
     try {
-      // An Enterprise tab may have changed organizations when clicked. Keep both the
-      // in-memory target and the worker-restart ID free of navigation information.
       const notificationId =
         site === ENTERPRISE
-          ? `${RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX}private-${crypto.randomUUID()}`
+          ? `${PRIVATE_PREFIX}${crypto.randomUUID()}`
           : `${RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX}${sender.tab?.id ?? RESPONSE_COMPLETE_UNKNOWN_TAB_ID}-${now}`;
       // The conversation is what the person recognizes; an untitled one is named by its site.
       const title = conversationTitle || SITE_LABELS[site];
@@ -202,15 +208,21 @@ export function createResponseNotifications() {
           : `${notificationMessage}${RESPONSE_COMPLETE_NOTIFICATION_MESSAGE_SEPARATOR}${userPrompt}`;
 
       if (useSafariNativeNotification) {
-        return await deliverSafariNativeNotification({
-          id: notificationId,
-          title,
-          body: message,
-          url: conversationUrl,
-        });
+        return {
+          ok: await deliverSafariNativeNotification({
+            id: notificationId,
+            title,
+            body: message,
+            url: conversationUrl,
+          }),
+        };
       }
 
-      if (site !== ENTERPRISE) {
+      if (site === ENTERPRISE) {
+        // The optional notifications API may first appear after worker startup.
+        registerClickListener();
+        if (await rememberEnterpriseTarget(notificationId, sender)) receipt = notificationId;
+      } else {
         responseCompleteNotificationTargets.set(notificationId, {
           conversationUrl,
           tabId: sender.tab?.id,
@@ -222,10 +234,11 @@ export function createResponseNotifications() {
         title,
         message,
       });
-      return true;
+      return receipt ? { ok: true, receipt } : { ok: true };
     } catch (error) {
+      if (receipt) await forgetEnterpriseTarget(receipt);
       console.warn('[Background] Failed to show response completion notification:', error);
-      return false;
+      return { ok: false };
     }
   }
 
@@ -289,12 +302,25 @@ export function createResponseNotifications() {
   }
 
   async function openResponseCompleteNotification(notificationId: string): Promise<void> {
+    const privateAlert = notificationId.startsWith(PRIVATE_PREFIX);
+    const address = privateAlert ? await takeEnterpriseTarget(notificationId) : null;
     const target = responseCompleteNotificationTargets.get(notificationId);
     responseCompleteNotificationTargets.delete(notificationId);
 
     try {
       await browser.notifications.clear(notificationId);
     } catch {}
+
+    if (privateAlert) {
+      if (
+        address &&
+        (await isCompletionSwitchOn(ENTERPRISE)) &&
+        (await hasNotificationsPermission())
+      ) {
+        await focusEnterpriseTarget(notificationId, address);
+      }
+      return;
+    }
 
     const tabId = target?.tabId ?? getResponseCompleteNotificationTabId(notificationId);
     if (typeof tabId === 'number') {
@@ -314,12 +340,20 @@ export function createResponseNotifications() {
     }
   }
 
-  function registerClickListener(): void {
-    chrome.notifications?.onClicked?.addListener?.((notificationId) => {
-      if (!notificationId.startsWith(RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX)) return;
-      void openResponseCompleteNotification(notificationId);
-    });
+  function onClicked(id: string) {
+    if (id.startsWith(RESPONSE_COMPLETE_NOTIFICATION_ID_PREFIX))
+      return openResponseCompleteNotification(id);
   }
+  function onClosed(id: string) {
+    if (id.startsWith(PRIVATE_PREFIX)) return forgetEnterpriseTarget(id);
+  }
+  function registerClickListener(): void {
+    const api = chrome.notifications;
+    if (api?.onClicked && !api.onClicked.hasListener?.(onClicked))
+      api.onClicked.addListener(onClicked);
+    if (api?.onClosed && !api.onClosed.hasListener?.(onClosed)) api.onClosed.addListener(onClosed);
+  }
+
   function handle(
     message: { type: string; payload?: unknown },
     sender: chrome.runtime.MessageSender,
@@ -334,14 +368,13 @@ export function createResponseNotifications() {
       | undefined;
     return (async () => {
       if (message?.type === 'gv.responseComplete.notify') {
-        const ok = await showResponseCompleteNotification(sender, {
+        return showResponseCompleteNotification(sender, {
           conversationUrl:
             typeof payload?.conversationUrl === 'string' ? payload.conversationUrl : undefined,
           conversationTitle:
             typeof payload?.conversationTitle === 'string' ? payload.conversationTitle : undefined,
           userPrompt: typeof payload?.userPrompt === 'string' ? payload.userPrompt : undefined,
         });
-        return { ok };
       }
 
       if (message?.type === SAFARI_NOTIFICATION_PERMISSION_REQUEST) {

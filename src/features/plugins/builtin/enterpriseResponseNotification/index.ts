@@ -8,6 +8,8 @@ import { sendSiteOf, trackUserSends } from '@/features/plugins/sends/trackUserSe
 import { hasEnterpriseResponseStatus } from '@/pages/content/export/sites/enterpriseResponseStatus';
 import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 
+import { acceptCompletionClick } from './receipt';
+
 /** A send is confirmed only once the new user turn matches the draft in this session. */
 export function activateEnterpriseResponseNotification(scope: PluginScope): void {
   const adapter = requireBundledSiteAdapter(ENTERPRISE_SITE_ID);
@@ -37,12 +39,26 @@ export function activateEnterpriseResponseNotification(scope: PluginScope): void
       turn.getAttribute('data-turn-id') === turnKey &&
       bar.isConnected;
     const composer = bar.shadowRoot ?? bar;
+    const readReply = (summary: Element | null) => {
+      const markdown = summary?.shadowRoot?.querySelector('ucs-response-markdown');
+      return markdown?.shadowRoot?.querySelector<HTMLElement>('.markdown-document') ?? null;
+    };
+    const canReturn = () => {
+      if (!current() || latestTurn() !== turn || composer.querySelector(stopButton)) return false;
+      const summary = turn.querySelector(assistantTurn);
+      return (
+        !!summary &&
+        !hasEnterpriseResponseStatus(summary) &&
+        !!readReply(summary)?.textContent?.trim()
+      );
+    };
     const watch = new PluginScope();
     const completion = createResponseNotificationCore({
       evaluate: () => evaluate(),
       getLatestReply: () => null,
       readDetails: () => null,
-      beforeFlush: () => current() && latestTurn() === turn,
+      beforeFlush: canReturn,
+      onReceipt: (receipt) => acceptCompletionClick(run, receipt, canReturn),
       onGenerationEnd: () => void watch.dispose(),
     });
     run.effect(() => () => completion.stop());
@@ -88,8 +104,7 @@ export function activateEnterpriseResponseNotification(scope: PluginScope): void
       if (summary && hasEnterpriseResponseStatus(summary)) return stop();
       const footer = summary && turn.querySelector('ucs-answer-footer');
       const actions = footer?.shadowRoot?.querySelector('.utility-buttons.more-options-button');
-      const markdown = summary?.shadowRoot?.querySelector('ucs-response-markdown');
-      const reply = markdown?.shadowRoot?.querySelector<HTMLElement>('.markdown-document') ?? null;
+      const reply = readReply(summary);
       const decision = completion.observe({
         conversationKey,
         sessionEpoch: at,
