@@ -35,7 +35,7 @@ export function registerBackgroundRuntimeMessages(owners: {
   handleGeneratedUiMessage: MessageHandler;
   handleNotificationMessage: MessageHandler;
   handleStarredMessage: MessageHandler;
-  handleForkMessage(message: BackgroundRuntimeMessage): Promise<unknown> | null;
+  handleForkMessage: MessageHandler;
   handleCloudSyncMessage: MessageHandler;
   handleBridgeMessage: MessageHandler;
   announcements: {
@@ -151,7 +151,7 @@ export function registerBackgroundRuntimeMessages(owners: {
           sendResponse(await starredResponse);
           return;
         }
-        const forkResponse = owners.handleForkMessage(message);
+        const forkResponse = owners.handleForkMessage(message, sender);
         if (forkResponse) {
           sendResponse(await forkResponse);
           return;

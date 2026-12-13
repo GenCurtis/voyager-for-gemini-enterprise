@@ -2,19 +2,26 @@ import {
   enterpriseComposerContent,
   findEnterpriseComposer,
 } from '@/core/services/composer/enterprise';
-import { enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
+import {
+  enterpriseChatRoute,
+  enterpriseSession,
+  ENTERPRISE_SITE_ID,
+} from '@/core/services/enterpriseChatRoute';
 import { askConfirm } from '@/core/ui/confirm';
 import { createToaster } from '@/core/ui/toast/toaster';
 import { isUserEvent } from '@/core/utils/userEvent';
 import { ENTERPRISE_FORK_MANIFEST as manifest } from '@/features/plugins/builtin/enterpriseTools';
+import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
+import { sendSiteOf, trackUserSends } from '@/features/plugins/sends/trackUserSends';
 import { getCachedLanguage, getTranslationSync as t } from '@/utils/i18n';
 
 import { enterpriseCreationTarget } from '../createMode/enterprise';
 import { FILL_MESSAGES, startCreationFill } from '../createMode/fill';
 import { createEnterpriseAnswerActions } from '../enterpriseAnswerActions';
 import { readEnterpriseDialogue } from '../enterpriseDialogue';
+import { branchStyles, createEnterpriseBranches, changeBranch } from './enterpriseBranches';
 import { composeForkInputWithContext } from './forkContext';
 import { FORK_ICON } from './forkIcon';
 import { buildForkMarkdown, buildForkMarkdownFilename, downloadMarkdownFile } from './markdown';
@@ -31,24 +38,55 @@ type State =
   | { status: 'idle' }
   | { status: 'choosing'; source: Source }
   | { status: 'reading'; source: Source; mode: Choice }
-  | { status: 'filling'; source: Source; message: string };
+  | { status: 'filling'; source: Source; message: string }
+  | {
+      status: 'draft';
+      home: string;
+      parent: string;
+      sourceTurn: string;
+      message: string;
+      assigned?: string;
+    };
 type Event =
   | { type: 'ask'; source: Source }
   | { type: 'chosen'; mode: Choice }
   | { type: 'fill'; message: string }
-  | { type: 'route'; href: string; home?: string }
+  | { type: 'route'; href: string; scope?: string; path?: string }
+  | { type: 'filled'; parent: string }
   | { type: 'done' };
 
 function transition(state: State, event: Event): State {
   if (event.type === 'done') return { status: 'idle' };
   if (state.status === 'idle')
     return event.type === 'ask' ? { status: 'choosing', source: event.source } : state;
+  if (state.status === 'draft') {
+    if (event.type === 'ask') return { status: 'choosing', source: event.source };
+    if (event.type !== 'route') return state;
+    if (
+      event.scope !== state.home ||
+      event.path === state.parent ||
+      (state.assigned && event.path !== state.assigned)
+    )
+      return { status: 'idle' };
+    return event.path && !state.assigned ? { ...state, assigned: event.path } : state;
+  }
   const { source } = state;
   if (event.type === 'route') {
-    if (event.href === source.href || (state.status === 'filling' && event.home === source.home))
+    if (
+      event.href === source.href ||
+      (state.status === 'filling' && !event.path && event.scope === source.home)
+    )
       return state;
     return { status: 'idle' };
   }
+  if (state.status === 'filling' && event.type === 'filled')
+    return {
+      status: 'draft',
+      home: source.home,
+      parent: event.parent,
+      sourceTurn: source.turnId,
+      message: state.message,
+    };
   if (state.status === 'choosing' && event.type === 'chosen')
     return { status: 'reading', source, mode: event.mode };
   if (state.status === 'reading' && event.type === 'fill')
@@ -132,6 +170,37 @@ export function activateEnterpriseFork(scope: PluginScope): void {
               })
               .finally(() => send({ type: 'done' }));
           },
+          draft(stay) {
+            const site = sendSiteOf(requireBundledSiteAdapter(ENTERPRISE_SITE_ID));
+            if (!site) return stay.send({ type: 'done' });
+            const { message, sourceTurn, parent } = stay.state();
+            stay.scope.timer(() => stay.send({ type: 'done' }), 120_000);
+            trackUserSends(stay.scope, { ...site, homeDraft: message }, (sent) => {
+              const child = enterpriseSession(location.href);
+              if (
+                !stay.signal.aborted &&
+                sent.fromHome &&
+                child &&
+                child.key === sent.conversationKey &&
+                child.path !== parent
+              ) {
+                void changeBranch('link', {
+                  parent,
+                  sourceTurn,
+                  child: child.path,
+                  firstTurn: sent.turnKey,
+                }).then((ok) => {
+                  if (
+                    !ok &&
+                    !scope.isDisposed &&
+                    enterpriseSession(location.href)?.key === child.key
+                  )
+                    failed();
+                });
+              }
+              stay.send({ type: 'done' });
+            });
+          },
           filling(stay) {
             stay.scope.effect(
               () =>
@@ -147,7 +216,14 @@ export function activateEnterpriseFork(scope: PluginScope): void {
                         durationMs: 6000,
                       });
                   },
-                  settled: () => stay.send({ type: 'done' }),
+                  settled(result) {
+                    const parent = enterpriseSession(stay.state().source.href);
+                    stay.send(
+                      result === 'filled' && parent
+                        ? { type: 'filled', parent: parent.path }
+                        : { type: 'done' },
+                    );
+                  },
                 }),
               'fill',
             );
@@ -156,7 +232,13 @@ export function activateEnterpriseFork(scope: PluginScope): void {
       },
       { status: 'idle' },
     );
+    const branches = createEnterpriseBranches(
+      () => controls.refresh(),
+      failed,
+      () => toast.show({ message: t(FILL_MESSAGES.busy), tone: 'error', durationMs: 6000 }),
+    );
     const controls = createEnterpriseAnswerActions({
+      extraStyles: branchStyles,
       className,
       styleId: 'gv-enterprise-fork-style',
       mount({ turnId }, current) {
@@ -178,9 +260,12 @@ export function activateEnterpriseFork(scope: PluginScope): void {
             source: { turnId, button, current, href: location.href, home: route.scope },
           });
         };
+        const row = branches.mount(button, turnId, current);
         return {
           button,
+          relabel: row.refresh,
           remove() {
+            row.remove();
             button.onclick = null;
             button.remove();
           },
@@ -188,15 +273,18 @@ export function activateEnterpriseFork(scope: PluginScope): void {
       },
     });
     controls.observe(() => {
+      branches.route();
       const route = enterpriseChatRoute(location.pathname);
       machine.send({
         type: 'route',
         href: location.href,
-        home: route?.session ? undefined : route?.scope,
+        scope: route?.scope,
+        path: enterpriseSession(location.href)?.path,
       });
     });
     return () => {
       controls.destroy();
+      branches.stop();
       toast.destroy();
       return machine.stop();
     };

@@ -11,6 +11,14 @@ import { installEnterpriseShadowDomSupport } from '../../enterpriseShadowDom';
 import { requestEnterpriseSession } from '../../export/sites/enterpriseSessionBridgeClient';
 import { activateEnterpriseFork } from '../enterpriseFork';
 
+// jsdom has no editing command for a shadow-root selection. Exercise the real fill lifecycle.
+vi.mock('@/core/services/composer', async (original) => ({
+  ...(await original<typeof import('@/core/services/composer')>()),
+  insertIntoComposer: (target: HTMLElement, text: string) => {
+    target.textContent = text;
+    return true;
+  },
+}));
 vi.mock('../../export/sites/enterpriseSessionBridgeClient', () => ({
   requestEnterpriseSession: vi.fn(),
 }));
@@ -183,6 +191,53 @@ it.each(['organization', 'disable', 'draft'])(
   },
 );
 
+it('a newer local update wins over a slow read, uses the host link and cancels a detached unlink prompt', async () => {
+  const local: { get: (key: string) => Promise<Record<string, unknown>> } = chrome.storage.local;
+  let finish!: (items: Record<string, unknown>) => void;
+  const key = 'gvForkNodes:gemini-enterprise:' + encodeURIComponent(home);
+  const link = {
+    parent: route,
+    sourceTurn: 'middle',
+    child: home + '/r/session/next',
+    firstTurn: 'child',
+  };
+  const panel = app.querySelector('ucs-nav-panel')!.shadowRoot!.querySelector('.nav-panel')!;
+  panel.insertAdjacentHTML(
+    'beforeend',
+    '<div class="sections-container"><ul class="conversation-list"><li><a class="list-item" href="' +
+      link.child +
+      '">Open</a></li></ul></div>',
+  );
+  const native = panel.querySelector<HTMLAnchorElement>('a.list-item')!;
+  const called = vi.fn((e: Event) => e.preventDefault());
+  native.addEventListener('click', called);
+  vi.spyOn(local, 'get').mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  activateEnterpriseFork(scope);
+  const onChange = vi.mocked(chrome.storage.onChanged.addListener).mock.calls.at(-1)![0];
+  onChange({ [key]: { newValue: [link] } }, 'local');
+  finish({ [key]: [] });
+  await tick();
+  const open = footer.querySelector<HTMLButtonElement>('.gv-enterprise-branch-open')!;
+  open.click();
+  expect(called).toHaveBeenCalledOnce();
+  expect(location.href).toBe(initial);
+  footer.querySelector<HTMLButtonElement>('.gv-enterprise-branch-remove')!.click();
+  expect(confirmDriver.isOpen()).toBe(true);
+  onChange({ [key]: { newValue: [] } }, 'local');
+  await tick();
+  expect(confirmDriver.isOpen()).toBe(false);
+  expect(open.isConnected).toBe(false);
+  open.click();
+  expect(called).toHaveBeenCalledOnce();
+  await scope.dispose();
+  expect(chrome.storage.onChanged.removeListener).toHaveBeenCalledWith(onChange);
+});
+
 it('requests only the native new chat link and stops before sending', async () => {
   activateEnterpriseFork(scope);
   button().click();
@@ -201,3 +256,72 @@ it('refuses a stale capture whose question no longer matches the visible turn', 
   vi.mocked(requestEnterpriseSession).mockResolvedValue(capture(stale));
   expect(await readEnterpriseDialogue(scope.signal, 'middle')).toBeNull();
 });
+
+it.each(['matches', 'changed', 'different workspace', 'disabled', 'expired', 'revisit'])(
+  'only associates an explicitly submitted fork with its confirmed first turn (%s)',
+  async (scenario) => {
+    const sent = vi.mocked(chrome.runtime.sendMessage);
+    sent.mockClear();
+    const commands = () =>
+      sent.mock.calls
+        .map(([message]): unknown => message)
+        .filter(
+          (m) => m && typeof m === 'object' && 'type' in m && m.type === 'gv.fork.enterprise',
+        );
+    const bar = app.querySelector('ucs-search-bar')!.shadowRoot!;
+    const submit = bar.appendChild(document.createElement('button'));
+    submit.className = 'send-button submit';
+    activateEnterpriseFork(scope);
+    button().click();
+    confirmDriver.answer(confirmDriver.labels().at(-1)!);
+    await tick();
+    app.querySelector('.turn')!.remove();
+    await vi.advanceTimersByTimeAsync(800);
+    expect(field.textContent).toContain('Fork me');
+    expect(commands()).toEqual([]);
+    if (scenario === 'disabled') await scope.dispose();
+    if (scenario === 'expired') await vi.advanceTimersByTimeAsync(121_000);
+    if (scenario === 'changed') field.textContent = 'Unrelated question';
+    if (scenario === 'revisit') {
+      history.pushState({}, '', route);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      history.pushState({}, '', home);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+    field.append(' Next question');
+    const prompt = field.textContent;
+    submit.click();
+    const next =
+      (scenario === 'different workspace' ? home.replace('demo', 'alt') : home) +
+      '/r/session/second';
+    history.pushState({}, '', next);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    const row = app.appendChild(document.createElement('div'));
+    row.className = 'turn';
+    row.dataset.turnId = 'turn:second';
+    row.innerHTML = '<div class="question-wrapper"></div>';
+    row.firstElementChild!.textContent = prompt;
+    await tick();
+    expect(commands()).toEqual([]);
+    submit.className = 'send-button stop';
+    await tick();
+    expect(commands()).toEqual(
+      scenario === 'matches'
+        ? [
+            {
+              type: 'gv.fork.enterprise',
+              payload: {
+                op: 'link',
+                link: {
+                  parent: route,
+                  sourceTurn: 'middle',
+                  child: next,
+                  firstTurn: 'turn:second',
+                },
+              },
+            },
+          ]
+        : [],
+    );
+  },
+);

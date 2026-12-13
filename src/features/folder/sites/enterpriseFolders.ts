@@ -2,7 +2,7 @@ import {
   ENTERPRISE_CONVERSATION_PREFIX,
   ENTERPRISE_ORIGIN,
   ENTERPRISE_SITE_ID,
-  enterpriseChatRoute,
+  enterprisePage,
   enterpriseSession,
 } from '@/core/services/enterpriseChatRoute';
 
@@ -18,16 +18,13 @@ const site = ENTERPRISE_SITE_ID as DerivedFolderPlatform;
 const origin = ENTERPRISE_ORIGIN;
 
 export function enterpriseFolders(pageUrl: string) {
-  if (!URL.canParse(pageUrl)) return null;
-  const page = new URL(pageUrl);
-  if (page.origin !== origin || page.username || page.password) return null;
-  const scope = enterpriseChatRoute(page.pathname)?.scope;
+  const scope = enterprisePage(pageUrl)?.scope;
   if (!scope) return null;
   const bucket = `${site}:${encodeURIComponent(scope)}`;
   const base = catalogFolderBucket(
     site,
     {
-      hosts: [page.hostname],
+      hosts: [new URL(origin).hostname],
       folderStorageKey: `gvFolderData:${bucket}`,
       backupNamespace: `${bucket}-folders`,
       pageBackups: false,

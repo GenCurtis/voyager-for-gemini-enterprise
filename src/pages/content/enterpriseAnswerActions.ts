@@ -41,11 +41,15 @@ interface Control {
 export function createEnterpriseAnswerActions(options: {
   className: string;
   styleId: string;
+  extraStyles?: string;
   canMount?: () => boolean;
   mount(answer: EnterpriseAnswer, current: () => boolean): Control;
 }) {
   const dom = new EnterpriseAnswerDom();
-  const styles = createShadowStyles(buttonStyle(options.className), options.styleId);
+  const styles = createShadowStyles(
+    buttonStyle(options.className) + (options.extraStyles ?? ''),
+    options.styleId,
+  );
   const mounted = new Map<HTMLElement, Control & { answer: EnterpriseAnswer }>();
   let stopWatching: (() => void) | undefined;
   let path = '';

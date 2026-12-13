@@ -17,7 +17,7 @@ export function enterpriseChatRoute(pathname: string): { scope: string; session?
 }
 
 /** A legacy star carries a full URL, while links in the site adapter can be root-relative. */
-export function enterpriseSession(href: string, allowRelative = false) {
+export function enterprisePage(href: string, allowRelative = false) {
   let url: URL;
   try {
     const relative = allowRelative && href.startsWith('/') && !href.startsWith('//');
@@ -27,7 +27,12 @@ export function enterpriseSession(href: string, allowRelative = false) {
   }
   if (url.origin !== ENTERPRISE_ORIGIN || url.username || url.password) return null;
   const route = enterpriseChatRoute(url.pathname);
+  return route ? { ...route, path: url.pathname.replace(/\/$/, '') } : null;
+}
+
+export function enterpriseSession(href: string, allowRelative = false) {
+  const route = enterprisePage(href, allowRelative);
   if (!route?.session) return null;
-  const path = url.pathname.replace(/\/$/, '');
+  const { path } = route;
   return { id: route.session, path, key: `${ENTERPRISE_CONVERSATION_PREFIX}${path}` };
 }

@@ -2,50 +2,15 @@ import { logger } from '@/core/services/LoggerService';
 import { enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
-import { startMachine } from '@/features/plugins/runtime/stateMachine';
 import { getTranslationSync } from '@/utils/i18n';
 
 import { navigationApi } from './utils/navigationApi';
+import { watchLocalValue } from './utils/watchLocalValue';
 
 const pickerSelector = 'ucs-model-selector';
 const itemSelector = 'md-menu.model-selector-menu > md-menu-item';
 const starClass = 'gv-enterprise-default-model';
-type Preference = { status: 'loading' } | { status: 'ready'; model: string | null };
-type Loaded = { type: 'value'; value: unknown };
-
-function watchPreference(key: string, refresh: () => void) {
-  const machine = startMachine<Preference, Loaded>(
-    {
-      id: 'enterprise-default-model',
-      transition: (_state, event) => ({
-        status: 'ready',
-        model: typeof event.value === 'string' ? event.value : null,
-      }),
-      effects: {
-        loading: (stay) => {
-          void chrome.storage.local
-            .get(key)
-            .then((items) => stay.send({ type: 'value', value: items[key] }))
-            .catch(() => stay.send({ type: 'value', value: null }));
-        },
-      },
-    },
-    { status: 'loading' },
-  );
-  const change = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-    if (area === 'local' && Object.hasOwn(changes, key))
-      machine.send({ type: 'value', value: changes[key].newValue });
-  };
-  chrome.storage.onChanged.addListener(change);
-  machine.subscribe(refresh);
-  return {
-    get: () => machine.state,
-    stop: () => {
-      chrome.storage.onChanged.removeListener(change);
-      void machine.stop();
-    },
-  };
-}
+const readModel = (value: unknown) => (typeof value === 'string' ? value : null);
 
 function modelName(row: HTMLElement): string {
   return (
@@ -62,7 +27,7 @@ export function startEnterpriseDefaultModel(): () => void {
   let applied = false;
   let frame = 0;
   let picker: Element | null = null;
-  let preference: ReturnType<typeof watchPreference> | undefined;
+  let preference: ReturnType<typeof watchLocalValue<string | null>> | undefined;
   const stars = new Map<HTMLElement, HTMLButtonElement>();
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(render);
@@ -84,17 +49,17 @@ export function startEnterpriseDefaultModel(): () => void {
       star.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        const value = preference?.get();
+        const snapshot = preference?.get();
         const target = modelName(row);
         if (
           !target ||
           scope !== enterpriseChatRoute(location.pathname)?.scope ||
-          value?.status !== 'ready'
+          snapshot?.status !== 'ready'
         )
           return;
         const key = keyFor(scope);
         const write =
-          value.model === target
+          snapshot.value === target
             ? chrome.storage.local.remove(key)
             : chrome.storage.local.set({ [key]: target });
         void write.catch((error) =>
@@ -122,7 +87,7 @@ export function startEnterpriseDefaultModel(): () => void {
     if (scope !== (route?.scope ?? '')) {
       preference?.stop();
       scope = route?.scope ?? '';
-      preference = scope ? watchPreference(keyFor(scope), schedule) : undefined;
+      preference = scope ? watchLocalValue(keyFor(scope), readModel, schedule) : undefined;
     }
     const next = route
       ? picker?.isConnected
@@ -146,11 +111,11 @@ export function startEnterpriseDefaultModel(): () => void {
         stars.delete(row);
       }
     if (!rows.length) return;
-    for (const row of rows) decorate(row, state.model);
+    for (const row of rows) decorate(row, state.value);
     // Rows exist before the menu opens. Apply once on home and respect later manual choices.
     if (!route || route.session || applied) return;
-    const target = rows.find((row) => modelName(row) === state.model);
-    if (state.model && !target) return;
+    const target = rows.find((row) => modelName(row) === state.value);
+    if (state.value && !target) return;
     applied = true;
     if (
       target &&

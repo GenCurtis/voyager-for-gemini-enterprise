@@ -1,4 +1,5 @@
 import { PREPARE_FIGURE_FRAMES_MESSAGE } from '@/core/gemini/deepResearch/figureFrames';
+import { ENTERPRISE_FORK_MESSAGE } from '@/core/services/enterpriseForkLinks';
 import { NOTIFICATION_ENABLEMENT_MESSAGE } from '@/core/types/notificationEnablement';
 import type { SyncPlatform } from '@/core/types/sync';
 import { FORM_FACTOR_MESSAGE } from '@/core/utils/formFactor';
@@ -155,6 +156,7 @@ const HANDLED_BACKGROUND_MESSAGE_TYPES = new Set([
   'gv.starred.reconcileConversationIds',
   'gv.starred.mergeCloud',
   'gv.starred.mergeSync',
+  ENTERPRISE_FORK_MESSAGE,
   'gv.fork.add',
   'gv.fork.remove',
   'gv.fork.getAll',

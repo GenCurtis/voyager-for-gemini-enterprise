@@ -1,4 +1,12 @@
 import { recordCloudSyncWrites } from '@/core/services/CloudSyncSnapshotService';
+import { enterprisePage } from '@/core/services/enterpriseChatRoute';
+import {
+  ENTERPRISE_FORK_MESSAGE,
+  enterpriseForkKey,
+  readForkLink,
+  readForkLinks,
+  wouldLoop,
+} from '@/core/services/enterpriseForkLinks';
 import { StorageKeys } from '@/core/types/common';
 import type { ForkNode, ForkNodesData } from '@/pages/content/fork/forkTypes';
 
@@ -105,6 +113,58 @@ class ForkNodesManager {
 
   private async saveToStorage(data: ForkNodesData): Promise<void> {
     await this.area.set({ [StorageKeys.FORK_NODES]: data });
+  }
+
+  /** Both endpoints must be in this sender's workspace. Only the new child can link itself. */
+  async enterprise(
+    payload: unknown,
+    sender?: chrome.runtime.MessageSender,
+  ): Promise<{ ok: boolean }> {
+    const refused = { ok: false };
+    if (
+      !isRecord(payload) ||
+      !sender ||
+      !chrome.runtime.id ||
+      sender.id !== chrome.runtime.id ||
+      sender.frameId !== 0 ||
+      !sender.tab?.url
+    )
+      return refused;
+    // On a same-document transition Chromium can retain the initial document URL.
+    // The top-level tab supplies the live session. Both must prove the same workspace.
+    const session = enterprisePage(sender.tab.url);
+    if (!session?.session || !sender.url || enterprisePage(sender.url)?.scope !== session.scope)
+      return refused;
+    const { scope } = session;
+    const { op } = payload;
+    const link = readForkLink(payload.link, scope);
+    if (
+      !link ||
+      (op !== 'link' && op !== 'remove') ||
+      (session.path !== link.child && !(op === 'remove' && session.path === link.parent))
+    )
+      return refused;
+    const key = enterpriseForkKey(scope);
+    return this.serialize(async () => {
+      const links = readForkLinks((await this.area.get([key]))[key], scope);
+      if (!links) return refused;
+      const index = links.findIndex((item) => item.child === link.child);
+      const saved = links[index];
+      const match =
+        saved?.parent === link.parent &&
+        saved.sourceTurn === link.sourceTurn &&
+        saved.firstTurn === link.firstTurn;
+      if (op === 'remove') {
+        if (!match) return refused;
+        links.splice(index, 1);
+      } else {
+        if (saved) return { ok: match };
+        if (wouldLoop(links, link)) return refused;
+        links.push(link);
+      }
+      await this.area.set({ [key]: links });
+      return { ok: true };
+    });
   }
 
   async addForkNode(node: ForkNode): Promise<boolean> {
@@ -215,6 +275,7 @@ class ForkNodesManager {
 }
 
 type ForkMessageRequest =
+  | { type: typeof ENTERPRISE_FORK_MESSAGE; payload: unknown }
   | { type: 'gv.fork.add'; payload: ForkNode }
   | { type: 'gv.fork.remove'; payload: Pick<ForkNode, 'conversationId' | 'turnId' | 'forkGroupId'> }
   | { type: 'gv.fork.getAll' }
@@ -223,7 +284,10 @@ type ForkMessageRequest =
   | { type: 'gv.fork.getGroup'; payload: Pick<ForkNode, 'forkGroupId'> };
 
 export interface ForkMessagesOwner {
-  handle(message: unknown): Promise<Record<string, unknown>> | null;
+  handle(
+    message: unknown,
+    sender?: chrome.runtime.MessageSender,
+  ): Promise<Record<string, unknown>> | null;
   getAllForkNodes(): Promise<ForkNodesData>;
 }
 
@@ -232,9 +296,11 @@ export function createForkMessagesOwner(area: StorageArea): ForkMessagesOwner {
   const manager = new ForkNodesManager(area);
   return {
     getAllForkNodes: () => manager.getAllForkNodes(),
-    handle(message) {
+    handle(message, sender) {
       const request = message as ForkMessageRequest | null;
       switch (request?.type) {
+        case ENTERPRISE_FORK_MESSAGE:
+          return manager.enterprise(request.payload, sender);
         case 'gv.fork.add':
           return manager.addForkNode(request.payload).then((added) => ({ ok: true, added }));
         case 'gv.fork.remove':

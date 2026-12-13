@@ -35,6 +35,8 @@ import { prepareSendTargets, type TrackingTargets, type SendTargetSource } from 
 export interface SendSite extends SendTargetSource {
   /** Whether the open chat is one the host keeps nowhere. */
   readonly isEphemeral?: () => boolean;
+  /** When set, accept only a first send that still includes the supplied draft at the start. */
+  readonly homeDraft?: string;
 }
 
 export interface UserSend {
@@ -143,6 +145,8 @@ export function trackUserSends(
         ? enterpriseFirstSend(doc, form, prompt)
         : null;
     if (!conversationKey && !first) return;
+    if (site.homeDraft !== undefined && (!first || !prompt.startsWith(compact(site.homeDraft))))
+      return;
     // One submission dispatches its events in one task; a later send is its own, with its own time.
     submitting = true;
     scope.timer(() => (submitting = false), 0);
