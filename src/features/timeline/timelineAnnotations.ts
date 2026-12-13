@@ -1,8 +1,9 @@
 /** A mark another feature pins to a turn of the conversation, drawn as a tick on the rail. */
-export interface TimelineAnnotation {
+export type TimelineAnnotation = (
+  | { readonly turnId: string; readonly prompt?: never }
+  | { readonly prompt: HTMLElement; readonly turnId?: never }
+) & {
   readonly id: string;
-  /** Timeline marker id of the turn holding it (`TimelineMarker.id`, e.g. Gemini's `s-<16hex>`). */
-  readonly turnId: string;
   /** Where in that turn it sits, 0 = turn top, 1 = turn bottom. */
   readonly progress: number;
   /** CSS color of the tick. */
@@ -11,7 +12,7 @@ export interface TimelineAnnotation {
   readonly label: string;
   /** Hover text; the label when omitted. */
   readonly title?: string;
-}
+};
 
 export interface PublishedAnnotation {
   readonly source: string;
@@ -34,6 +35,7 @@ function sameAnnotations(
       return (
         annotation.id === other.id &&
         annotation.turnId === other.turnId &&
+        annotation.prompt === other.prompt &&
         Object.is(annotation.progress, other.progress) &&
         annotation.color === other.color &&
         annotation.label === other.label &&
@@ -45,8 +47,8 @@ function sameAnnotations(
 
 /**
  * Page-wide meeting point between features that annotate turns (highlights) and whichever
- * timeline rail is mounted. Publishers hand over plain data; the rail decides where it goes, so
- * neither side reads the other's DOM.
+ * timeline rail is mounted. The rail resolves a prompt to its current marker. No text matching or
+ * stored ID conversion is needed for sites whose timeline assigns its own keys.
  */
 class TimelineAnnotations {
   private readonly sources = new Map<string, SourceEntry>();

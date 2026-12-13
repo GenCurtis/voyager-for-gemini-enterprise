@@ -286,6 +286,28 @@ describe('TimelineView rendering', () => {
       expect(tick()).toBeNull();
     });
 
+    it('binds a prompt published before the rail mounts by element, even with identical labels', () => {
+      const rows = [marker(0), marker(1), marker(2)];
+      rows[1].summary = rows[0].summary;
+      const prompt = document.body.appendChild(rows[1].element);
+      try {
+        timelineAnnotations.publish(
+          'test',
+          [{ id: 'entry', prompt, progress: 0, color: 'green', label: 'Open' }],
+          () => {},
+        );
+        const { view } = setup(rows);
+        view.render();
+        const tick = () => document.querySelector<HTMLElement>('.gv-timeline-annotation');
+        expect(tick()?.style.top).toBe(Math.round(view.yPositions[1]) + 'px');
+        prompt.remove();
+        view.render();
+        expect(tick()).toBeNull();
+      } finally {
+        prompt.remove();
+      }
+    });
+
     it('takes its ticks with it when the rail is torn down', () => {
       const { view } = setup();
       timelineAnnotations.publish(

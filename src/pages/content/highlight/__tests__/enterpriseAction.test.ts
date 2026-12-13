@@ -9,6 +9,7 @@ import { PluginHost } from '@/features/plugins/runtime/PluginHost';
 import { fireStateChange, mockState } from '@/features/plugins/runtime/PluginHost.testHarness';
 import { registerNativeHandler } from '@/features/plugins/runtime/nativeHandlers';
 import { BuiltinPluginSource } from '@/features/plugins/sources/BuiltinPluginSource';
+import { timelineAnnotations } from '@/features/timeline/timelineAnnotations';
 import { installEnterpriseShadowDomSupport } from '@/pages/content/enterpriseShadowDom';
 import { NATIVE_HANDLER_BINDINGS } from '@/pages/content/pluginNativeRegistration';
 
@@ -196,4 +197,35 @@ it('does not write a retained selection to a different organization after pushSt
     expect.objectContaining({ platform: ENTERPRISE_SITE_ID }),
     key.replace('demo', 'second'),
   );
+});
+
+it('links ticks to the live prompt, keeps the mark on settings changes and ignores stale ticks', async () => {
+  const md = mount();
+  await toggle(true);
+  document.dispatchEvent(new MouseEvent('mouseup'));
+  await settle();
+  button()!.click();
+  await settle();
+  const mark = md.querySelector<HTMLElement>('.gv-highlight-mark')!;
+  const scroll = vi.fn();
+  mark.scrollIntoView = scroll;
+  const current = () =>
+    timelineAnnotations.snapshot().find(({ source }) => source === 'highlight')?.annotation;
+  const prompt = document.querySelector('.question-wrapper')!;
+  expect(current()?.prompt).toBe(prompt);
+  expect(current()?.title).toBeUndefined();
+  timelineAnnotations.activate('highlight', 'h1');
+  expect(scroll).toHaveBeenCalledOnce();
+  for (const timelineMarkers of [false, true]) {
+    fireStateChange({ [id]: { enabled: true, installedAt: 1, settings: { timelineMarkers } } });
+    await host.whenSettled();
+    await settle();
+    expect(current()?.prompt).toBe(timelineMarkers ? prompt : undefined);
+    expect(md.querySelector('.gv-highlight-mark')).toBe(mark);
+  }
+  document.querySelector<HTMLElement>('[data-turn-id]')!.dataset.turnId = 'recycled';
+  timelineAnnotations.activate('highlight', 'h1');
+  expect(scroll).toHaveBeenCalledOnce();
+  await settle();
+  expect(current()).toBeUndefined();
 });

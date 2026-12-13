@@ -2,18 +2,28 @@ import enterprise from '../catalog/sites/gemini-enterprise/site.json';
 import type { PluginManifest } from '../types';
 
 /**
- * Fixed-id saved highlights and annotation UI, controlled by the existing
- * opt-in setting. `timelineMarkers` (whether saved highlights also mark the
- * timeline) is filled from `gvHighlightTimelineMarkersEnabled` and worded by
- * the extension's own messages, so the popup row and the in-page panel both
- * offer it from this one declaration.
+ * Both sites offer timeline ticks. Gemini binds its existing sync preference;
+ * Enterprise stores the choice in its own plugin settings.
  */
 function highlights(
   label: string,
-  target: Pick<PluginManifest, 'id' | 'engine' | 'matches' | 'contributes'>,
+  target: Pick<PluginManifest, 'id' | 'engine' | 'matches'>,
 ): PluginManifest {
   return {
     ...target,
+    contributes: {
+      settings: {
+        timelineMarkers: {
+          type: 'boolean',
+          label: 'Show highlights on timeline',
+          default: true,
+          messageKeys: {
+            label: 'showHighlightTimelineMarkers',
+            hint: 'showHighlightTimelineMarkersHint',
+          },
+        },
+      },
+    },
     name: `${label} · Highlights`,
     version: '1.0.0',
     description:
@@ -72,24 +82,10 @@ export const ENTERPRISE_HIGHLIGHT_MANIFEST = highlights(enterprise.label, {
   id: 'voyager.gemini-enterprise-highlight',
   engine: '>=2.4.1',
   matches: enterprise.matches,
-  contributes: {},
 });
 
 export const GEMINI_HIGHLIGHT_MANIFEST = highlights('Gemini', {
   id: 'voyager.gemini-highlight',
   engine: '>=1.2.0',
   matches: ['https://gemini.google.com/*'],
-  contributes: {
-    settings: {
-      timelineMarkers: {
-        type: 'boolean',
-        label: 'Show highlights on timeline',
-        default: true,
-        messageKeys: {
-          label: 'showHighlightTimelineMarkers',
-          hint: 'showHighlightTimelineMarkersHint',
-        },
-      },
-    },
-  },
 });

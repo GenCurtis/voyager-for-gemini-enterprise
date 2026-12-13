@@ -11,7 +11,7 @@ import {
 } from '@/features/timeline/timelineAnnotations';
 
 import { readServerTurnId } from '../fork/turnId';
-import { isVisibleHighlightMark } from './dom';
+import { type HighlightTurnDom, isVisibleHighlightMark } from './dom';
 import { translate } from './messages';
 
 const SOURCE = 'highlight';
@@ -45,6 +45,7 @@ export class HighlightTimelineAnnotations {
     private readonly records: ReadonlyMap<string, HighlightRecordV1>,
     private readonly marks: ReadonlyMap<string, readonly HTMLElement[]>,
     private readonly onActivate: (id: string) => void,
+    private readonly enterpriseTurns?: () => ReadonlyMap<string, HighlightTurnDom>,
   ) {}
 
   setEnabled(enabled: boolean): void {
@@ -52,20 +53,39 @@ export class HighlightTimelineAnnotations {
     this.render();
   }
 
-  render(): void {
+  render(mounted?: ReadonlyMap<string, HighlightTurnDom>): void {
     const annotations: TimelineAnnotation[] = [];
-    if (this.enabled && !this.destroyed) {
+    if (this.enabled && !this.destroyed && this.marks.size) {
+      // Share the mark renderer’s exact row set. A settings-only change has no render pass.
+      const byId = mounted ?? this.enterpriseTurns?.();
       for (const [id, record] of this.records) {
         const mark = this.marks.get(id)?.find(isVisibleHighlightMark);
-        const turn = mark?.closest<HTMLElement>(TURN_CONTAINER_SELECTOR);
-        const turnId = readServerTurnId(turn);
-        if (!mark || !turn || !turnId) continue;
-        annotations.push({
+        if (!mark) continue;
+        const annotation = {
           id,
-          turnId,
-          progress: progressInTurn(mark, turn),
           color: tickColor(record.color),
           label: translate('highlightTimelineAriaLabel', 'Open saved highlight'),
+        };
+        if (this.enterpriseTurns) {
+          const answer = byId?.get(record.turnId);
+          const row = answer?.userElement.closest<HTMLElement>('[data-turn-id]');
+          if (!answer || !row || !answer.assistantRoot.contains(mark)) continue;
+          // The host's turn key and the rail's repeated-prompt IDs are different.
+          // Leave the quote in its existing shadow tree, out of the page-wide tooltip.
+          annotations.push({
+            ...annotation,
+            prompt: answer.userElement,
+            progress: progressInTurn(mark, row),
+          });
+          continue;
+        }
+        const turn = mark.closest<HTMLElement>(TURN_CONTAINER_SELECTOR);
+        const turnId = readServerTurnId(turn);
+        if (!turn || !turnId) continue;
+        annotations.push({
+          ...annotation,
+          turnId,
+          progress: progressInTurn(mark, turn),
           title: record.anchor.quote.exact.replace(/\s+/g, ' ').trim().slice(0, 160),
         });
       }

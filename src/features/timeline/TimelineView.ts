@@ -79,6 +79,7 @@ export class TimelineView {
     this.annotationLayer = new TimelineAnnotationLayer(
       this.dotLayer,
       () => this.timelineStyle === 'compact',
+      (prompt) => state.markers.find(({ element }) => element === prompt)?.id,
     );
     this.placement = new TimelineRailPlacement({
       storagePrefix: options.storagePrefix,

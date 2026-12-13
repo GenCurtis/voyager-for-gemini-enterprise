@@ -30,7 +30,7 @@ import { HighlightNavigation, type HighlightNavigationResult } from './Highlight
 import { HighlightSurface } from './HighlightSurface';
 import { HIGHLIGHT_EXACT_MAX_BYTES, buildHighlightAnchor } from './anchor';
 import { HighlightClient, highlightClient } from './client';
-import { getHighlightSelectionContext } from './dom';
+import { getHighlightSelectionContext, isVisibleHighlightMark } from './dom';
 import { HighlightTimelineAnnotations } from './highlightTimelineAnnotations';
 import { getSaveFailureMessage, translate } from './messages';
 import { type MutationIdentity, isAccountSwitch, isSameMutationPage } from './mutationIdentity';
@@ -105,7 +105,16 @@ export class HighlightManager {
   private readonly timelineAnnotations = new HighlightTimelineAnnotations(
     this.records,
     this.marks.elements,
-    (id) => void this.navigateToHighlight(id),
+    (id) => {
+      if (this.enterpriseDom) {
+        this.checkRoute();
+        const record = this.records.get(id);
+        const mark = this.marks.elements.get(id)?.find(isVisibleHighlightMark);
+        if (!record || !mark || !this.marks.owns(mark, record)) return;
+      }
+      this.navigateToHighlight(id);
+    },
+    this.enterpriseDom ? () => this.marks.collectTurns(this.records) : undefined,
   );
 
   constructor(private readonly client: HighlightClient = highlightClient) {}
@@ -418,9 +427,9 @@ export class HighlightManager {
     }
     this.observer?.disconnect();
     try {
-      this.marks.render(this.records);
+      const turns = this.marks.render(this.records);
       this.surface.sync();
-      this.timelineAnnotations.render();
+      this.timelineAnnotations.render(turns);
       this.navigation.retryPending();
     } finally {
       this.observeDocument();

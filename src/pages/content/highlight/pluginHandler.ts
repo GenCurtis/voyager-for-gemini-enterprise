@@ -1,10 +1,4 @@
-/**
- * Gemini highlights as the packaged builtin plugin `voyager.gemini-highlight`
- * runs them. The plugin host mounts this only while `gvHighlightEnabled` is on
- * and fills `timelineMarkers` from `gvHighlightTimelineMarkersEnabled`; a change
- * of it arrives through `updateGeminiHighlightSettings` and shows or hides the
- * timeline ticks in place, without restarting the action.
- */
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import type { PluginSettings } from '@/features/plugins/types';
 
@@ -16,24 +10,13 @@ const timelineMarkersOf = (settings: PluginSettings): boolean => settings.timeli
 
 /** Own Highlight's action and annotation UI; storage and the shared toolbar stay in core. */
 export function activateGeminiHighlight(scope: PluginScope, settings: PluginSettings): void {
-  activateHighlight(scope, timelineMarkersOf(settings), false);
-}
-
-export function activateEnterpriseHighlight(scope: PluginScope): void {
-  activateHighlight(scope, false, true);
-}
-
-function activateHighlight(
-  scope: PluginScope,
-  timelineMarkers: boolean,
-  ownToolbar: boolean,
-): void {
+  const ownToolbar = isEnterpriseDocument(document);
   scope.effect(
     () => {
       // Gemini starts this service at page startup. Enterprise only needs it for this opt-in.
       const stopHost = ownToolbar ? startSelectionToolbarHost() : undefined;
       const stop = startHighlightAction();
-      setHighlightTimelineMarkersEnabled(timelineMarkers);
+      updateGeminiHighlightSettings(settings);
       let stopped = false;
       const stopOnce = () => {
         if (stopped) return;

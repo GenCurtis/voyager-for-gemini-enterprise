@@ -60,6 +60,17 @@ function researchPack() {
   );
 }
 
+function highlights() {
+  return lazyNativeHandler(
+    () =>
+      import('./highlight/pluginHandler').then((m) => ({
+        activate: m.activateGeminiHighlight,
+        updateSettings: m.updateGeminiHighlightSettings,
+      })),
+    true,
+  );
+}
+
 function inputCollapse() {
   return lazyNativeHandler(
     () =>
@@ -279,17 +290,8 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
   'voyager.gemini-quote-reply': lazyNativeHandler(() =>
     import('./quoteReply/pluginHandler').then((m) => ({ activate: m.activateGeminiQuoteReply })),
   ),
-  'voyager.gemini-enterprise-highlight': lazyNativeHandler(() =>
-    import('./highlight/pluginHandler').then((m) => ({ activate: m.activateEnterpriseHighlight })),
-  ),
-  'voyager.gemini-highlight': lazyNativeHandler(
-    () =>
-      import('./highlight/pluginHandler').then((m) => ({
-        activate: m.activateGeminiHighlight,
-        updateSettings: m.updateGeminiHighlightSettings,
-      })),
-    true,
-  ),
+  'voyager.gemini-enterprise-highlight': highlights(),
+  'voyager.gemini-highlight': highlights(),
   'voyager.gemini-prevent-auto-scroll': lazyNativeHandler(() =>
     import('./preventAutoScroll/pluginHandler').then((m) => ({
       activate: m.activateGeminiPreventAutoScroll,

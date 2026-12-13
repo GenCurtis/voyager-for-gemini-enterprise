@@ -209,16 +209,20 @@ export class HighlightMarks {
     return stillAnchored(marks, record, findHighlightTurn(record.turnId, this.enterprise));
   }
 
-  render(records: ReadonlyMap<string, HighlightRecordV1>): void {
+  collectTurns(records: ReadonlyMap<string, HighlightRecordV1>) {
     const rows = this.enterprise
       ? this.enterprise.collect(new Set(Array.from(records.values(), (record) => record.turnId)))
       : collectHighlightTurns();
-    const turns = new Map(
+    return new Map(
       rows.flatMap((turn) => {
         const resolved = resolveMountedHighlightTurnId(turn.turnId);
         return resolved ? [[resolved, turn] as const] : [];
       }),
     );
+  }
+
+  render(records: ReadonlyMap<string, HighlightRecordV1>) {
+    const turns = this.collectTurns(records);
     for (const [id, record] of records) {
       const normalizedTurnId = resolveStoredHighlightTurnId(record.turnId);
       const turn = normalizedTurnId ? turns.get(normalizedTurnId) : undefined;
@@ -250,6 +254,7 @@ export class HighlightMarks {
       elements.forEach(unwrapMark);
       this.marks.delete(id);
     }
+    return turns;
   }
 
   /** Restyle every mark of a saved highlight: its colour and whether it carries a note. */

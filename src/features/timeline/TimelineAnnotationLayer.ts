@@ -13,6 +13,7 @@ export class TimelineAnnotationLayer {
   constructor(
     private readonly dots: Pick<TimelineDotLayer, 'railLayout'>,
     private readonly isCompact: () => boolean,
+    private readonly markerFor: (prompt: HTMLElement) => string | undefined,
   ) {}
 
   mount(content: HTMLElement): void {
@@ -32,7 +33,11 @@ export class TimelineAnnotationLayer {
     const tabIndex = this.isCompact() ? -1 : 0;
     const placed = new Set<string>();
     for (const { source, annotation } of entries) {
-      const position = placeAnnotation(rail, annotation.turnId, annotation.progress);
+      const turnId = annotation.prompt
+        ? annotation.prompt.isConnected && this.markerFor(annotation.prompt)
+        : annotation.turnId;
+      if (!turnId) continue;
+      const position = placeAnnotation(rail, turnId, annotation.progress);
       if (position === null || !Number.isFinite(position)) continue;
       const key = `${source}\u0000${annotation.id}`;
       placed.add(key);
