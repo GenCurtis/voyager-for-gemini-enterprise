@@ -1,6 +1,6 @@
-import { buildKatexExportStyles } from './katexExportStyles';
 import { buildListExportStyles } from './listExportStyles';
 import { buildMermaidExportStyles } from './mermaidExportStyles';
+import { buildPDFPageStyles } from './pdfPageStyles';
 import { PDF_PRINT_CONTAINER_ID } from './pdfPrintDocument';
 
 export const PDF_PRINT_STYLES_ID = 'gv-pdf-print-styles';
@@ -38,95 +38,7 @@ export function injectPDFPrintStyles(fontSize?: number): void {
 
       /* Show print container when printing */
       @media print {
-        /* Hide everything except print container */
-        body.${PDF_PRINT_BODY_CLASS} > *:not(#${PDF_PRINT_CONTAINER_ID}) {
-          display: none !important;
-          visibility: hidden !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} {
-          display: block !important;
-          visibility: visible !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID},
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} * {
-          visibility: visible !important;
-        }
-
-        /* Force white print canvas to avoid dark-theme background leaks on trailing pages */
-        html,
-        body {
-          background: #fff !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} {
-          background: #fff !important;
-        }
-
-        /* Gemini immersive-mode print CSS may force descendants to display:none */
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} * {
-          display: revert !important;
-        }
-
-        ${buildKatexExportStyles(`body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID}`, true)}
-
-        /* Preserve KaTeX layout primitives after the global display override above.
-           Without these, sub/sup scripts (e.g. x_1) may become misaligned in PDF print. */
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex-display,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex-display > .katex,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex-display > .katex > .katex-html {
-          display: block !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .base,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .strut,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .vlist > span > span,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .mspace,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .mfrac .frac-line,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .rule,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .hline,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .hdashline,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .overline .overline-line,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .underline .underline-line,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .nulldelimiter,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .clap > .fix,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .llap > .fix,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .rlap > .fix,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .mtable .vertical-separator,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .mtable .arraycolsep,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .cd-vert-arrow,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .cd-label-left,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .cd-label-right {
-          display: inline-block !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .vlist-t {
-          display: inline-table !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .vlist-r {
-          display: table-row !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .vlist,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .vlist-s {
-          display: table-cell !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .vlist > span,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .katex-html > .newline,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .overlay,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex svg,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .stretchy {
-          display: block !important;
-        }
-
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .vbox,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .hbox,
-        body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .katex .thinbox {
-          display: inline-flex !important;
-        }
+        ${buildPDFPageStyles({ bodyClass: PDF_PRINT_BODY_CLASS, containerId: PDF_PRINT_CONTAINER_ID, coverClass: 'gv-print-cover-page' })}
 
         body.${PDF_PRINT_BODY_CLASS} #${PDF_PRINT_CONTAINER_ID} .gv-print-turn-text .katex {
           line-height: 1.2 !important;
@@ -147,12 +59,6 @@ export function injectPDFPrintStyles(fontSize?: number): void {
           display: block !important;
         }
 
-        /* Reset page styles */
-        @page {
-          margin: 2cm;
-          size: A4;
-        }
-
         /* Document container */
         .gv-print-document {
           font-family: Georgia, 'Times New Roman', serif;
@@ -165,14 +71,9 @@ export function injectPDFPrintStyles(fontSize?: number): void {
 
         /* Cover Page Header */
         .gv-print-cover-page {
-          min-height: 100vh;
           display: flex;
           align-items: center;
           justify-content: center;
-          page-break-after: always;
-          margin: 0;
-          padding: 0;
-          border: none;
         }
 
         .gv-print-cover-content {

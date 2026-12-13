@@ -4,8 +4,8 @@ import {
   createReportPrintContainer,
   type PrintableDocumentContent,
 } from './deepResearchPrintDocument';
-import { buildKatexExportStyles } from './katexExportStyles';
 import { buildMermaidExportStyles } from './mermaidExportStyles';
+import { buildPDFPageStyles } from './pdfPageStyles';
 
 export type { PrintableDocumentContent } from './deepResearchPrintDocument';
 
@@ -180,96 +180,7 @@ export class DeepResearchPDFPrintService {
       }
 
       @media print {
-        body.${this.PRINT_BODY_CLASS} > *:not(#${this.PRINT_CONTAINER_ID}) {
-          display: none !important;
-          visibility: hidden !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} {
-          display: block !important;
-          visibility: visible !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID},
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} * {
-          visibility: visible !important;
-        }
-
-        html,
-        body {
-          background: #fff !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} {
-          background: #fff !important;
-          /* The cover already fills the printable height. A host margin
-             would push its forced page break onto an otherwise empty page. */
-          margin: 0 !important;
-          padding: 0 !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} * {
-          display: revert !important;
-        }
-
-        ${buildKatexExportStyles(`body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID}`, true)}
-
-        /* Preserve KaTeX layout primitives after the global display override above.
-           Without these, sub/sup scripts (e.g. x_1) may become misaligned in PDF print. */
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex-display,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex-display > .katex,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex-display > .katex > .katex-html {
-          display: block !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .base,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .strut,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .vlist > span > span,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .mspace,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .mfrac .frac-line,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .rule,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .hline,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .hdashline,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .overline .overline-line,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .underline .underline-line,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .nulldelimiter,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .clap > .fix,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .llap > .fix,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .rlap > .fix,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .mtable .vertical-separator,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .mtable .arraycolsep,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .cd-vert-arrow,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .cd-label-left,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .cd-label-right {
-          display: inline-block !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .vlist-t {
-          display: inline-table !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .vlist-r {
-          display: table-row !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .vlist,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .vlist-s {
-          display: table-cell !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .vlist > span,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .katex-html > .newline,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .overlay,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex svg,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .stretchy {
-          display: block !important;
-        }
-
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .vbox,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .hbox,
-        body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .katex .thinbox {
-          display: inline-flex !important;
-        }
+        ${buildPDFPageStyles({ bodyClass: this.PRINT_BODY_CLASS, containerId: this.PRINT_CONTAINER_ID, coverClass: 'gv-dr-print-cover-page' })}
 
         body.${this.PRINT_BODY_CLASS} #${this.PRINT_CONTAINER_ID} .gv-dr-print-report .katex {
           line-height: 1.2 !important;
@@ -281,21 +192,11 @@ export class DeepResearchPDFPrintService {
           background: #fff;
         }
 
-        @page {
-          margin: 2cm;
-          size: A4;
-        }
-
         body.${this.PRINT_BODY_CLASS} .gv-dr-print-cover-page {
-          min-height: calc(297mm - 4cm);
           position: relative;
           display: flex !important;
           align-items: center !important;
           justify-content: center !important;
-          page-break-after: always;
-          margin: 0;
-          padding: 0;
-          border: none;
           text-align: center;
         }
 
@@ -327,11 +228,6 @@ export class DeepResearchPDFPrintService {
 
         body.${this.PRINT_BODY_CLASS} .gv-dr-print-meta p {
           margin: 0.3em 0;
-        }
-
-        /* Keep long source URLs and printed citation destinations inside the page. */
-        body.${this.PRINT_BODY_CLASS} .gv-dr-print-document a {
-          overflow-wrap: anywhere;
         }
 
         body.${this.PRINT_BODY_CLASS} .gv-dr-print-meta a {
