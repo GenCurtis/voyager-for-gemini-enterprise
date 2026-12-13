@@ -213,7 +213,10 @@ function createSelectionView(
   const alignSelectors = () => {
     const placed = Array.from(bindings.values()).flatMap((binding) => {
       const rect = binding.host.getBoundingClientRect();
-      return rect.width > 0 ? [{ binding, left: rect.left }] : [];
+      // Shadow messages use an inset even at zero width. A reply can become
+      // visible without another resize of the conversation root.
+      const shadow = binding.selector.getRootNode() instanceof ShadowRoot;
+      return shadow || rect.width > 0 ? [{ binding, left: rect.left, shadow }] : [];
     });
     if (placed.length === 0) return;
     if (
@@ -232,10 +235,7 @@ function createSelectionView(
     // Custom-element hosts (Enterprise's ucs-summary) live in a shadow root and
     // their paint/hit area does not extend into the page gutter. Keep their
     // checkboxes inside the host box instead of moving them to a shared column.
-    const preferInside = placed.some(
-      ({ binding }) =>
-        binding.host.shadowRoot !== null || binding.selector.getRootNode() instanceof ShadowRoot,
-    );
+    const preferInside = placed.some(({ shadow }) => shadow);
     const inGutter =
       !preferInside &&
       gutter >= COLUMN_ROOM_PX &&

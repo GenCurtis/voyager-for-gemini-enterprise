@@ -7,21 +7,17 @@
 const STYLE_ATTR = 'data-gv-export-selection-style';
 
 const SHADOW_SELECTION_CSS = `
-:host-context(.gv-export-select-mode) {
-  position: relative;
-  cursor: pointer;
-}
-:host-context(.gv-export-select-mode):host(.gv-export-msg-room) {
-  box-sizing: border-box;
-  padding-left: 36px;
-}
+:host-context(.gv-export-select-mode):host(.gv-export-msg-host),
 :host-context(.gv-export-select-mode) .gv-export-msg-host {
   position: relative;
   cursor: pointer;
 }
+/* The question bubble can set its own padding, and outer host rules beat
+   normal :host declarations on a response. Keep the column inside both. */
+:host-context(.gv-export-select-mode):host(.gv-export-msg-room),
 :host-context(.gv-export-select-mode) .gv-export-msg-host.gv-export-msg-room {
-  box-sizing: border-box;
-  padding-left: 36px;
+  box-sizing: border-box !important;
+  padding-left: 36px !important;
 }
 .gv-export-msg-selector {
   display: none;
