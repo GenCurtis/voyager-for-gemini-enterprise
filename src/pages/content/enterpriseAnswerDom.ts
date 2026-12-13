@@ -153,7 +153,7 @@ export class EnterpriseAnswerDom {
     return rows;
   }
 
-  collect(ids?: ReadonlySet<string>): EnterpriseAnswer[] {
+  ownedRows(ids?: ReadonlySet<string>) {
     const rows = this.rows();
     const session = this.route;
     if (!session) return [];
@@ -163,11 +163,16 @@ export class EnterpriseAnswerDom {
       if (!id || id !== id.trim() || (ids && !ids.has(id))) continue;
       byId.set(id, byId.has(id) ? null : row);
     }
+    return [...byId].flatMap(([id, row]) =>
+      row && this.owners.allows(row, session) ? [{ id, row, last: row === rows.at(-1) }] : [],
+    );
+  }
+
+  collect(ids?: ReadonlySet<string>): EnterpriseAnswer[] {
     const turns: EnterpriseAnswer[] = [];
-    for (const [id, row] of byId) {
-      if (!row || !this.owners.allows(row, session)) continue;
+    for (const { id, row, last } of this.ownedRows(ids)) {
       // Regeneration may leave the previous footer on the last row briefly.
-      if (row === rows.at(-1) && document.querySelector(site.export.generating)) continue;
+      if (last && document.querySelector(site.export.generating)) continue;
       const turn = answerOf(row, id);
       if (turn) turns.push(turn);
     }

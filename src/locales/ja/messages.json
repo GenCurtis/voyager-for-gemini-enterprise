@@ -1,4 +1,7 @@
 {
+  "enterpriseLastReplyTime": {
+    "message": "最後の応答セグメントの時刻"
+  },
   "enterpriseTurnInfoHint": {
     "message": "リクエストで指定されたモデル · 最初と最後の応答セグメントの時間差"
   },

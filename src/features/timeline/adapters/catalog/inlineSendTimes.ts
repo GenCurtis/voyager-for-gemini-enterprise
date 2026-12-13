@@ -5,15 +5,16 @@
  * host's turn, right-aligned with the bubble, and never inside the message, so
  * its text never joins the message's summary, send matching or export.
  */
+import { createShadowStyles } from '@/core/ui/shadowStyles';
 import { readTurnKey } from '@/features/plugins/sends/trackUserSends';
-
-import type { TimelineMarker } from '../../types';
+import timestampCss from '@/styles/contentStyle/241-message-timestamps.css?raw';
 
 const LABEL_CLASS = 'gv-timestamp gv-timestamp-user';
 
 /** One route's labels; `labelFor` gives a user turn's text, or `null` for none. */
 export class InlineSendTimes {
-  private markers: readonly TimelineMarker[] = [];
+  private readonly styles = createShadowStyles(timestampCss, 'gv-send-times-style');
+  private elements: readonly HTMLElement[] = [];
   /** Each label by the message element it sits above. */
   private readonly labels = new Map<HTMLElement, HTMLElement>();
 
@@ -22,15 +23,15 @@ export class InlineSendTimes {
     private readonly labelFor: (turnKey: string) => string | null,
   ) {}
 
-  update(markers: readonly TimelineMarker[]): void {
-    this.markers = markers;
+  update(elements: readonly HTMLElement[]): void {
+    this.elements = elements;
     this.render();
   }
 
   /** Brings the labels in line with the mounted messages, their stored times and the setting. */
   render(): void {
     const wanted = new Map<HTMLElement, string>();
-    for (const { element } of this.markers) {
+    for (const element of this.elements) {
       if (!element.isConnected || !element.parentElement) continue;
       const key = readTurnKey(element, this.turnKeyAttributes);
       const text = key === null ? null : this.labelFor(key);
@@ -52,11 +53,13 @@ export class InlineSendTimes {
       if (label.textContent !== text) label.textContent = text;
       if (label.nextSibling !== element) element.before(label);
     }
+    this.styles.sync([...this.labels.values()]);
   }
 
   destroy(): void {
+    this.styles.dispose();
     for (const label of this.labels.values()) label.remove();
     this.labels.clear();
-    this.markers = [];
+    this.elements = [];
   }
 }

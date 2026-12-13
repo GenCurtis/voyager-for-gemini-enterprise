@@ -9,6 +9,7 @@
  * dot's tooltip and above the user's message in the thread (`InlineSendTimes`).
  */
 import { StorageFactory } from '@/core/services/StorageService';
+import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import {
@@ -33,6 +34,13 @@ import {
   sendTimeOf,
 } from './sendTimesStore';
 
+export interface CatalogTimelineTimes {
+  ownerFor(url: string): TimelineTimestampOwner;
+}
+
+// One isolated content world per document. Its rail can stop and restart independently.
+let enterprisePage: CatalogSendTimestamps | null = null;
+
 /** Page-lifetime send times for one catalog site; each route's engine reads them through `ownerFor`. */
 export class CatalogSendTimestamps {
   private enabled = false;
@@ -45,9 +53,10 @@ export class CatalogSendTimestamps {
   /** The in-thread labels of each live route, redrawn when a time or the setting changes. */
   private readonly inline = new Set<InlineSendTimes>();
 
-  constructor(
+  private constructor(
     private readonly scope: PluginScope,
     private readonly site: SendSite,
+    private readonly onPageChange?: () => void,
   ) {
     let settingChanged = false;
     scope.effect(() => {
@@ -113,6 +122,8 @@ export class CatalogSendTimestamps {
   }
 
   private renderInline(): void {
+    if (this.scope.isDisposed) return;
+    this.onPageChange?.();
     for (const labels of this.inline) labels.render();
   }
 
@@ -133,37 +144,67 @@ export class CatalogSendTimestamps {
     void readConversationTimes(conversationKey).then((times) => this.merge(conversationKey, times));
   }
 
-  /** The tooltip and in-thread times for the conversation at `url`. */
-  ownerFor(url: string): TimelineTimestampOwner {
-    const conversationKey = sendConversationKey(this.site, url);
-    const keyByMarker = new Map<string, string>();
-    const inline = new InlineSendTimes(this.site.turnKeyAttributes, (key) =>
-      this.label(conversationKey, key),
+  /** The Enterprise page renders inline times even when its rail is disabled. */
+  static startEnterprisePage(scope: PluginScope, site: SendSite, render: () => void) {
+    const times = new CatalogSendTimestamps(scope, site, render);
+    const inline = new InlineSendTimes(site.turnKeyAttributes, (turnKey) =>
+      times.label(sendConversationKey(site, location.href), turnKey),
     );
-    this.inline.add(inline);
-    if (conversationKey) this.load(conversationKey);
+    enterprisePage = times;
+    scope.effect(() => () => {
+      if (enterprisePage === times) enterprisePage = null;
+      inline.destroy();
+    });
     return {
-      // The rail never waits for stored times; a tooltip shows whatever has loaded.
-      init: () => Promise.resolve(),
-      update: (_previous, next) => {
-        // A marker keeps its element after the host unmounts it; read keys while it is in the page.
-        for (const marker of next) {
-          if (!marker.element.isConnected) continue;
-          const key = readTurnKey(marker.element, this.site.turnKeyAttributes);
-          if (key === null) keyByMarker.delete(marker.id);
-          else keyByMarker.set(marker.id, key);
+      update(questions: readonly HTMLElement[]) {
+        const key = sendConversationKey(site, location.href);
+        if (times.enabled && key) times.load(key);
+        inline.update(questions);
+      },
+      formatReply(time: number) {
+        return times.enabled ? times.formatter.formatAbsoluteTime(time) : null;
+      },
+    };
+  }
+
+  /** Resolve the Enterprise service on hover. Page startup can finish after rail startup. */
+  static forTimeline(scope: PluginScope, site: SendSite): CatalogTimelineTimes {
+    const own = site.siteId !== ENTERPRISE_SITE_ID ? new CatalogSendTimestamps(scope, site) : null;
+    return {
+      ownerFor(url) {
+        const conversationKey = sendConversationKey(site, url);
+        const label = (turnKey: string) =>
+          (own ?? enterprisePage)?.label(conversationKey, turnKey) ?? null;
+        const keyByMarker = new Map<string, string>();
+        const inline = own && new InlineSendTimes(site.turnKeyAttributes, label);
+        if (own && inline) {
+          own.inline.add(inline);
+          if (conversationKey) own.load(conversationKey);
         }
-        inline.update(next);
-      },
-      formatTooltipTimestamp: (id) => {
-        const key = keyByMarker.get(id);
-        return key === undefined ? null : this.label(conversationKey, key);
-      },
-      // The engine is destroyed when the timeline stops or the route changes.
-      destroy: () => {
-        keyByMarker.clear();
-        this.inline.delete(inline);
-        inline.destroy();
+        return {
+          init: () => Promise.resolve(),
+          update: (_previous, next) => {
+            // Read keys while the turn is mounted. Virtualization may later detach the element.
+            for (const marker of next) {
+              if (!marker.element.isConnected) continue;
+              const key = readTurnKey(marker.element, site.turnKeyAttributes);
+              if (key === null) keyByMarker.delete(marker.id);
+              else keyByMarker.set(marker.id, key);
+            }
+            inline?.update(next.map(({ element }) => element));
+          },
+          formatTooltipTimestamp: (id) => {
+            const key = keyByMarker.get(id);
+            return key === undefined ? null : label(key);
+          },
+          destroy: () => {
+            keyByMarker.clear();
+            if (inline) {
+              own?.inline.delete(inline);
+              inline.destroy();
+            }
+          },
+        };
       },
     };
   }

@@ -1,4 +1,7 @@
 {
+  "enterpriseLastReplyTime": {
+    "message": "Last reply segment"
+  },
   "enterpriseTurnInfoHint": {
     "message": "Requested model · Time between the first and last reply segments"
   },

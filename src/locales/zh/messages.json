@@ -1,4 +1,7 @@
 {
+  "enterpriseLastReplyTime": {
+    "message": "最后一个回复片段的时间"
+  },
   "enterpriseTurnInfoHint": {
     "message": "请求指定的模型 · 首个到末个回复片段的时间跨度"
   },

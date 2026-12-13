@@ -1,4 +1,7 @@
 {
+  "enterpriseLastReplyTime": {
+    "message": "وقت آخر جزء من الرد"
+  },
   "enterpriseTurnInfoHint": {
     "message": "النموذج المطلوب · المدة بين أول مقطع وآخر مقطع من الرد"
   },

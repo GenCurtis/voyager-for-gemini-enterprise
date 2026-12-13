@@ -1,4 +1,7 @@
 {
+  "enterpriseLastReplyTime": {
+    "message": "最後一個回覆片段的時間"
+  },
   "enterpriseTurnInfoHint": {
     "message": "請求指定的模型 · 首個至末個回覆片段的時間跨度"
   },

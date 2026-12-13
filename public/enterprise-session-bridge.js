@@ -96,7 +96,18 @@
         ? replies.map((r) => Date.parse(r?.createTime)).filter(Number.isFinite)
         : [];
       var span = times.length > 1 ? times[times.length - 1] - times[0] : 0;
-      turns.push({ id: turn.turnId, model: typeof model === 'string' ? model : '', spanMs: span });
+      // Session creation can follow all replies. Only the last segment describes its own time.
+      var last = Array.isArray(replies) ? replies[replies.length - 1]?.createTime : null;
+      var lastReplyAt =
+        typeof last === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(last)
+          ? Date.parse(last)
+          : NaN;
+      turns.push({
+        id: turn.turnId,
+        model: typeof model === 'string' ? model : '',
+        spanMs: span,
+        ...(Number.isFinite(lastReplyAt) ? { lastReplyAt } : {}),
+      });
     }
     window.postMessage(
       { channel: CHANNEL, type: 'turnInfo', pathname: state.pathname, turns: turns },

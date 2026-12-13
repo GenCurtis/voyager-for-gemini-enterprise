@@ -1,4 +1,7 @@
 {
+  "enterpriseLastReplyTime": {
+    "message": "Время последнего фрагмента ответа"
+  },
   "enterpriseTurnInfoHint": {
     "message": "Запрошенная модель · Интервал между первым и последним фрагментами ответа"
   },

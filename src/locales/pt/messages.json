@@ -1,4 +1,7 @@
 {
+  "enterpriseLastReplyTime": {
+    "message": "Hora do último trecho da resposta"
+  },
   "enterpriseTurnInfoHint": {
     "message": "Modelo solicitado · Tempo entre o primeiro e o último segmento da resposta"
   },

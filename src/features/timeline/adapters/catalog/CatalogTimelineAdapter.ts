@@ -14,7 +14,7 @@ import { starConversationId } from './conversationId';
 import { type HistoryLoader, startHistoryLoader } from './historyLoader';
 import { HistoryMerge } from './historyMerge';
 import { mountedTurnsWithLaterReplies } from './laterReplies';
-import type { CatalogSendTimestamps } from './sendTimestamps';
+import type { CatalogTimelineTimes } from './sendTimestamps';
 import { turnSummary } from './turnHash';
 import { type Marker, type MountedTurn, mergeMountedTurns, rememberedMarkers } from './turnMerge';
 import { mountedOwnershipTurns } from './turnOwnership';
@@ -29,7 +29,7 @@ export class CatalogTimelineAdapter implements TimelineAdapter {
   constructor(
     config: CatalogTimelineConfig,
     ownership: CatalogTurnOwnership,
-    private readonly sendTimes: CatalogSendTimestamps | null = null,
+    private readonly sendTimes: CatalogTimelineTimes | null = null,
   ) {
     this.route = { siteId: config.siteId, url: location.href.split('#')[0] };
     this.mount = { anchor: () => document.body, position: config.position };

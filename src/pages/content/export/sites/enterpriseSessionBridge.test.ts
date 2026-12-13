@@ -93,6 +93,45 @@ it('keeps a captured response on its account path and ignores requests from othe
   );
 });
 
+it('publishes the last valid reply time independently of the later session save time', async () => {
+  const session = {
+    name: 'sessions/fixture',
+    turns: [
+      {
+        turnId: 'answer',
+        createdAt: '2026-01-01T12:00:30Z',
+        detailedAssistAnswer: {
+          replies: [{ createTime: '2026-01-01T12:00:00.200Z' }],
+        },
+      },
+      { turnId: 'other', detailedAssistAnswer: { replies: [{ createTime: '0' }] } },
+    ],
+  };
+  const { page } = installBridge(async () => ({
+    clone: () => ({ json: async () => ({ session }) }),
+  }));
+  await page.fetch('/widgetGetSession', {});
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenCalledExactlyOnceWith(
+      {
+        channel,
+        type: 'turnInfo',
+        pathname: route,
+        turns: [
+          {
+            id: 'answer',
+            model: '',
+            spanMs: 0,
+            lastReplyAt: Date.parse('2026-01-01T12:00:00.200Z'),
+          },
+          { id: 'other', model: '', spanMs: 0 },
+        ],
+      },
+      origin,
+    ),
+  );
+});
+
 it('publishes only attribution from the matching turn, without query or response content', async () => {
   const session = {
     name: 'sessions/fixture',
@@ -120,7 +159,14 @@ it('publishes only attribution from the matching turn, without query or response
         channel,
         type: 'turnInfo',
         pathname: route,
-        turns: [{ id: 'answer', model: 'test-model', spanMs: 3800 }],
+        turns: [
+          {
+            id: 'answer',
+            model: 'test-model',
+            spanMs: 3800,
+            lastReplyAt: Date.parse('2026-01-01T00:00:03.800Z'),
+          },
+        ],
       },
       origin,
     ),

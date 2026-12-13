@@ -27,7 +27,9 @@ export function activateCatalogTimeline(
   });
   ownership.begin();
   // Page lifetime: a send is stamped even while a route change rebuilds the engine.
-  const sendTimes = config.sendSite ? new CatalogSendTimestamps(scope, config.sendSite) : null;
+  const sendTimes = config.sendSite
+    ? CatalogSendTimestamps.forTimeline(scope, config.sendSite)
+    : null;
   // ChatGPT export's starred filter must read the ids this rail writes.
   scope.effect(
     () =>
