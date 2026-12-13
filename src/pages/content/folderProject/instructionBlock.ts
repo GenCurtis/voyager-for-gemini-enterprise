@@ -1,3 +1,5 @@
+export const MAX_FOLDER_INSTRUCTIONS = 10_000;
+
 const INSTRUCTIONS_START = '[System Instructions]';
 const INSTRUCTIONS_END = '[/System Instructions]';
 

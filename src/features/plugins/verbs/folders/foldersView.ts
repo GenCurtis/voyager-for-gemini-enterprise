@@ -12,6 +12,7 @@ import type { FolderCommands } from '@/features/folder/commands/folderCommands';
 import { ownBucket } from '@/features/folder/model/folderData';
 import type { AddVia } from '@/features/folder/owner/folderOwnerPolicy';
 import { FolderImportExportService } from '@/features/folder/services/FolderImportExportService';
+import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import type { FolderSelection } from '@/pages/content/folder/FolderSelection';
 import type { SiteFolderChange } from '@/pages/content/folder/SiteFolderStore';
@@ -26,6 +27,7 @@ import { type FloatingPanelHandle, mountFloatingPanel } from '@/pages/content/fo
 import type { FolderDropTarget } from '@/pages/content/folder/floatingTree/dropTargets';
 import type { AddCurrentState, TreeActions } from '@/pages/content/folder/floatingTree/shared';
 import { createFolderDialogs } from '@/pages/content/folder/folderDialogs';
+import { folderInstructionItem } from '@/pages/content/folder/folderInstructionItem';
 import { readCloudTooltip, readSyncTooltip } from '@/pages/content/folder/syncTooltip';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
@@ -97,7 +99,22 @@ export class SiteFoldersView {
     folderMenuItems?: TreeActions['folderMenuItems'],
   ): void {
     const { key, identity, page } = this.site;
-    this.folderMenuItems = folderMenuItems;
+    const bucket = this.site.localBucket;
+    this.folderMenuItems =
+      bucket && !this.site.section.tree.refusedOps.includes('setFolderInstructions')
+        ? (folder) => [
+            ...(folderMenuItems?.(folder) ?? []),
+            folderInstructionItem(
+              folder,
+              this.dialogs,
+              this.commands,
+              () =>
+                !this.scope.isDisposed &&
+                enterpriseFolders(location.href)?.row.config.storageKey === bucket,
+              () => this.notify(t('folder_save_error'), 'error'),
+            ),
+          ]
+        : folderMenuItems;
     this.scope.child(this.toaster, `${key}:toasts`);
     this.scope.effect(() => () => this.showFloatingEntry(false), `${key}:fab`);
     this.scope.effect(() => this.store.subscribe((change) => this.refresh(change)), `${key}:sync`);

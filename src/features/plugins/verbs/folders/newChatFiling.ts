@@ -35,6 +35,11 @@ export interface NewChatPort {
   readonly sendButton: string;
   /** The site's composer root key, where the folder chip sits; the field's parent without one. */
   readonly composerRoot: string | undefined;
+  readonly project?: {
+    hasInstructions(folderId: string): boolean;
+    insert(folderId: string): boolean;
+    subscribe(render: () => void): () => void;
+  };
   folderName(folderId: string): string | null;
   /** Whether the user has a folder to offer on the new chat. */
   hasFolders(): boolean;

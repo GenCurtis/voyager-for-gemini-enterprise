@@ -45,6 +45,7 @@ export type SiteFolderCommandsOptions = {
   policy: FolderSitePolicy;
   /** The site's id for a new folder; the id a tree proposes is not used. */
   newFolderId: (now: number) => string;
+  allowInstructions: boolean;
   /** The site's own handling of an edit, given the shared op runner. */
   overrides?: (applyOp: SiteFolderApply) => Partial<SiteFolderHandlers>;
   runBulk?: FolderCommands['runBulk'];
@@ -59,6 +60,7 @@ export function createSiteFolderCommands({
   store,
   policy,
   newFolderId,
+  allowInstructions,
   overrides,
   runBulk = () => Promise.resolve(unsupported()),
   outsideDrop,
@@ -130,7 +132,14 @@ export function createSiteFolderCommands({
     bufferNativeTitle: unsupported,
     flushNativeTitles: unsupported,
     syncNativeSidebarTitles: unsupported,
-    setFolderInstructions: unsupported,
+    async setFolderInstructions(body) {
+      if (!allowInstructions) return unsupported();
+      if (!store.ready) return failed('read_only');
+      const { data, outcome } = applyFolderOp(store.data, body, policy, Date.now());
+      if (outcome.kind !== 'saved') return outcome;
+      // A modal can only discard its draft after the write succeeds.
+      return (await store.replaceData(data)) ? outcome : failed('storage_error');
+    },
     reorderConversations: unsupported,
     removeConversationEverywhere: unsupported,
     renameConversation: unsupported,

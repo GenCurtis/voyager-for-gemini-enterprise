@@ -133,6 +133,7 @@ export function siteFoldersFromData(
       const commands = createPluginSiteCommands({
         store,
         policy,
+        allowInstructions: !row.tree.refusedOps.includes('setFolderInstructions'),
         importInto: transfer.importInto,
         overrides,
         readConversation: identity.read,

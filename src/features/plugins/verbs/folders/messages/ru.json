@@ -1,0 +1,10 @@
+{
+  "folderProjectInsert": {
+    "message": "Вставить инструкции",
+    "description": "Insert the selected folder’s instructions into the editable draft"
+  },
+  "folderProjectInsertFailed": {
+    "message": "Не удалось вставить инструкции. Проверьте, нет ли в черновике вложений, форматирования или других инструкций.",
+    "description": "The draft cannot safely accept the project instructions"
+  }
+}

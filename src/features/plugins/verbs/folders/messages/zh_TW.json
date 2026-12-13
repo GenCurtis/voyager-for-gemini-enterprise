@@ -1,0 +1,10 @@
+{
+  "folderProjectInsert": {
+    "message": "插入指令",
+    "description": "Insert the selected folder’s instructions into the editable draft"
+  },
+  "folderProjectInsertFailed": {
+    "message": "無法插入指令。請檢查草稿是否含附件、特殊格式或已有的指令。",
+    "description": "The draft cannot safely accept the project instructions"
+  }
+}

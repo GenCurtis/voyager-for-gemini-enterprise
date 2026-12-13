@@ -50,6 +50,7 @@ export interface PluginSiteCommandsOptions {
   policy: FolderSitePolicy;
   /** The site's file import (`SiteTransfer.importInto`). */
   importInto: (raw: unknown, current: FolderData) => Promise<SiteImportOutcome>;
+  allowInstructions: boolean;
   overrides?: SiteFolderCommandsOptions['overrides'];
   /** The site's conversation a dropped link names, to file a row dragged from its sidebar. */
   readConversation?: (url: string) => { conversationId: string; url: string } | null;
@@ -60,6 +61,7 @@ export function createPluginSiteCommands({
   store,
   policy,
   importInto,
+  allowInstructions,
   overrides,
   readConversation,
 }: PluginSiteCommandsOptions): FolderCommands {
@@ -82,6 +84,7 @@ export function createPluginSiteCommands({
     store,
     policy,
     newFolderId: newSiteFolderId,
+    allowInstructions,
     overrides,
     outsideDrop: readConversation
       ? (payload) => {

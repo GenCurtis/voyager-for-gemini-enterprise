@@ -1,0 +1,10 @@
+{
+  "folderProjectInsert": {
+    "message": "지침 삽입",
+    "description": "Insert the selected folder’s instructions into the editable draft"
+  },
+  "folderProjectInsertFailed": {
+    "message": "지침을 삽입할 수 없습니다. 초안에 첨부파일, 서식 또는 기존 지침이 있는지 확인하세요.",
+    "description": "The draft cannot safely accept the project instructions"
+  }
+}

@@ -121,6 +121,14 @@ button:disabled {
   color: var(--gv-chip-muted);
 }
 
+.instructions {
+  flex: none;
+  padding-inline: 8px;
+  border-inline-start: 1px solid var(--gv-chip-outline);
+  color: var(--gv-chip-accent);
+}
+
+.instructions[hidden],
 .clear[hidden] {
   display: none;
 }

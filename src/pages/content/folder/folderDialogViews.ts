@@ -2,6 +2,7 @@ import type { Folder } from '@/core/types/folder';
 import { buildFolderIndex } from '@/features/folder/model/folderIndex';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
+import { MAX_FOLDER_INSTRUCTIONS } from '../folderProject/instructionBlock';
 import { FOLDER_COLORS, getFolderColor, isDarkMode } from './folderColors';
 
 export type DialogView = {
@@ -291,7 +292,7 @@ export function openInstructionsDialog(
 ): void {
   const previousFocus =
     document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const maxChars = 10000;
+  const maxChars = MAX_FOLDER_INSTRUCTIONS;
   const overlay = document.createElement('div');
   overlay.className = 'gv-fi-overlay';
   const view = own(

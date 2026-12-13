@@ -1,0 +1,10 @@
+{
+  "folderProjectInsert": {
+    "message": "Inserir instruções",
+    "description": "Insert the selected folder’s instructions into the editable draft"
+  },
+  "folderProjectInsertFailed": {
+    "message": "Não foi possível inserir as instruções. Verifique se o rascunho contém anexos, formatação ou instruções anteriores.",
+    "description": "The draft cannot safely accept the project instructions"
+  }
+}

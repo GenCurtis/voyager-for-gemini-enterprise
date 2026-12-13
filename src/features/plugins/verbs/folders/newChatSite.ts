@@ -13,6 +13,7 @@ import { enterpriseCreationTarget } from '@/pages/content/createMode/enterprise'
 import { newChatTarget, samePath } from '@/pages/content/createMode/newChat';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
+import { insertProjectInstructions } from './enterpriseProject';
 import { openFolderPicker } from './folderPicker';
 import type { NewChatPort } from './newChatFiling';
 import type { SiteFoldersAdapter, SiteFoldersStore } from './types';
@@ -39,6 +40,7 @@ export function siteNewChatPort(
   if (!target || !composer || !sendButton) return null;
   const conversationIdOf = (href: string) => site.identity.conversationIdOf(href);
   const home = scoped ? target.path(location) : null;
+  const folderOf = (id: string) => store.data.folders.find((folder) => folder.id === id);
   return {
     requireConfirmedSend: scoped,
     newChatLink: () => (scoped && !conversationIdOf(location.href) ? null : target.link(document)),
@@ -58,8 +60,20 @@ export function siteNewChatPort(
     composer,
     sendButton,
     composerRoot: adapter?.selectors.composerRoot,
-    folderName: (folderId) =>
-      store.data.folders.find((folder) => folder.id === folderId)?.name ?? null,
+    folderName: (id) => folderOf(id)?.name ?? null,
+    project: scoped
+      ? {
+          hasInstructions: (id) => {
+            const instructions = folderOf(id)?.instructions;
+            return typeof instructions === 'string' && !!instructions.trim();
+          },
+          insert: (id) => {
+            const folder = folderOf(id);
+            return !!folder && store.ready && insertProjectInstructions(folder);
+          },
+          subscribe: (render) => store.subscribe(render),
+        }
+      : undefined,
     hasFolders: () => store.ready && store.data.folders.length > 0,
     pickFolder: (onSelect) =>
       store.ready

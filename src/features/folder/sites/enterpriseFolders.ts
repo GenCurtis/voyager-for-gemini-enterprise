@@ -24,7 +24,7 @@ export function enterpriseFolders(pageUrl: string) {
   const scope = enterpriseChatRoute(page.pathname)?.scope;
   if (!scope) return null;
   const bucket = `${site}:${encodeURIComponent(scope)}`;
-  const row = catalogFolderBucket(
+  const base = catalogFolderBucket(
     site,
     {
       hosts: [page.hostname],
@@ -34,6 +34,13 @@ export function enterpriseFolders(pageUrl: string) {
     },
     bucket,
   );
+  const row: typeof base = {
+    ...base,
+    tree: {
+      ...base.tree,
+      refusedOps: base.tree.refusedOps.filter((op) => op !== 'setFolderInstructions'),
+    },
+  };
   const prefix = `${ENTERPRISE_CONVERSATION_PREFIX}${scope}/r/session/`;
   const read = (href: string, relative = false) => {
     const session = enterpriseSession(href, relative);

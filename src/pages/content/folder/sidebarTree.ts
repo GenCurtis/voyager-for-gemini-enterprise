@@ -1,4 +1,4 @@
-import { isSaved, type FolderCommands } from '@/features/folder/commands/folderCommands';
+import type { FolderCommands } from '@/features/folder/commands/folderCommands';
 import { ROOT_CONVERSATIONS_ID } from '@/features/folder/constants';
 import type { ConversationSortMode } from '@/features/folder/model/folderData';
 import { FOLDER_SITE_POLICIES } from '@/features/folder/owner/folderOwnerPolicy';
@@ -22,6 +22,7 @@ import { INLINE_TREE_ATTR } from './floatingTree/treeStyle';
 import { normalizeConversationId, resolveConversationRouteId } from './folderConversationIdentity';
 import type { FolderDialogs } from './folderDialogs';
 import { FOLDER_INDENT_PROPERTY } from './folderDisplay';
+import { folderInstructionItem } from './folderInstructionItem';
 import { DEFAULT_CONVERSATION_ICON, getGemIcon } from './gemConfig';
 import { getCurrentHexIdFromLocation } from './nativeConversationIds';
 import type { GeminiFolderReads } from './session/geminiFolderSession';
@@ -98,28 +99,16 @@ function projectMenuItems(options: SidebarTreeOptions, folder: Folder): FolderMe
     group: 'conversation',
   };
   if (!options.view().projectEnabled) return [newChat];
+  const activation = store.activation;
   return [
     newChat,
-    {
-      labelKey: folder.instructions
-        ? 'folderAsProject_editInstructions'
-        : 'folderAsProject_setInstructions',
-      run: () =>
-        dialogs.openInstructions(folder.instructions, async (instructions) => {
-          const activation = store.activation;
-          const saved = isSaved(
-            await options.commands.run({
-              kind: 'setFolderInstructions',
-              folderId: folder.id,
-              instructions: instructions ?? null,
-            }),
-          );
-          if (!saved && activation === store.activation) {
-            feedback.showNotification(t('folder_save_error'), 'error');
-          }
-          return saved;
-        }),
-    },
+    folderInstructionItem(
+      folder,
+      dialogs,
+      options.commands,
+      () => activation === store.activation,
+      () => feedback.showNotification(t('folder_save_error'), 'error'),
+    ),
   ];
 }
 

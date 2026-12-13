@@ -1,0 +1,10 @@
+{
+  "folderProjectInsert": {
+    "message": "إدراج التعليمات",
+    "description": "Insert the selected folder’s instructions into the editable draft"
+  },
+  "folderProjectInsertFailed": {
+    "message": "تعذّر إدراج التعليمات. تأكد من خلو المسودة من المرفقات والتنسيق والتعليمات السابقة.",
+    "description": "The draft cannot safely accept the project instructions"
+  }
+}

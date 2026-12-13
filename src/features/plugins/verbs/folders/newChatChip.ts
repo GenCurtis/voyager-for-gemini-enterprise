@@ -15,6 +15,7 @@ import {
   positionAnchor,
   unclippedAnchor,
 } from '@/core/services/composer/composerAnchor';
+import { isUserEvent } from '@/core/utils/userEvent';
 import type { Machine } from '@/features/plugins/runtime/stateMachine';
 import { attachShadowSurface } from '@/pages/content/folder/shadowHost';
 import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
@@ -77,7 +78,10 @@ export function mountNewChatChip(port: NewChatPort, machine: ChipMachine): () =>
   pick.append(createFolderIcon(14), label);
   const clear = button('clear');
   clear.append(createXIcon(14));
-  chip.append(pick, clear);
+  const instructions = port.project ? button('instructions') : null;
+  chip.append(pick);
+  if (instructions) chip.append(instructions);
+  chip.append(clear);
   surface.root.append(chip);
 
   let anchor: HTMLElement | null = null;
@@ -128,6 +132,11 @@ export function mountNewChatChip(port: NewChatPort, machine: ChipMachine): () =>
     label.textContent = view.kind === 'folder' ? view.name : t('folder_title');
     pick.title = t('folderAsProject_selectFolder');
     pick.disabled = view.kind === 'folder' && !view.editable;
+    if (instructions && port.project) {
+      instructions.hidden =
+        state.status !== 'composing' || !port.project.hasInstructions(state.folderId);
+      instructions.textContent = t('folderProjectInsert');
+    }
     clear.hidden = view.kind !== 'folder';
     clear.disabled = view.kind === 'folder' && !view.editable;
     clear.setAttribute('aria-label', t('folderAsProject_noFolder'));
@@ -143,6 +152,19 @@ export function mountNewChatChip(port: NewChatPort, machine: ChipMachine): () =>
       // The picker may outlive the new chat it was opened on.
       if (port.isNewChat(location.href)) machine.send({ type: 'choose', folderId });
     });
+  });
+  instructions?.addEventListener('click', (event) => {
+    const { project } = port;
+    const state = machine.state;
+    if (
+      !isUserEvent(event) ||
+      !project ||
+      state.status !== 'composing' ||
+      !host.isConnected ||
+      !port.isNewChat(location.href)
+    )
+      return;
+    if (!project.insert(state.folderId)) port.notify(t('folderProjectInsertFailed'), 'error');
   });
   clear.addEventListener('click', () => machine.send({ type: 'choose', folderId: null }));
   // The chip sits inside the composer: the host's own handlers there (focus the prompt on
@@ -162,6 +184,7 @@ export function mountNewChatChip(port: NewChatPort, machine: ChipMachine): () =>
   pageObserver.observe(document.body, { childList: true, subtree: true });
   const stopRoutes = watchRouteChanges(render);
   const stopState = machine.subscribe(render);
+  const stopProject = port.project?.subscribe(render);
   const stopLanguage = onCachedLanguageChange(render);
   render();
 
@@ -171,6 +194,7 @@ export function mountNewChatChip(port: NewChatPort, machine: ChipMachine): () =>
     stopRoutes();
     stopState();
     stopLanguage();
+    stopProject?.();
     closePicker();
     releaseAnchor();
     surface.disconnect();

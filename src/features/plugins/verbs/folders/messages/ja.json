@@ -1,0 +1,10 @@
+{
+  "folderProjectInsert": {
+    "message": "指示を挿入",
+    "description": "Insert the selected folder’s instructions into the editable draft"
+  },
+  "folderProjectInsertFailed": {
+    "message": "指示を挿入できません。下書きに添付ファイル、書式設定、既存の指示がないか確認してください。",
+    "description": "The draft cannot safely accept the project instructions"
+  }
+}

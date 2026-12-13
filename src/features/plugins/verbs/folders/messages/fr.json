@@ -1,0 +1,10 @@
+{
+  "folderProjectInsert": {
+    "message": "Insérer les consignes",
+    "description": "Insert the selected folder’s instructions into the editable draft"
+  },
+  "folderProjectInsertFailed": {
+    "message": "Insertion impossible. Vérifiez si le brouillon contient des pièces jointes, une mise en forme ou des consignes.",
+    "description": "The draft cannot safely accept the project instructions"
+  }
+}

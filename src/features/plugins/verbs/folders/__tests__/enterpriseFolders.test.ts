@@ -238,7 +238,7 @@ describe('Enterprise folder activity and new conversations', () => {
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
-  async function mount(at: string) {
+  async function mount(at: string, instructions?: string) {
     installEnterpriseShadowDomSupport();
     history.replaceState(null, '', at);
     const memory = createMemoryStorage();
@@ -246,7 +246,15 @@ describe('Enterprise folder activity and new conversations', () => {
     const bucket = siteFoldersFromData(adapter)!.localBucket!;
     memory.values.local.set(bucket, {
       folders: [
-        { id: 'f', name: 'Racing', parentId: null, isExpanded: true, createdAt: 1, updatedAt: 1 },
+        {
+          id: 'f',
+          name: 'Racing',
+          instructions,
+          parentId: null,
+          isExpanded: true,
+          createdAt: 1,
+          updatedAt: 1,
+        },
       ],
       folderContents: {
         f: [
@@ -299,6 +307,54 @@ describe('Enterprise folder activity and new conversations', () => {
     };
     return { rows, submitted, turn, choose };
   }
+
+  it('keeps project instructions in the workspace file, including edits and removal', async () => {
+    const site = siteFoldersFromData(adapter)!;
+    const { store, commands } = site.createFolders(() => {});
+    await store.init({ cloud: false });
+    try {
+      const folderId = 'race';
+      const body = { kind: 'setFolderInstructions' } as const;
+      await commands.run({ kind: 'createFolder', folderId, name: 'Tyres', parentId: null });
+      const id = store.data.folders[0].id;
+      expect(site.section.tree.refusedOps).not.toContain('setFolderInstructions');
+      const replace = vi.spyOn(store, 'replaceData').mockResolvedValueOnce(false);
+      expect(
+        await commands.run({ ...body, folderId: id, instructions: 'Do not publish' }),
+      ).toMatchObject({ kind: 'failed', reason: 'storage_error' });
+      expect(store.data.folders[0].instructions).toBeUndefined();
+      replace.mockRestore();
+      for (const instructions of ['Warm up', 'Rain only', null]) {
+        expect(await commands.run({ ...body, folderId: id, instructions })).toMatchObject({
+          kind: 'saved',
+        });
+        const file = site.transfer.export(store.data);
+        expect(file.data.folders[0].instructions).toBe(instructions ?? undefined);
+        const imported = await enterpriseFolders(location.href)!.route.transfer.importInto(file, {
+          folders: [],
+          folderContents: {},
+        });
+        expect(imported.ok && imported.data.folders[0]?.instructions).toBe(
+          instructions ?? undefined,
+        );
+      }
+    } finally {
+      await store.close();
+    }
+  });
+
+  it('only offers explicit insertion for a selected project with available instructions', async () => {
+    const { choose } = await mount(home, 'Use SI units');
+    const chip = await choose();
+    const insert = chip.querySelector<HTMLButtonElement>('.instructions');
+    expect(insert?.hidden).toBe(false);
+    const field = document.querySelector('.ProseMirror')!;
+    expect(field.textContent).toBe('Tyres');
+    insert!.click(); // A synthetic click cannot authorize a draft edit.
+    expect(field.textContent).toBe('Tyres');
+    chip.querySelector<HTMLButtonElement>('.clear')!.click();
+    expect(insert!.hidden).toBe(true);
+  });
 
   it('updates activity in the scoped bucket only when a new turn confirms the send', async () => {
     const { rows, submitted, turn } = await mount(path);
