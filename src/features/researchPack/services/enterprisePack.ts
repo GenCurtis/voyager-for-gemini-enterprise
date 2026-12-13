@@ -1,7 +1,7 @@
 import {
   ENTERPRISE_ORIGIN,
   ENTERPRISE_SITE_ID,
-  enterpriseChatRoute,
+  canonicalEnterprisePage,
 } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 
@@ -18,14 +18,8 @@ export interface EnterprisePackPage {
 
 /** Only canonical workspace/session URLs are usable. A normalized '..' must not select a different team. */
 export function enterpriseResearchPackPage(href: string): EnterprisePackPage | null {
-  if (typeof href !== 'string' || !href.startsWith(ENTERPRISE_ORIGIN + '/')) return null;
-  const path = href.slice(ENTERPRISE_ORIGIN.length).split(/[?#]/, 1)[0];
-  const route = enterpriseChatRoute(path);
-  if (!route || !Number.isSafeInteger(Number(route.scope.split('/')[2])) || /[%\\]/.test(path)) {
-    return null;
-  }
-  if (new URL(href).pathname !== path) return null;
-  return { key: prefix + route.scope, session: route.session };
+  const route = canonicalEnterprisePage(href);
+  return route && { key: prefix + route.scope, session: route.session };
 }
 
 export function enterpriseResearchPackKey(href: string): string | null {

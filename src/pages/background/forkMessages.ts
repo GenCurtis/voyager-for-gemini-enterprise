@@ -1,5 +1,4 @@
 import { recordCloudSyncWrites } from '@/core/services/CloudSyncSnapshotService';
-import { enterprisePage } from '@/core/services/enterpriseChatRoute';
 import {
   ENTERPRISE_FORK_MESSAGE,
   enterpriseForkKey,
@@ -9,6 +8,8 @@ import {
 } from '@/core/services/enterpriseForkLinks';
 import { StorageKeys } from '@/core/types/common';
 import type { ForkNode, ForkNodesData } from '@/pages/content/fork/forkTypes';
+
+import { enterpriseSenderPage } from './enterpriseSender';
 
 interface StorageArea {
   get(keys: string[]): Promise<Record<string, unknown>>;
@@ -121,20 +122,9 @@ class ForkNodesManager {
     sender?: chrome.runtime.MessageSender,
   ): Promise<{ ok: boolean }> {
     const refused = { ok: false };
-    if (
-      !isRecord(payload) ||
-      !sender ||
-      !chrome.runtime.id ||
-      sender.id !== chrome.runtime.id ||
-      sender.frameId !== 0 ||
-      !sender.tab?.url
-    )
-      return refused;
-    // On a same-document transition Chromium can retain the initial document URL.
-    // The top-level tab supplies the live session. Both must prove the same workspace.
-    const session = enterprisePage(sender.tab.url);
-    if (!session?.session || !sender.url || enterprisePage(sender.url)?.scope !== session.scope)
-      return refused;
+    if (!isRecord(payload) || !sender) return refused;
+    const session = enterpriseSenderPage(sender);
+    if (!session?.session) return refused;
     const { scope } = session;
     const { op } = payload;
     const link = readForkLink(payload.link, scope);

@@ -16,6 +16,7 @@ import {
 } from '@/core/services/highlightAnnotationData';
 import type { HighlightAccountScope, HighlightMessage } from '@/core/types/highlight';
 
+import { enterpriseSenderPage } from './enterpriseSender';
 import { isTrustedExtensionPageSender } from './runtimeMessageRouting';
 
 // A redeemed panel is trusted for ordinary Library actions, but still embedded in a web page.
@@ -99,12 +100,9 @@ export function authorizeEnterpriseHighlight(
     return null;
   }
 
+  const page = enterpriseSenderPage(sender, { allowMissingDocument: true });
   if (
-    sender.id !== chrome.runtime.id ||
-    sender.frameId !== 0 ||
-    typeof sender.tab?.id !== 'number' ||
-    !href ||
-    (sender.origin !== undefined && sender.origin !== ENTERPRISE_ORIGIN) ||
+    !page?.session ||
     ![
       'gv.highlight.list',
       'gv.highlight.create',
@@ -114,8 +112,8 @@ export function authorizeEnterpriseHighlight(
   ) {
     deny();
   }
-  const expected = enterpriseHighlightScope(href);
-  const key = enterpriseSession(href)?.key;
+  const expected = enterpriseHighlightScope(page.href);
+  const key = enterpriseSession(page.href)?.key;
   if (
     !expected ||
     !key ||
@@ -129,7 +127,6 @@ export function authorizeEnterpriseHighlight(
     deny();
   }
   const hash = getHighlightAccountHash(expected);
-  if (sender.url !== undefined && !matchesEnterpriseHighlight(sender.url, key, hash)) deny();
   if (type === 'gv.highlight.create') {
     if (
       !isObject(input) ||

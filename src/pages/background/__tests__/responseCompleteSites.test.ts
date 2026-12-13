@@ -106,6 +106,32 @@ describe('completion notifications per site', () => {
     expect(JSON.stringify(api.createNotification.mock.calls)).not.toContain('Secret');
   });
 
+  it.each([enterprise.split('/r/session/')[0], enterprise.replace('123', '456')])(
+    'notifies after in-app navigation from %s without exposing a URL or a prompt',
+    async (initial) => {
+      storeSettings({ geminiSwitch: false, enterprisePlugin: true });
+      await expect(fromEnterprise(initial, 0, enterprise)).resolves.toEqual({ ok: true });
+      expect(api.createNotification).toHaveBeenCalledOnce();
+      expect(JSON.stringify(api.createNotification.mock.calls)).not.toMatch(
+        /Secret|https:|acme|private\?/,
+      );
+    },
+  );
+
+  it('requires both URLs to identify the same account, region and organization', async () => {
+    storeSettings({ geminiSwitch: true, enterprisePlugin: true });
+    for (const initial of [
+      enterprise.replace('us', 'eu'),
+      enterprise.replace('acme', 'wrong'),
+      enterprise.replace('/acme/', '/other/../acme/'),
+      enterprise.replace('123', '%31'),
+      enterprise.replace('session', 'research'),
+    ]) {
+      await expect(fromEnterprise(initial, 0, enterprise)).resolves.toEqual({ ok: false });
+    }
+    expect(api.createNotification).not.toHaveBeenCalled();
+  });
+
   it('dismisses private alerts without focusing a reused tab, even after worker restart', async () => {
     storeSettings({ geminiSwitch: false, enterprisePlugin: true });
     const service = createResponseNotifications();

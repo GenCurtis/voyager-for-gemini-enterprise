@@ -32,6 +32,28 @@ it('only accepts messages from our top-frame Gemini conversations', async () => 
   ).toMatchObject({ ok: true });
 });
 
+it('allows the live Enterprise tab on a same-workspace navigation only', async () => {
+  const fetcher = vi.fn().mockResolvedValue(ok);
+  vi.stubGlobal('fetch', fetcher);
+  const tab = { id: 4, url: sender.url } as chrome.tabs.Tab;
+  const request = { type: 'gv.checkSyncStatus', url };
+  const initial = sender.url.split('/r/session')[0];
+  for (const url of [
+    initial.replace('/team', '/other'),
+    initial.replace('/us/', '/eu/'),
+    initial.replace('/0/', '/1/'),
+    'https://gemini.google.com/app/test',
+  ]) {
+    expect(await handlePageRuntimeMessage(request, { ...sender, tab, url })).toMatchObject({
+      ok: false,
+    });
+  }
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(await handlePageRuntimeMessage(request, { ...sender, tab, url: initial })).toMatchObject({
+    ok: true,
+  });
+});
+
 it('rejects noncanonical CoBridge destinations before either probe or transfer', async () => {
   const fetcher = vi.fn().mockResolvedValue(ok);
   vi.stubGlobal('fetch', fetcher);

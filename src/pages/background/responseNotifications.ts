@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
 
-import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
+import { ENTERPRISE_ORIGIN } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import { getVoyagerBuildTarget, supportsExtensionNotifications } from '@/core/utils/browser';
 import { getNativeOpenConversationUrl } from '@/core/utils/nativeOpenConversation';
@@ -25,6 +25,7 @@ import { loadPluginState } from '@/features/plugins/storage/pluginState';
 import type { TranslationKey } from '@/utils/translations';
 
 import { getTranslation } from './allTranslations';
+import { enterpriseSenderPage } from './enterpriseSender';
 import { type NotificationSite, siteNotificationIcon } from './notificationSiteIcon';
 
 const RESPONSE_COMPLETE_NOTIFICATION_DEDUP_MS = 3000;
@@ -56,20 +57,12 @@ const SITE_LABELS: Readonly<Record<CompletionSite, string>> = {
 function completionSiteOf(sender: chrome.runtime.MessageSender): CompletionSite | null {
   const tab = sender.tab;
   if (
+    sender.origin === ENTERPRISE_ORIGIN ||
     [sender.url, tab?.url].some(
       (href) => href && matchesAnyPattern(href, ENTERPRISE_RESPONSE_NOTIFICATION_MANIFEST.matches),
     )
   ) {
-    if (
-      sender.id !== chrome.runtime.id ||
-      sender.frameId !== 0 ||
-      typeof tab?.id !== 'number' ||
-      !sender.url ||
-      !tab.url
-    )
-      return null;
-    const session = enterpriseSession(sender.url);
-    return session && session.key === enterpriseSession(tab.url)?.key ? ENTERPRISE : null;
+    return enterpriseSenderPage(sender)?.session ? ENTERPRISE : null;
   }
   const url = sender.url ?? sender.tab?.url;
   return url && matchesAnyPattern(url, CHATGPT_RESPONSE_NOTIFICATION_MANIFEST.matches)

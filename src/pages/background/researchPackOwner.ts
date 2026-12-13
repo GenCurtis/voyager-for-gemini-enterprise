@@ -14,6 +14,7 @@ import {
 } from '@/features/researchPack/services/packMessages';
 import { createResearchPackOwner } from '@/features/researchPack/services/packStore';
 
+import { enterpriseSenderPage } from './enterpriseSender';
 import { startResearchPackHandoff } from './researchPackHandoff';
 import { getSenderPageUrl, isAllowedSyncContentSender } from './runtimeMessageRouting';
 
@@ -33,27 +34,8 @@ export function isAllowedResearchPackSender(sender: chrome.runtime.MessageSender
 
 /** Enterprise authorization applies only to local pack edits, never to handoff. */
 function enterpriseSender(sender: chrome.runtime.MessageSender): EnterprisePackPage | undefined {
-  const tab = sender.tab;
-  if (
-    sender.id !== chrome.runtime.id ||
-    sender.frameId !== 0 ||
-    !tab?.url ||
-    typeof tab.id !== 'number' ||
-    !Number.isSafeInteger(tab.id) ||
-    tab.id < 0 ||
-    (sender.origin !== undefined && sender.origin !== ENTERPRISE_ORIGIN)
-  ) {
-    return;
-  }
-  const page = enterpriseResearchPackPage(tab.url);
-  if (!page) return;
-  if (sender.url !== undefined) {
-    const frame = enterpriseResearchPackPage(sender.url);
-    // Chromium can retain the initial document URL through pushState. Only the
-    // current tab identifies the session, but both must belong to this workspace.
-    if (frame?.key !== page.key) return;
-  }
-  return page;
+  const page = enterpriseSenderPage(sender, { allowMissingDocument: true });
+  return page ? (enterpriseResearchPackPage(page.href) ?? undefined) : undefined;
 }
 
 export function startResearchPackOwner(): void {

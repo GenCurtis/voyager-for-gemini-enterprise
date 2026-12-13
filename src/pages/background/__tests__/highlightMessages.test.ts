@@ -254,8 +254,8 @@ describe('Enterprise local highlight messages', () => {
     return vi.mocked(chrome.tabs.sendMessage).mockReset();
   }
 
-  async function add() {
-    const response = await send('create', { scope, input: entry });
+  async function add(from = sender) {
+    const response = await send('create', { scope, input: entry }, from);
     expect(response).toMatchObject({
       ok: true,
       record: { platform: scope.platform, conversationId: key },
@@ -299,6 +299,27 @@ describe('Enterprise local highlight messages', () => {
     expect(sendMessage.mock.calls).toEqual(Array(3).fill([7, invalidation, { frameId: 0 }]));
   });
 
+  it.each([href.split('/r/session/')[0], href.replace('123', 'old')])(
+    'after pushState from %s the current session alone can read and write highlights',
+    async (initial) => {
+      const from = { ...sender, url: initial };
+      const record = await add(from);
+      const target = { scope, conversationId: key, id: record.id };
+      const previous = enterpriseSession(href.replace('123', 'old'))!.key;
+      for (const operation of ['list', 'update', 'delete']) {
+        expect(await send(operation, { ...target, conversationId: previous }, from)).toMatchObject({
+          ok: false,
+          code: 'INVALID_SCOPE',
+        });
+      }
+      expect(await send('list', { scope, conversationId: key }, from)).toMatchObject({
+        ok: true,
+        records: [{ conversationId: key }],
+      });
+      expect(await send('delete', target, from)).toMatchObject({ ok: true, removed: true });
+    },
+  );
+
   it('rejects missing, stale, foreign and framed senders before storage or account fallback', async () => {
     const resolve = vi.spyOn(accountIsolationService, 'resolveAccountScope');
     const denied = { ok: false, code: 'INVALID_SCOPE' };
@@ -309,6 +330,11 @@ describe('Enterprise local highlight messages', () => {
       { ...sender, frameId: 1 },
       { ...sender, origin: 'https://example.com' },
       { ...sender, url: otherOrg },
+      { ...sender, url: href.replace('/acme/', '/another/../acme/') },
+      { ...sender, url: href.replace('/acme/', '/acme%2Fbad/') },
+      { ...sender, url: href.replace('123', '%31') },
+      { ...sender, url: href.replace('/us/', '/eu/') },
+      { ...sender, url: href.replace('/1/', '/0/') },
       { ...sender, tab: undefined },
       { ...sender, tab: { ...sender.tab!, url: href.split('/r/')[0] } },
     ]) {

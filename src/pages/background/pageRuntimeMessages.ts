@@ -4,11 +4,31 @@ import {
   detectAccountPlatformFromUrl,
 } from '@/core/services/AccountIsolationService';
 import { isContextSyncUrl } from '@/core/services/contextSyncEndpoint';
-import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
+import { canonicalEnterprisePage, ENTERPRISE_ORIGIN } from '@/core/services/enterpriseChatRoute';
 import { FORM_FACTOR_MESSAGE, formFactorResponse } from '@/core/utils/formFactor';
 import { GEMINI_CONTEXT_SYNC_MANIFEST } from '@/features/plugins/builtin/geminiContextSyncManifest';
 import { matchesAnyPattern } from '@/features/plugins/sites/matchPattern';
 import { LIBRARY_OPEN_MESSAGE, LIBRARY_PAGE_PATH } from '@/features/savedLibrary/openLibraryPage';
+
+import { enterpriseSenderPage } from './enterpriseSender';
+
+function isContextSyncPage(sender: chrome.runtime.MessageSender): boolean {
+  const page = sender.tab?.url ?? sender.url;
+  if (!page) return false;
+  if (matchesAnyPattern(page, GEMINI_CONTEXT_SYNC_MANIFEST.matches)) {
+    return (
+      sender.origin !== ENTERPRISE_ORIGIN &&
+      (!sender.url || matchesAnyPattern(sender.url, GEMINI_CONTEXT_SYNC_MANIFEST.matches))
+    );
+  }
+  // The URL-only transport has no separate document or tab to reconcile.
+  if (!sender.tab)
+    return (
+      (!sender.origin || sender.origin === ENTERPRISE_ORIGIN) &&
+      !!canonicalEnterprisePage(page)?.session
+    );
+  return !!enterpriseSenderPage(sender, { allowMissingDocument: true })?.session;
+}
 
 async function openSettingsPageFallback(sourceTabId?: number): Promise<void> {
   if (typeof sourceTabId === 'number') {
@@ -97,13 +117,10 @@ export function handlePageRuntimeMessage(
     }
 
     const url = message.url;
-    const page = sender.tab?.url ?? sender.url;
     if (
       sender.id !== chrome.runtime.id ||
       (sender.frameId !== undefined && sender.frameId !== 0) ||
-      !page ||
-      (!enterpriseSession(page) &&
-        !matchesAnyPattern(page, GEMINI_CONTEXT_SYNC_MANIFEST.matches)) ||
+      !isContextSyncPage(sender) ||
       !isContextSyncUrl(url)
     )
       return { ok: false, error: 'Invalid CoBridge request' };

@@ -75,6 +75,9 @@ it('derives the workspace from the top-level tab and authorizes each endpoint', 
   const request = { op: 'link', link };
   for (const from of [
     { ...sender(), frameId: 1 },
+    { ...sender(), origin: 'https://example.net' },
+    { ...sender(), tab: { ...sender().tab, id: -1 } },
+    { ...sender(), url: origin + link.parent.replace('/demo/', '/other/../demo/') },
     { ...sender(), id: 'other' },
     sender(link.parent),
     sender(base + 'z'),

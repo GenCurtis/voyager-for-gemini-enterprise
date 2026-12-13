@@ -67,9 +67,10 @@ async function begin(send = true, showStop = true) {
     '<div class="markdown-document">Private draft</div>';
   const summary = shadow(turn, 'ucs-summary');
   summary.innerHTML = '<div class="summary"></div>';
-  const markdown = shadow(summary, 'ucs-response-markdown');
+  const streamer = shadow(summary, 'ucs-text-streamer');
+  const markdown = shadow(streamer, 'ucs-response-markdown');
   const body = shadow(markdown, 'ucs-fast-markdown');
-  body.innerHTML = '<div class="markdown-document">Private response</div>';
+  body.innerHTML = '<div class="markdown-document"><p><span>Private response</span></p></div>';
   document.querySelector('main')!.append(turn);
   await vi.advanceTimersByTimeAsync(350);
   return { summary, turn, body };

@@ -16,6 +16,16 @@ export function enterpriseChatRoute(pathname: string): { scope: string; session?
   return match ? { scope: match[1], session: match[2] } : null;
 }
 
+/** Browser and storage boundaries must reject raw paths that URL normalization rewrites. */
+export function canonicalEnterprisePage(href: string) {
+  if (typeof href !== 'string' || !href.startsWith(ENTERPRISE_ORIGIN + '/')) return null;
+  const raw = href.slice(ENTERPRISE_ORIGIN.length).split(/[?#]/, 1)[0];
+  const page = enterprisePage(href);
+  if (!page || !Number.isSafeInteger(Number(page.scope.split('/')[2])) || /[%\\]/.test(raw))
+    return null;
+  return raw === page.path || raw === page.path + '/' ? page : null;
+}
+
 /** A legacy star carries a full URL, while links in the site adapter can be root-relative. */
 export function enterprisePage(href: string, allowRelative = false) {
   let url: URL;
