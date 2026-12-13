@@ -16,7 +16,13 @@ import { HistoryMerge } from './historyMerge';
 import { mountedTurnsWithLaterReplies } from './laterReplies';
 import type { CatalogTimelineTimes } from './sendTimestamps';
 import { turnSummary } from './turnHash';
-import { type Marker, type MountedTurn, mergeMountedTurns, rememberedMarkers } from './turnMerge';
+import {
+  type Marker,
+  type MountedTurn,
+  TURN_ID_ATTR,
+  mergeMountedTurns,
+  rememberedMarkers,
+} from './turnMerge';
 import { mountedOwnershipTurns } from './turnOwnership';
 import { renderedCheck, togglesVisibility } from './turnVisibility';
 
@@ -100,7 +106,10 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
   private known: Marker[] = [];
   /** Markers that stand for a later reply rather than a prompt. */
   replyIds: ReadonlySet<string> = new Set();
-  private readonly originalStamps = new Map<HTMLElement, string | null>();
+  // A virtualized host can reuse a detached node. Restore its original stamp on stop,
+  // but don't retain every replaced turn and its entire answer subtree until then.
+  private readonly stamped = new WeakSet<HTMLElement>();
+  private readonly originalStamps = new Map<WeakRef<HTMLElement>, string | null>();
   private history: HistoryLoader | null = null;
   private readonly historyMerge: HistoryMerge | null;
   private keyById: ReadonlyMap<string, string> = new Map();
@@ -181,6 +190,20 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
       : document.documentElement;
   }
 
+  private rememberStamps(mounted: readonly MountedTurn[]): void {
+    let added = false;
+    for (const { element } of mounted) {
+      if (this.stamped.has(element)) continue;
+      this.stamped.add(element);
+      this.originalStamps.set(new WeakRef(element), element.getAttribute(TURN_ID_ATTR));
+      added = true;
+    }
+    if (!added) return;
+    for (const ref of this.originalStamps.keys()) {
+      if (!ref.deref()) this.originalStamps.delete(ref);
+    }
+  }
+
   read(previous: TimelineMarker[]): TimelineTurnSnapshot {
     const container = this.root;
     if (!container) return { markers: [], mountedCount: 0 };
@@ -197,9 +220,7 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
               ? { element, summary: turnSummary(body), identityText }
               : { element, summary: identityText };
           });
-    for (const turn of mounted)
-      if (!this.originalStamps.has(turn.element))
-        this.originalStamps.set(turn.element, turn.element.getAttribute('data-gv-turn-id'));
+    this.rememberStamps(mounted);
     const viewport = this.viewport(mounted[0]?.element ?? container);
     const viewportTop =
       viewport === document.documentElement || viewport === document.body
@@ -329,9 +350,12 @@ class CatalogTimelineTurnSource implements TimelineTurnSource {
   }
 
   stop(): void {
-    for (const [element, original] of this.originalStamps) {
-      if (original === null) element.removeAttribute('data-gv-turn-id');
-      else element.setAttribute('data-gv-turn-id', original);
+    for (const [ref, original] of this.originalStamps) {
+      const element = ref.deref();
+      if (!element) continue;
+      this.stamped.delete(element);
+      if (original === null) element.removeAttribute(TURN_ID_ATTR);
+      else element.setAttribute(TURN_ID_ATTR, original);
     }
     this.originalStamps.clear();
     this.known = [];

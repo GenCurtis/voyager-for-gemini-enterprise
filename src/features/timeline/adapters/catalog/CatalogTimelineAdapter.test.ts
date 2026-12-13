@@ -141,6 +141,32 @@ for (const fixture of fixtures) {
       document.body.removeAttribute(fixture.conversationIdAttribute);
     });
 
+    it('keeps repeated prompts distinct and restores cached nodes after replacing a window', () => {
+      const { adapter } = create();
+      const first = turn('Continue');
+      const second = turn('Continue');
+      second.dataset.gvTurnId = 'original';
+      document.body.append(first, second);
+      let markers = adapter.turns.read([]).markers;
+      const ids = markers.map(({ id }) => id);
+      expect(new Set(ids).size).toBe(2);
+      const replacement = turn('Continue');
+      second.replaceWith(replacement);
+      markers = adapter.turns.read(markers).markers;
+      expect(markers.map(({ id }) => id)).toEqual(ids);
+
+      // A host can bring back just the second occurrence at the top of the viewport.
+      document.body.replaceChildren(second);
+      markers = adapter.turns.read(markers).markers;
+      expect(markers.find(({ element }) => element === second)?.id).toBe(ids[1]);
+      second.remove();
+      adapter.turns.stop();
+      expect(second.dataset.gvTurnId).toBe('original');
+      expect(first.dataset.gvTurnId).toBeUndefined();
+      expect(replacement.dataset.gvTurnId).toBeUndefined();
+      document.body.removeAttribute(fixture.conversationIdAttribute);
+    });
+
     it('persists hierarchy under its site and restores collapse geometry on conversation remount', async () => {
       const { adapter } = create();
       document.body.append(turn('Parent'), turn('Child'), turn('Next parent'));
