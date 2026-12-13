@@ -100,18 +100,15 @@ export class SiteFoldersView {
   ): void {
     const { key, identity, page } = this.site;
     const bucket = this.site.localBucket;
+    const current = () =>
+      !this.scope.isDisposed &&
+      (!bucket || enterpriseFolders(location.href)?.row.config.storageKey === bucket);
     this.folderMenuItems =
       bucket && !this.site.section.tree.refusedOps.includes('setFolderInstructions')
         ? (folder) => [
             ...(folderMenuItems?.(folder) ?? []),
-            folderInstructionItem(
-              folder,
-              this.dialogs,
-              this.commands,
-              () =>
-                !this.scope.isDisposed &&
-                enterpriseFolders(location.href)?.row.config.storageKey === bucket,
-              () => this.notify(t('folder_save_error'), 'error'),
+            folderInstructionItem(folder, this.dialogs, this.commands, current, () =>
+              this.notify(t('folder_save_error'), 'error'),
             ),
           ]
         : folderMenuItems;
@@ -152,7 +149,7 @@ export class SiteFoldersView {
         prefs: sectionPrefs,
         savePrefs: (prefs) => void saveSectionPrefs(this.site.prefsKeys.section, prefs),
         notify: (message, tone) => this.notify(message, tone),
-        isDisposed: () => this.scope.isDisposed,
+        isDisposed: () => !current(),
       });
       this.section = mounted.section;
       this.selection = mounted.selection;

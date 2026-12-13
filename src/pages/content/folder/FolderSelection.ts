@@ -1,5 +1,5 @@
 import { askConfirm } from '@/core/ui/confirm';
-import type { FolderCommands } from '@/features/folder/commands/folderCommands';
+import { isSaved, type FolderCommands } from '@/features/folder/commands/folderCommands';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
 import { LONG_PRESS_MS, MAX_BATCH_DELETE_COUNT } from '../batchDelete/constants';
@@ -195,28 +195,31 @@ export class FolderSelection {
     );
   }
 
-  private async batchDeleteConversations(anchor: HTMLElement): Promise<void> {
+  private async removeSelectedFromFolder(anchor: HTMLElement): Promise<void> {
     const folderId = this.multiSelectFolderId;
     if (!folderId || this.selectedConversations.size === 0) return;
     const ids = [...this.selectedConversations];
+    const { signal } = this.selectionSession;
+    const current = () =>
+      !signal.aborted &&
+      !this.options.getContext().isDestroyed &&
+      this.multiSelectFolderId === folderId &&
+      this.holdsSelection(ids);
     const answer = await askConfirm({
       message: t('folder_batch_remove_confirm').replace('{count}', String(ids.length)),
       anchor,
       tone: 'danger',
       choices: [{ id: 'remove', label: t('folder_remove_conversation_action') }],
-      signal: this.selectionSession.signal,
+      requireTrusted: true,
+      signal,
     });
-    if (answer !== 'remove' || this.options.getContext().isDestroyed) return;
-    if (!this.holdsSelection(ids) || this.multiSelectFolderId !== folderId) return;
+    if (answer !== 'remove' || !current()) return;
 
-    // Remove all selected conversations from the folder
-    if (!this.options.store.data.folderContents[folderId]) return;
-
-    void this.options.commands.run({ kind: 'removeConversations', folderId, ids });
-
-    // Exit multi-select mode and refresh
-    this.exitMultiSelectMode();
-    debug('log', `Batch deleted ${ids.length} conversations from folder ${folderId}`);
+    // The folder may have changed in another tab while the question was open.
+    const rows = this.options.store.data.folderContents[folderId];
+    if (!rows || !ids.every((id) => rows.some((row) => row.conversationId === id))) return;
+    const result = await this.options.commands.run({ kind: 'removeConversations', folderId, ids });
+    if (current() && (isSaved(result) || result.kind === 'unconfirmed')) this.exitMultiSelectMode();
   }
 
   private clearSelection(): void {
@@ -288,6 +291,7 @@ export class FolderSelection {
   private exitMultiSelectMode(): void {
     debug('log', 'Exiting multi-select mode');
     this.isMultiSelectMode = false;
+    this.longPressRow = null;
     this.selectionSession.abort();
     this.multiSelectSource = null;
     this.multiSelectFolderId = null;
@@ -304,12 +308,15 @@ export class FolderSelection {
   private setupOutsideClickHandler(): void {
     this.removeOutsideClickHandler();
     const handler = (e: MouseEvent) => {
+      // Nested shadow hosts retarget even a click on the selection toolbar to the app.
+      const { panel } = this.options.runtime;
+      if (panel && e.composedPath().includes(panel)) return;
       const target = e.target as HTMLElement;
       if (
         !isOutsideFolderSelection(
           target,
           this.options.runtime.sidebar,
-          this.options.runtime.panel,
+          panel,
           this.toolbar.containsFloating(target),
         )
       ) {
@@ -380,7 +387,7 @@ export class FolderSelection {
       count: this.selectedConversations.size,
       source,
       onDelete: (anchor) => {
-        if (source === 'folder') void this.batchDeleteConversations(anchor);
+        if (source === 'folder') void this.removeSelectedFromFolder(anchor);
       },
       onExit: () => this.exitMultiSelectMode(),
     });
@@ -444,6 +451,7 @@ export class FolderSelection {
     }
     if (!e || e.button !== 0) return;
     this.longPressRow = null;
+    if (this.isMultiSelectMode) return;
     this.longPressTimeout = this.schedule(() => {
       this.longPressTimeout = null;
       this.longPressRow = { conversationId, folderId };

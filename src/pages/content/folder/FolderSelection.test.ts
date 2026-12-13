@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { isUserEvent } from '@/core/utils/userEvent';
 import { confirmDriver } from '@/tests/confirmDriver';
 
 import {
@@ -8,6 +9,8 @@ import {
 } from './__tests__/folderViewHarness';
 import { mountSidebar } from './__tests__/sidebarRuntimeHarness';
 import { sidebarTree } from './__tests__/sidebarTreeDriver';
+
+vi.mock('@/core/utils/userEvent', () => ({ isUserEvent: vi.fn(() => true) }));
 
 vi.mock('webextension-polyfill', () => ({ default: chrome }));
 vi.mock('@/utils/i18n', () => ({
@@ -119,6 +122,46 @@ describe('FolderSelection toolbar lifetime', () => {
     harness.selection.reset();
     await vi.advanceTimersByTimeAsync(0);
     expect(confirmDriver.isOpen()).toBe(false);
+    expect(harness.store.data.folderContents.root).toHaveLength(1);
+  });
+
+  it('keeps composed clicks within a nested folder host and clears selection on its sibling', async () => {
+    await selectFolderConversation();
+    await vi.advanceTimersByTimeAsync(1);
+    const panel = harness.runtime.panel!;
+    const root = document.body
+      .appendChild(document.createElement('section'))
+      .attachShadow({ mode: 'open' });
+    const inner = document.createElement('div');
+    const outside = document.createElement('button');
+    root.append(inner, outside);
+    inner.attachShadow({ mode: 'open' }).append(panel);
+    const click = (el: Element) =>
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    click(panel.querySelector('[data-selection-count]')!);
+    expect(panel.classList.contains('gv-multi-select-mode')).toBe(true);
+    click(outside);
+    expect(panel.classList.contains('gv-multi-select-mode')).toBe(false);
+  });
+
+  it('requires a user gesture for the destructive confirmation', async () => {
+    await selectFolderConversation();
+    const panel = harness.runtime.panel!;
+    panel.querySelector<HTMLButtonElement>('.gv-multi-select-delete-btn')!.click();
+    vi.mocked(isUserEvent).mockReturnValueOnce(false);
+    confirmDriver.answer('folder_remove_conversation_action');
+    expect(confirmDriver.isOpen()).toBe(true);
+    expect(harness.store.data.folderContents.root).toHaveLength(1);
+  });
+
+  it('preserves the selected entries on a refused folder write', async () => {
+    await selectFolderConversation();
+    const panel = harness.runtime.panel!;
+    panel.querySelector<HTMLButtonElement>('.gv-multi-select-delete-btn')!.click();
+    vi.spyOn(harness.store, 'canEdit', 'get').mockReturnValue(false);
+    confirmDriver.answer('folder_remove_conversation_action');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel.classList.contains('gv-multi-select-mode')).toBe(true);
     expect(harness.store.data.folderContents.root).toHaveLength(1);
   });
 
@@ -244,7 +287,9 @@ describe('FolderSelection toolbar lifetime', () => {
     expect(conversation.classList.contains('gv-conversation-selected')).toBe(true);
     expect(host.classList.contains('gv-multi-select-mode')).toBe(true);
     expect(host.querySelector('[data-selection-count="true"]')?.textContent).toBe('1 selected');
-    expect(host.querySelector('.gv-multi-select-delete-btn')).not.toBeNull();
+    expect(host.querySelector('.gv-multi-select-delete-btn')?.getAttribute('aria-label')).toBe(
+      'batch_delete_button',
+    );
 
     host.querySelector<HTMLButtonElement>('.gv-multi-select-exit-btn')!.click();
     expect(conversation.classList.contains('gv-conversation-selected')).toBe(false);

@@ -11,6 +11,7 @@ import { StorageKeys } from '@/core/types/common';
 import type { FolderData } from '@/core/types/folder';
 import { ROOT_CONVERSATIONS_ID } from '@/features/folder/constants';
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
+import { LONG_PRESS_MS } from '@/pages/content/batchDelete/constants';
 import {
   type FakeTransfer,
   type TreeDriver,
@@ -28,6 +29,8 @@ import { initI18n, getTranslationSyncUnsafe as t } from '@/utils/i18n';
 import { type SidebarFixture, makeRows, mountSidebarFixture } from './chatgptSidebarFixture';
 import { activateChatGptFolders } from './chatgptSite';
 
+vi.mock('@/core/utils/userEvent', () => ({ isUserEvent: () => true }));
+
 vi.mock('webextension-polyfill', () => ({
   default: {
     get storage() {
@@ -41,7 +44,6 @@ vi.mock('webextension-polyfill', () => ({
 const KEY = StorageKeys.FOLDER_DATA_CHATGPT;
 const ROOT = ROOT_CONVERSATIONS_ID;
 const SELECTED = 'gv-floating-folder-panel__conv--selected';
-const LONG_PRESS_MS = 500;
 
 function ref(id: string, title: string, sortIndex: number) {
   return {
@@ -96,8 +98,6 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 async function nextPass(): Promise<void> {
   await settleStorage(5);
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -142,13 +142,16 @@ function titleOf(row: HTMLElement): HTMLElement {
 /** Holds the pointer on a chat until multi-select starts, then lets go. */
 async function longPress(row: HTMLElement): Promise<MouseEvent> {
   const title = titleOf(row);
-  mouse(title, 'mousedown');
-  await wait(LONG_PRESS_MS + 20);
-  mouse(title, 'mouseup');
-  const click = mouse(title, 'click');
-  // The outside-click watch starts a turn after the press.
-  await wait(0);
-  return click;
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    mouse(title, 'mousedown');
+    // The outside-click watch starts a turn after the long press.
+    await vi.advanceTimersByTimeAsync(LONG_PRESS_MS + 1);
+    mouse(title, 'mouseup');
+    return mouse(title, 'click');
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 function click(row: HTMLElement): MouseEvent {
@@ -208,7 +211,9 @@ describe('ChatGPT folder section: multi-select', () => {
       t('folder_multi_select_count').replace('{count}', '2'),
     );
     // A chat in another folder cannot join this folder's selection.
-    expect(click(section.view.conversationRow('personal', 'Delta')).defaultPrevented).toBe(true);
+    expect(
+      (await longPress(section.view.conversationRow('personal', 'Delta'))).defaultPrevented,
+    ).toBe(true);
     expect(selectedTitles(section)).toEqual(['Alpha', 'Beta']);
     // Clicking a selected chat again lets it go.
     click(section.view.conversationRow('work', 'Beta'));
@@ -233,7 +238,9 @@ describe('ChatGPT folder section: multi-select', () => {
     await selectAlphaAndBeta(section);
     const remove = () =>
       toolbar(section)!
-        .querySelector<HTMLButtonElement>(`button[aria-label="${t('batch_delete_button')}"]`)!
+        .querySelector<HTMLButtonElement>(
+          `button[aria-label="${t('floatingPanelRemoveConversation')}"]`,
+        )!
         .click();
 
     remove();

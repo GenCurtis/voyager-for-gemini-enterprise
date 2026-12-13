@@ -338,7 +338,7 @@ function renderSelectionToolbar(
       actionButton(
         'gv-multi-select-delete-btn',
         icon('delete'),
-        'batch_delete_button',
+        state.source === 'folder' ? 'floatingPanelRemoveConversation' : 'batch_delete_button',
         // The row outlives its buttons, which every count change redraws.
         () => state.onDelete(actionsContainer),
       ),

@@ -308,7 +308,7 @@ describe('Enterprise folder activity and new conversations', () => {
     return { rows, submitted, turn, choose };
   }
 
-  it('retains the previous folder on a failed picker write and commits the whole retry once', async () => {
+  it('publishes each batch of folder additions or removals only after the write succeeds', async () => {
     const site = siteFoldersFromData(adapter)!;
     const { store, commands } = site.createFolders(() => {});
     await store.init({ cloud: false });
@@ -327,6 +327,16 @@ describe('Enterprise folder activity and new conversations', () => {
       expect(await commands.run(op)).toMatchObject({ kind: 'saved' });
       expect(write).toHaveBeenCalledTimes(2);
       expect(store.data.folderContents[target].map((c) => c.title).sort()).toEqual(['224', '225']);
+      const remove = {
+        kind: 'removeConversations',
+        folderId: target,
+        ids: seeds.map((seed) => seed.conversationId),
+      } as const;
+      write.mockResolvedValueOnce(false);
+      expect(await commands.run(remove)).toMatchObject({ kind: 'failed', reason: 'storage_error' });
+      expect(store.data.folderContents[target]).toHaveLength(2);
+      expect(await commands.run(remove)).toMatchObject({ kind: 'saved' });
+      expect(store.data.folderContents[target]).toEqual([]);
     } finally {
       await store.close();
     }

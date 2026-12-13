@@ -58,6 +58,7 @@ export function enterpriseFolders(pageUrl: string) {
   const route: RouteFolderSite = {
     identity,
     overrides: (apply, save) => ({
+      removeConversations: save,
       addConversations: (body) =>
         body.via === 'picker' ? save(body) : apply(body, { notReady: 'not_loaded' }),
     }),

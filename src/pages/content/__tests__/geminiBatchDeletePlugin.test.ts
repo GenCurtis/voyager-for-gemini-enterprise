@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { accountIsolationService } from '@/core/services/AccountIsolationService';
 import { StorageKeys } from '@/core/types/common';
+import * as userEvent from '@/core/utils/userEvent';
 import { PluginHost } from '@/features/plugins/runtime/PluginHost';
 import { createOfficialAdmission } from '@/features/plugins/runtime/officialAdmission';
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
@@ -392,6 +393,11 @@ describe('Gemini batch delete through the real builtin source, host and folder o
     expect(panel().querySelector('[data-selection-count="true"]')?.textContent).toBe(before);
     deleteButton().click();
     expect(confirmDriver.isOpen()).toBe(true);
+    confirmDriver.answer(confirmDriver.labels()[1]);
+    await flush();
+    expect(confirmDriver.isOpen()).toBe(true);
+    expect(sidebarTreeRoot(panel()).textContent).toContain(`Chat ${FIRST}`);
+    vi.spyOn(userEvent, 'isUserEvent').mockReturnValueOnce(true);
     confirmDriver.answer(confirmDriver.labels()[1]);
     await flush();
     expect(sidebarTreeRoot(panel()).textContent).not.toContain(`Chat ${FIRST}`);

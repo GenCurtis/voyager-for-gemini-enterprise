@@ -19,7 +19,6 @@
       "src/features/plugins/verbs/echarts/echarts.test.ts": 2,
       "src/features/plugins/verbs/folders/__tests__/chatgpt/folderGuide.test.ts": 6,
       "src/features/plugins/verbs/folders/__tests__/chatgpt/moveToFolder.test.ts": 1,
-      "src/features/plugins/verbs/folders/__tests__/chatgpt/sectionSelection.test.ts": 7,
       "src/features/plugins/verbs/folders/__tests__/chatgpt/sectionView.test.ts": 4,
       "src/features/plugins/verbs/folders/gemini/__tests__/geminiFoldersPlugin.test.ts": 1,
       "src/features/plugins/verbs/mermaid/mermaid.test.ts": 2,
