@@ -1,5 +1,6 @@
+import enterprise from '../catalog/sites/gemini-enterprise/site.json';
 import type { PluginManifest } from '../types';
-import { MARKER_LEVEL_SETTING } from './timelineManifest';
+import { MARKER_LEVEL_SETTING, timelineManifest } from './timelineManifest';
 
 /**
  * The fixed-id Gemini rail follows its native data policy; no catalog
@@ -9,7 +10,7 @@ import { MARKER_LEVEL_SETTING } from './timelineManifest';
  * takes a change through `updateSettings`. Booleans reuse the extension's own
  * wording; the position reset and the Saved Library stay the row's actions.
  */
-export const GEMINI_TIMELINE_MANIFEST: PluginManifest = {
+export const GEMINI_TIMELINE_MANIFEST = {
   id: 'voyager.gemini-timeline',
   name: 'Gemini · Show Timeline',
   description: 'Turning this off keeps saved items. Message timestamps follow their own setting.',
@@ -170,6 +171,37 @@ export const GEMINI_TIMELINE_MANIFEST: PluginManifest = {
         messageKeys: { label: 'pinTimelinePreview', hint: 'pinTimelinePreviewHint' },
       },
       markerLevel: MARKER_LEVEL_SETTING,
+    },
+  },
+} satisfies PluginManifest;
+
+// Keep the catalog rail and its existing settings key. First-party settings
+// can express the dots-only constraint and share the Gemini translations.
+const rail = timelineManifest({
+  id: 'voyager.gemini-enterprise-timeline',
+  siteLabel: enterprise.label,
+  matches: enterprise.matches,
+  engine: '>=2.4.1',
+  version: '1.1.0',
+  params: {},
+});
+const controls = GEMINI_TIMELINE_MANIFEST.contributes.settings;
+
+export const ENTERPRISE_TIMELINE_MANIFEST: PluginManifest = {
+  ...rail,
+  homepage: 'https://github.com/GenCurtis/voyager-for-gemini-enterprise',
+  i18n: Object.fromEntries(
+    Object.entries(GEMINI_TIMELINE_MANIFEST.i18n).map(([locale, copy]) => [
+      locale,
+      { ...rail.i18n?.[locale], settings: copy.settings },
+    ]),
+  ),
+  contributes: {
+    ...rail.contributes,
+    settings: {
+      ...controls,
+      // Existing catalog rails are draggable when the user has no saved preference.
+      draggable: { ...controls.draggable, default: true },
     },
   },
 };

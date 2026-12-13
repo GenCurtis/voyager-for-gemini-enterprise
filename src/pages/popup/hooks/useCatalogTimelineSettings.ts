@@ -20,11 +20,20 @@ import { readTimelineSettings, timelineSettingKey } from '@/features/timeline/ti
 
 import type { TimelineSettingsValues } from '../components/TimelineOptions';
 
-/** Option search ids backed by a timeline plugin setting of the same meaning. */
-export const PLUGIN_SETTING_FOR_CARD: Readonly<Record<string, string>> = {
-  timelineStyle: 'timelineStyle',
-  enableMarkerLevel: 'markerLevel',
-};
+/** Search entry, plugin setting and value field used by the shared timeline controls. */
+const RAIL_FIELDS = [
+  ['timelineStyle', 'timelineStyle', 'timelineStyle'],
+  ['scrollMode', 'scrollMode', 'mode'],
+  ['hideOuterContainer', 'hideContainer', 'hideContainer'],
+  ['draggableTimeline', 'draggable', 'draggableTimeline'],
+  ['pinTimelinePreview', 'previewPinned', 'timelinePreviewPinned'],
+  ['enableMarkerLevel', 'markerLevel', 'markerLevelEnabled'],
+] as const;
+
+export const PLUGIN_SETTING_FOR_CARD: Readonly<Record<string, string>> = Object.fromEntries(
+  RAIL_FIELDS.map(([entry, key]) => [entry, key]),
+);
+
 /** Card entries every catalog rail supports, whatever its plugin declares. */
 const CATALOG_RAIL_ENTRIES: ReadonlySet<string> = new Set([
   'resetTimelinePosition',
@@ -114,9 +123,9 @@ export function useCatalogTimelineSettings({
         messageTimestamps.set(patch.showMessageTimestamps);
       }
       const writes: PluginSettingWrite[] = [];
-      if (patch.timelineStyle) writes.push({ key: 'timelineStyle', value: patch.timelineStyle });
-      if (typeof patch.markerLevelEnabled === 'boolean') {
-        writes.push({ key: 'markerLevel', value: patch.markerLevelEnabled });
+      for (const [, key, field] of RAIL_FIELDS) {
+        const value = patch[field];
+        if (value !== undefined) writes.push({ key, value });
       }
       const fields = manifest.contributes.settings ?? {};
       // Same translation as the plugin's own settings: a page still running an older manifest

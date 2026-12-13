@@ -62,7 +62,7 @@ import {
   GEMINI_SIDEBAR_FULL_HIDE_MANIFEST,
 } from './geminiSidebarFullHideManifest';
 import { GEMINI_SIDEBAR_WIDTH_MANIFEST } from './geminiSidebarWidthManifest';
-import { GEMINI_TIMELINE_MANIFEST } from './geminiTimelineManifest';
+import { ENTERPRISE_TIMELINE_MANIFEST, GEMINI_TIMELINE_MANIFEST } from './geminiTimelineManifest';
 import { GEMINI_USAGE_STATUS_MANIFEST } from './geminiUsageStatusManifest';
 import { GEMINI_WATERMARK_DOWNLOAD_MANIFEST } from './geminiWatermarkDownloadManifest';
 import { GEMINI_WATERMARK_PREVIEW_MANIFEST } from './geminiWatermarkPreviewManifest';
@@ -394,6 +394,7 @@ export const BUILTIN_PLUGINS: readonly PluginManifest[] = [
   ...(supportsEnterprisePreventAutoScroll ? [ENTERPRISE_PREVENT_AUTO_SCROLL_MANIFEST] : []),
   GEMINI_RESPONSE_NOTIFICATION_MANIFEST,
   GEMINI_TIMELINE_MANIFEST,
+  ENTERPRISE_TIMELINE_MANIFEST,
 ];
 
 /**

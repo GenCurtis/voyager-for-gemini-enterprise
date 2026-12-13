@@ -58,13 +58,21 @@ function dedicatedTimelineKeys(
   return dedicated.settingKeys.filter((key) => {
     const field = plugin.contributes.settings?.[key];
     if (!field || field.enabledBy) return false;
-    if (key === 'markerLevel') return field.type === 'boolean';
-    // A remote catalog may add choices the three-style card cannot express.
+    if (['markerLevel', 'draggable', 'hideContainer', 'previewPinned'].includes(key)) {
+      return field.type === 'boolean';
+    }
+    // Leave extended remote choices on the generic row when the card cannot express them.
+    const choices =
+      key === 'timelineStyle'
+        ? ['dots', 'compact', 'ruler']
+        : key === 'scrollMode'
+          ? ['flow', 'jump']
+          : null;
     return (
-      key === 'timelineStyle' &&
+      choices !== null &&
       field.type === 'select' &&
-      field.options?.length === 3 &&
-      field.options.every((option) => ['dots', 'compact', 'ruler'].includes(option.value))
+      field.options?.length === choices.length &&
+      choices.every((value) => field.options?.some((option) => option.value === value))
     );
   });
 }
