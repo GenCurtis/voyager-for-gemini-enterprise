@@ -136,7 +136,7 @@ export function startSiteFolders(
       const nativeTitle = await nativeRename(site.identity.bareId(conversation.conversationId), {
         sidebar: () => site.sidebar.find(),
         reveal: (id) => hidden?.rows.reveal(id) ?? (() => {}),
-        active: () => !scope.isDisposed,
+        signal: scope.signal,
       });
       if (nativeTitle === null || scope.isDisposed) return;
       await commands.run({

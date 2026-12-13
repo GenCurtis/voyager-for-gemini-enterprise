@@ -115,8 +115,8 @@ export interface NativeRenameOptions {
   readonly sidebar: () => HTMLElement | null;
   /** Shows a hidden filed row until the release, so its name field can take focus. */
   readonly reveal: (id: string) => () => void;
-  /** False once the plugin is off; the wait stops. */
-  readonly active: () => boolean;
+  /** Cancels both a pending menu and an open editor when folders turn off. */
+  readonly signal: AbortSignal;
 }
 
 /** The site's own UI the folders ride on; each is optional. */

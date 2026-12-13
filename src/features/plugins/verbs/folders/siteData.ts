@@ -26,6 +26,7 @@ import type {
 import type { SiteAdapter } from '@/features/plugins/types';
 
 import { enterpriseMoveMenu } from './enterpriseMenu';
+import { enterpriseRename } from './enterpriseRename';
 import { createRowMenu } from './rowMenu';
 import { createRowRename } from './rowRename';
 import { siteSectionCss } from './sectionCss';
@@ -194,9 +195,11 @@ export function siteFoldersFromData(
                 ),
             }
           : {}),
-      ...(rowMenu?.rename
-        ? { rename: createRowRename(rowMenu, rowMenu.rename.plainItem, { dom, entryAttribute }) }
-        : {}),
+      ...(scoped
+        ? { rename: enterpriseRename(identity) }
+        : rowMenu?.rename
+          ? { rename: createRowRename(rowMenu, rowMenu.rename.plainItem, { dom, entryAttribute }) }
+          : {}),
     },
   };
 }

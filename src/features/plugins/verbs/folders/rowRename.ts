@@ -33,9 +33,9 @@ export interface RowRenameSite {
 async function waitFor<T>(
   read: () => T | null,
   frames: number,
-  active: () => boolean,
+  signal: AbortSignal,
 ): Promise<T | null> {
-  for (let frame = 0; frame <= frames && active(); frame += 1) {
+  for (let frame = 0; frame <= frames && !signal.aborted; frame += 1) {
     const value = read();
     if (value) return value;
     await nextFrame();
@@ -92,11 +92,11 @@ export function createRowRename(
       const menu = await waitFor(
         () => menuOf(spec, trigger, doc),
         MENU_WAIT_FRAMES,
-        options.active,
+        options.signal,
       );
       if (!menu) return null;
       const rename = renameItemOf(menu);
-      if (!rename || !options.active()) {
+      if (!rename || options.signal.aborted) {
         closeMenu(menu);
         return null;
       }
@@ -106,7 +106,7 @@ export function createRowRename(
       const field = await waitFor(
         () => focusedNameField(site.dom.rowElement(id, doc), doc),
         FIELD_WAIT_FRAMES,
-        options.active,
+        options.signal,
       );
       return field ? shownTitle : null;
     } finally {
