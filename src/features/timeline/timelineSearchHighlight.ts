@@ -4,8 +4,14 @@
  * never trigger a marker recalc.
  */
 
+import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
+
+import { enterprisePromptBody } from './enterprisePromptBody';
+
 export const SEARCH_HIGHLIGHT_CLASS = 'timeline-search-highlight';
 const SELF_INJECTED = `.gv-timestamp, .${SEARCH_HIGHLIGHT_CLASS}`;
+const ENTERPRISE_NON_TEXT =
+  'button, [role="button"], [hidden], [aria-hidden="true"], style, script, math, .katex, .gv-user-latex-inline, .gv-user-latex-display';
 
 /** Unwrap every search mark under `container`, restoring its text. */
 export function clearSearchHighlights(container: ParentNode | null): void {
@@ -25,10 +31,16 @@ export function highlightSearchText(elements: Iterable<HTMLElement>, query: stri
   const pattern = literalSearchPattern(query);
   for (const element of elements) {
     if (!element) continue;
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    // TreeWalker stops at shadow boundaries. Follow exactly the renderer used by
+    // the rail summary and leave toolbar-only or still mounting questions alone.
+    const enterprise = isEnterpriseDocument(element.ownerDocument);
+    const root = enterprise ? enterprisePromptBody(element) : element;
+    if (!root) continue;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const matches: { node: Text; index: number; length: number }[] = [];
     let node: Text | null;
     while ((node = walker.nextNode() as Text | null)) {
+      if (enterprise && node.parentElement?.closest(ENTERPRISE_NON_TEXT)) continue;
       for (const match of node.data.matchAll(pattern)) {
         matches.push({ node, index: match.index, length: match[0].length });
       }
@@ -40,6 +52,11 @@ export function highlightSearchText(elements: Iterable<HTMLElement>, query: stri
       const matchText = textNode.splitText(matchIdx);
       const mark = document.createElement('mark');
       mark.className = SEARCH_HIGHLIGHT_CLASS;
+      if (enterprise) {
+        // The document's mark selector cannot reach into ucs-fast-markdown.
+        mark.style.backgroundColor = 'var(--gv-timeline-search-highlight)';
+        mark.style.color = 'inherit';
+      }
       mark.textContent = matchText.textContent;
       matchText.parentNode!.replaceChild(mark, matchText);
     }

@@ -277,8 +277,14 @@
 }
 
 /* Search highlights — SPA conversation page */
+html {
+  --gv-timeline-search-highlight: oklch(
+    0.55 0.17 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.3
+  );
+}
+
 mark.timeline-search-highlight {
-  background-color: oklch(0.55 0.17 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.3);
+  background-color: var(--gv-timeline-search-highlight);
   color: inherit;
   border-radius: 3px;
   padding: 0 1px;
@@ -310,8 +316,10 @@ html[data-gv-scheme='dark'] .timeline-preview-highlight {
   background-color: oklch(0.77 0.15 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.28);
 }
 
-html[data-gv-scheme='dark'] mark.timeline-search-highlight {
-  background-color: oklch(0.7729 0.1535 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.3);
+html[data-gv-scheme='dark'] {
+  --gv-timeline-search-highlight: oklch(
+    0.7729 0.1535 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.3
+  );
 }
 
 html[data-gv-scheme='light'] .timeline-preview-panel {
