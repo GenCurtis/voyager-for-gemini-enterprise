@@ -308,6 +308,30 @@ describe('Enterprise folder activity and new conversations', () => {
     return { rows, submitted, turn, choose };
   }
 
+  it('retains the previous folder on a failed picker write and commits the whole retry once', async () => {
+    const site = siteFoldersFromData(adapter)!;
+    const { store, commands } = site.createFolders(() => {});
+    await store.init({ cloud: false });
+    try {
+      await commands.run({ kind: 'createFolder', folderId: 'team', name: 'Team', parentId: null });
+      const target = store.data.folders[0].id;
+      const seeds = ['224', '225'].map((id) => ({
+        conversationId: site.identity.storedId(id),
+        title: id,
+        url: url.replace('123', id),
+      }));
+      const op = { kind: 'addConversations', via: 'picker', seeds, target } as const;
+      const write = vi.spyOn(store, 'replaceData').mockResolvedValueOnce(false);
+      expect(await commands.run(op)).toMatchObject({ kind: 'failed', reason: 'storage_error' });
+      expect(store.data.folderContents[target] ?? []).toHaveLength(0);
+      expect(await commands.run(op)).toMatchObject({ kind: 'saved' });
+      expect(write).toHaveBeenCalledTimes(2);
+      expect(store.data.folderContents[target].map((c) => c.title).sort()).toEqual(['224', '225']);
+    } finally {
+      await store.close();
+    }
+  });
+
   it('keeps project instructions in the workspace file, including edits and removal', async () => {
     const site = siteFoldersFromData(adapter)!;
     const { store, commands } = site.createFolders(() => {});

@@ -12,6 +12,7 @@ import { watchRouteChanges } from '../utils/routeWatcher';
 import { MAX_BATCH_DELETE_COUNT } from './constants';
 import css from './enterprise.css?raw';
 import { createEnterpriseDelete } from './enterpriseDelete';
+import { publishSelection } from './enterpriseSelection';
 
 function mount(list: HTMLElement) {
   const toast = createToaster();
@@ -47,7 +48,10 @@ function mount(list: HTMLElement) {
     clear();
   });
 
+  let withdraw: (() => void) | undefined;
   function clear() {
+    withdraw?.();
+    withdraw = undefined;
     selected.clear();
     for (const input of inputs.keys()) {
       input.onclick = null;
@@ -59,6 +63,8 @@ function mount(list: HTMLElement) {
     toolbar.render({ active: false, count: 0, source: null, onExit: () => {}, onDelete: () => {} });
   }
   function render() {
+    withdraw?.();
+    withdraw = undefined;
     const picking = machine.state.status === 'idle';
     for (const [input, chat] of inputs) {
       input.disabled = !picking;
@@ -73,9 +79,13 @@ function mount(list: HTMLElement) {
         clear();
       },
       onDelete: (anchor) => {
+        withdraw?.();
         machine.send({ type: 'ask', batch: { chats: [...selected], index: 0, anchor } });
       },
     });
+    const actions = indicator.querySelector<HTMLElement>('[data-multi-select-actions]');
+    if (picking && selected.size && actions)
+      withdraw = publishSelection(list, actions, inputs, selected, clear);
   }
   const unsub = machine.subscribe((state, prev) => {
     if (inputs.size && state.status !== 'confirm' && prev.status !== state.status) render();

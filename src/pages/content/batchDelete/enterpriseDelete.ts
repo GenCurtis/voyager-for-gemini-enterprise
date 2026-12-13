@@ -7,8 +7,7 @@ import {
   hasChat,
   openMenuItem,
   recentChats,
-  recentList,
-  sameChat,
+  matchesRecentSelection,
 } from '../enterpriseRecentMenu';
 import { MAX_BATCH_DELETE_COUNT } from './constants';
 
@@ -62,11 +61,8 @@ export function createEnterpriseDelete(
 ) {
   const path = location.pathname;
   const current = () => location.pathname === path && list.isConnected;
-  const matches = ({ chats, index }: Batch) => {
-    if (!current() || recentList() !== list) return false;
-    const live = recentChats(list, 'delete');
-    return chats.slice(index).every((chat) => live.some((r) => sameChat(chat, r)));
-  };
+  const matches = ({ chats, index }: Batch) =>
+    current() && matchesRecentSelection(list, chats.slice(index));
   return startMachine<State, Event>(
     {
       id: 'enterpriseBatchDelete',

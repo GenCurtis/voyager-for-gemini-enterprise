@@ -57,6 +57,10 @@ export function enterpriseFolders(pageUrl: string) {
   };
   const route: RouteFolderSite = {
     identity,
+    overrides: (apply, save) => ({
+      addConversations: (body) =>
+        body.via === 'picker' ? save(body) : apply(body, { notReady: 'not_loaded' }),
+    }),
     transfer: createSiteTransfer({ platform: site, scope, origin, read: identity.read }),
   };
   return { row, route };

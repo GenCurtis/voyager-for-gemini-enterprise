@@ -1,5 +1,8 @@
+import type { ConversationReference } from '@/core/types/folder';
+import { isUserEvent } from '@/core/utils/userEvent';
 import type { SiteIdentity } from '@/features/folder/sites/siteIdentity';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
+import { recentSelection } from '@/pages/content/batchDelete/enterpriseSelection';
 import {
   type NativeChat,
   openMenuItem,
@@ -36,6 +39,57 @@ export function enterpriseMoveMenu(
   attribute: string,
   options: SiteMoveMenuOptions,
 ): SiteMoveMenu {
+  function reference(chat: NativeChat): ConversationReference | null {
+    const route = identity.readPath(chat.path);
+    return (
+      route && {
+        conversationId: identity.prefix + route.id,
+        url: location.origin + route.path,
+        title: chat.label,
+        addedAt: Date.now(),
+      }
+    );
+  }
+
+  let file: HTMLButtonElement | undefined;
+  let detach: (() => void) | undefined;
+  function checkBatch(sidebar: HTMLElement | null) {
+    if (!file && !sidebar?.querySelector('.gv-enterprise-batch')) return;
+    const list = sidebar && options.canFile() && recentList();
+    const selection = list && sidebar.contains(list) && recentSelection(list);
+    if (selection && file?.parentElement === selection.actions) return;
+    detach?.();
+    if (!selection) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'gv-multi-select-action-btn gv-enterprise-batch-file';
+    button.title = options.label();
+    button.setAttribute('aria-label', button.title);
+    button.append(folderIcon());
+    button.onclick = (event) => {
+      if (file !== button || !isUserEvent(event) || !options.canFile() || !selection.current())
+        return;
+      const conversations: ConversationReference[] = [];
+      for (const chat of selection.chats) {
+        const row = reference(chat);
+        if (!row) return;
+        conversations.push(row);
+      }
+      const { current, finish, signal } = selection;
+      options.onMove({ conversations, current, finish, signal });
+    };
+    file = button;
+    const removeButton = () => {
+      selection.signal.removeEventListener('abort', removeButton);
+      button.remove();
+      file = undefined;
+      detach = undefined;
+    };
+    detach = removeButton;
+    selection.signal.addEventListener('abort', removeButton);
+    selection.actions.prepend(button);
+  }
+
   const close = startMachine<MoveState, MoveEvent>(
     {
       id: 'enterpriseFolderMenu',
@@ -58,21 +112,16 @@ export function enterpriseMoveMenu(
             )
               return;
             send({ type: 'done' });
-            const route = identity.readPath(chat.path);
+            const conversation = reference(chat);
             if (
-              !route ||
+              !conversation ||
               !options.canFile() ||
               recentList() !== list ||
               list.querySelector('md-menu[open]') ||
               !recentChats(list, 'folder').some((c) => sameChat(c, chat))
             )
               return;
-            options.onMove({
-              conversationId: identity.prefix + route.id,
-              url: location.origin + route.path,
-              title: chat.label,
-              addedAt: Date.now(),
-            });
+            options.onMove(conversation);
           };
           scope.observe(
             chat.row,
@@ -93,6 +142,7 @@ export function enterpriseMoveMenu(
   }
   return {
     check(sidebar) {
+      checkBatch(sidebar);
       const opened = options.canFile() && openRow(sidebar);
       if (!opened || !identity.readPath(opened.chat.path)) {
         remove();
@@ -122,6 +172,7 @@ export function enterpriseMoveMenu(
       return false;
     },
     dispose() {
+      detach?.();
       void close.stop();
       remove();
     },

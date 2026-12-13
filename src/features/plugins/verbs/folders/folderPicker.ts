@@ -5,6 +5,7 @@
  * folders first gave them.
  */
 import type { Folder, FolderData } from '@/core/types/folder';
+import { isUserEvent } from '@/core/utils/userEvent';
 import { buildFolderIndex } from '@/features/folder/model/folderIndex';
 import { attachShadowSurface } from '@/pages/content/folder/shadowHost';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
@@ -61,6 +62,7 @@ export function openFolderPicker(
   data: FolderData,
   onSelect: (folderId: string) => void,
   heading: string = t('conversation_move_to_folder_title'),
+  selection?: AbortSignal,
 ): FolderPickerHandle {
   const host = document.createElement('div');
   host.className = FOLDER_PICKER_CLASS;
@@ -94,6 +96,7 @@ export function openFolderPicker(
   const close = (): void => {
     if (closed) return;
     closed = true;
+    selection?.removeEventListener('abort', close);
     surface.disconnect();
     host.remove();
     if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
@@ -126,7 +129,8 @@ export function openFolderPicker(
           location.textContent = path;
           item.append(location);
         }
-        item.addEventListener('click', () => {
+        item.addEventListener('click', (event) => {
+          if (closed || (selection && !isUserEvent(event))) return;
           close();
           onSelect(folder.id);
         });
@@ -154,6 +158,11 @@ export function openFolderPicker(
     close();
   });
 
+  if (selection?.aborted) {
+    close();
+    return { close };
+  }
+  selection?.addEventListener('abort', close);
   render();
   dialog.append(title, search, list, cancel);
   overlay.append(dialog);

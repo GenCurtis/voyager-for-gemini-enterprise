@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { isUserEvent } from '@/core/utils/userEvent';
+import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
+import { enterpriseMoveMenu } from '@/features/plugins/verbs/folders/enterpriseMenu';
+import type { SiteMoveBatch } from '@/features/plugins/verbs/folders/types';
 import { confirmDriver } from '@/tests/confirmDriver';
 
 import { installEnterpriseShadowDomSupport } from '../enterpriseShadowDom';
@@ -225,3 +228,82 @@ it('stops the entire operation when native confirmation is dismissed or no recei
   expect(deleted).toEqual(['a']);
   expect(nav.querySelector(box)).toBeNull();
 });
+
+const file = '.gv-enterprise-batch-file';
+function selectForFiling() {
+  const sidebar = nav.querySelector<HTMLElement>('.nav-panel')!;
+  const onMove = vi.fn();
+  const menu = enterpriseMoveMenu(
+    enterpriseFolders(location.href)!.route.identity,
+    'data-gv-test',
+    {
+      canFile: () => true,
+      label: () => 'File selection',
+      untitled: () => 'Untitled',
+      onMove,
+    },
+  );
+  scope.effect(() => () => menu.dispose(), 'test-menu');
+  begin();
+  click(box, list.children[0]);
+  click(box, list.children[1]);
+  menu.check(sidebar);
+  menu.check(sidebar);
+  expect(nav.querySelectorAll(file)).toHaveLength(1);
+  vi.mocked(isUserEvent).mockReturnValue(false);
+  click(file);
+  expect(onMove).not.toHaveBeenCalled();
+  vi.mocked(isUserEvent).mockReturnValue(true);
+  click(file);
+  expect(onMove).toHaveBeenCalledOnce();
+  return onMove.mock.calls[0][0] as SiteMoveBatch;
+}
+it('files only the selected local sessions and leaves native menus closed', () => {
+  const batch = selectForFiling();
+  expect(batch.conversations.map((c) => [c.title, c.url])).toEqual(
+    ['a', 'b'].map((id) => ['Topic ' + id, location.origin + root + '/r/session/' + id]),
+  );
+  expect(batch.current()).toBe(true);
+  batch.finish();
+  expect(batch.signal.aborted).toBe(true);
+  expect(nav.querySelector(box)).toBeNull();
+  expect(opened).toEqual([]);
+});
+it.each(['selection', 'path', 'trigger', 'labels', 'confirmation', 'row', 'teardown'])(
+  'invalidates a pending filing on a change to %s',
+  async (change) => {
+    const batch = selectForFiling();
+    const row = list.children[1];
+    switch (change) {
+      case 'selection':
+        click(box, row);
+        break;
+      case 'path':
+        history.replaceState({}, '', start.replace('team', 'other'));
+        break;
+      case 'trigger':
+        row.querySelector('md-icon-button')!.id = 'replaced';
+        break;
+      case 'labels':
+        row.querySelector('.conversation-title')!.textContent = 'New';
+        break;
+      case 'confirmation':
+        click(run);
+        break;
+      case 'row':
+        row.querySelector('a')!.href = root + '/r/session/recycled';
+        break;
+      case 'teardown':
+        await scope.dispose();
+        break;
+    }
+    expect(batch.current()).toBe(false);
+    if (change === 'selection' || change === 'confirmation' || change === 'teardown')
+      expect(batch.signal.aborted).toBe(true);
+    if (change === 'selection') {
+      batch.finish();
+      expect(nav.querySelectorAll(box + ':checked')).toHaveLength(1);
+    }
+    expect(opened).toEqual([]);
+  },
+);

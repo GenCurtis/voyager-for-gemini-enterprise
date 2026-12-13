@@ -47,7 +47,10 @@ export type SiteFolderCommandsOptions = {
   newFolderId: (now: number) => string;
   allowInstructions: boolean;
   /** The site's own handling of an edit, given the shared op runner. */
-  overrides?: (applyOp: SiteFolderApply) => Partial<SiteFolderHandlers>;
+  overrides?: (
+    applyOp: SiteFolderApply,
+    save: (body: OrdinaryOpBody) => Promise<EditOutcome>,
+  ) => Partial<SiteFolderHandlers>;
   runBulk?: FolderCommands['runBulk'];
   /**
    * A drop that left no folder (the site's own row, dragged as a link): the
@@ -74,6 +77,14 @@ export function createSiteFolderCommands({
     if (outcome.kind !== 'saved') return outcome;
     return store.apply(data, options.change) ? legacyOutcome(true) : NOOP;
   };
+
+  // A modal or a native selection can only discard its state after a confirmed write.
+  async function save(body: OrdinaryOpBody): Promise<EditOutcome> {
+    if (!store.ready) return failed(body.kind === 'addConversations' ? 'not_loaded' : 'read_only');
+    const { data, outcome } = applyFolderOp(store.data, body, policy, Date.now());
+    if (outcome.kind !== 'saved') return outcome;
+    return (await store.replaceData(data)) ? outcome : failed('storage_error');
+  }
 
   /** Moves only rows still in `from`; one that is gone (moved in another tab) refuses them all. */
   const moveConversations = (ids: string[], from: string, target: string): EditOutcome => {
@@ -132,14 +143,7 @@ export function createSiteFolderCommands({
     bufferNativeTitle: unsupported,
     flushNativeTitles: unsupported,
     syncNativeSidebarTitles: unsupported,
-    async setFolderInstructions(body) {
-      if (!allowInstructions) return unsupported();
-      if (!store.ready) return failed('read_only');
-      const { data, outcome } = applyFolderOp(store.data, body, policy, Date.now());
-      if (outcome.kind !== 'saved') return outcome;
-      // A modal can only discard its draft after the write succeeds.
-      return (await store.replaceData(data)) ? outcome : failed('storage_error');
-    },
+    setFolderInstructions: (body) => (allowInstructions ? save(body) : unsupported()),
     reorderConversations: unsupported,
     removeConversationEverywhere: unsupported,
     renameConversation: unsupported,
@@ -147,7 +151,7 @@ export function createSiteFolderCommands({
     setConversationGem: unsupported,
     markConversationOpened: (body) => applyOp(body, { change: 'opened' }),
     setConversationActivity: (body) => applyOp(body, { change: 'activity' }),
-    ...overrides?.(applyOp),
+    ...overrides?.(applyOp, save),
   };
 
   return {

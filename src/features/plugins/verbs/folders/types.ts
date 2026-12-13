@@ -103,12 +103,20 @@ export interface SiteMoveMenu {
   dispose(): void;
 }
 
+export interface SiteMoveBatch {
+  readonly conversations: readonly ConversationReference[];
+  readonly signal: AbortSignal;
+  /** Reject stale rows before filing. Only the original selection may be cleared. */
+  current(): boolean;
+  finish(): void;
+}
+
 export interface SiteMoveMenuOptions {
   readonly label: () => string;
   readonly untitled: () => string;
   /** Whether a conversation can be filed right now (the store is ready). */
   readonly canFile: () => boolean;
-  readonly onMove: (conversation: ConversationReference) => void;
+  readonly onMove: (conversation: ConversationReference | SiteMoveBatch) => void;
 }
 
 export interface NativeRenameOptions {

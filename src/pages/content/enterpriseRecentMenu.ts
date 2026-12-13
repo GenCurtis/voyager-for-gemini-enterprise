@@ -85,6 +85,13 @@ export function sameChat(a: NativeChat, b: NativeChat): boolean {
   );
 }
 
+/** Both batch actions exclude the current session, duplicates and recycled rows. */
+export function matchesRecentSelection(list: HTMLElement, chats: readonly NativeChat[]): boolean {
+  if (!chats.length || recentList() !== list) return false;
+  const live = recentChats(list, 'delete');
+  return chats.every((chat) => live.some((r) => sameChat(chat, r)));
+}
+
 export function hasChat(list: HTMLElement, path: string): boolean {
   return [...list.querySelectorAll<HTMLAnchorElement>(link)].some(
     (a) => enterpriseSession(a.getAttribute('href') ?? '', true)?.path === path,

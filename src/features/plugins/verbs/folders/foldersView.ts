@@ -8,7 +8,7 @@ import { DOWNLOAD_PATH, UPLOAD_PATH } from '@/core/icons/transferPaths';
 import type { ConversationReference } from '@/core/types/folder';
 import { createToaster } from '@/core/ui/toast/toaster';
 import type { ToastTone } from '@/core/ui/toast/types';
-import type { FolderCommands } from '@/features/folder/commands/folderCommands';
+import { isSaved, type FolderCommands } from '@/features/folder/commands/folderCommands';
 import { ownBucket } from '@/features/folder/model/folderData';
 import type { AddVia } from '@/features/folder/owner/folderOwnerPolicy';
 import { FolderImportExportService } from '@/features/folder/services/FolderImportExportService';
@@ -39,7 +39,7 @@ import type { DroppedConversation } from './rowDrag';
 import { mountSiteSection } from './sectionMount';
 import { type SiteFolderSectionPrefs, saveSectionPrefs } from './sectionPrefs';
 import { permittedTreeActions } from './treeSite';
-import type { SiteFoldersAdapter, SiteFoldersStore } from './types';
+import type { SiteFoldersAdapter, SiteFoldersStore, SiteMoveBatch } from './types';
 
 export class SiteFoldersView {
   private panel: FloatingPanelHandle | null = null;
@@ -245,13 +245,20 @@ export class SiteFoldersView {
   }
 
   /** "Move to folder" from a sidebar row's menu: files `conversation` where the user picks. */
-  pickFolderFor(conversation: ConversationReference): void {
+  pickFolderFor(conversation: ConversationReference | SiteMoveBatch): void {
     if (this.scope.isDisposed || !this.store.ready) return;
     this.picker?.close();
-    this.picker = openFolderPicker(this.store.data, (folderId) => {
-      this.picker = null;
-      this.file(folderId, conversation);
-    });
+    const batch = 'conversations' in conversation ? conversation : null;
+    this.picker = openFolderPicker(
+      this.store.data,
+      (folderId) => {
+        this.picker = null;
+        if (this.scope.isDisposed || !this.store.ready || (batch && !batch.current())) return;
+        this.file(folderId, conversation);
+      },
+      undefined,
+      batch?.signal,
+    );
   }
 
   /**
@@ -270,16 +277,21 @@ export class SiteFoldersView {
    * A sidebar row dragged onto a folder (`outside-drop`) lands last, as on
    * Gemini; a picked folder puts it first.
    */
-  file(folderId: string, conversation: DroppedConversation, via: AddVia = 'picker'): void {
-    const { conversationId, title, url } = conversation;
+  file(
+    folderId: string,
+    conversation: DroppedConversation | SiteMoveBatch,
+    via: AddVia = 'picker',
+  ): void {
+    const rows = 'conversations' in conversation ? conversation.conversations : [conversation];
     void this.commands
       .run({
         kind: 'addConversations',
         target: folderId,
-        seeds: [{ conversationId, title, url }],
+        seeds: rows.map(({ conversationId, title, url }) => ({ conversationId, title, url })),
         via,
       })
       .then((outcome) => {
+        if ('conversations' in conversation && isSaved(outcome)) conversation.finish();
         const notice = addOutcomeNotice(outcome, this.site.messages);
         if (notice && !this.scope.isDisposed) this.notify(notice.message, notice.tone);
       });
