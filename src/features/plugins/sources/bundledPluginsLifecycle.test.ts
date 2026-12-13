@@ -186,6 +186,7 @@ describe('bundled plugin lifecycle (parametric)', async () => {
         '<table><thead><tr><th>Head</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>' +
         '</div></div>' +
         '<ucs-nav-panel></ucs-nav-panel>' +
+        '<div class="search-bar-wrapper"><div class="search-bar-glow"></div><ucs-search-bar></ucs-search-bar></div>' +
         '<ucs-fast-markdown><div class="markdown-document"><p>First</p><p>Second</p></div></ucs-fast-markdown>' +
         '<textarea class="ds-scroll-area">composer</textarea>';
       const before = {
