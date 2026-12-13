@@ -1571,6 +1571,14 @@
     "message": "워터마크 없는 이미지 다운로드",
     "description": "Download button tooltip"
   },
+  "enterpriseResearchSteps": {
+    "message": "조사 단계 다운로드",
+    "description": "Gemini Enterprise report menu action for the visible research steps"
+  },
+  "enterpriseResearchIncomplete": {
+    "message": "조사 내용이 모두 로드된 후 다시 시도하세요.",
+    "description": "A selected Gemini Enterprise research section is not fully rendered"
+  },
   "deepResearchDownload": {
     "message": "생각 내용 다운로드",
     "description": "Deep Research download button text"

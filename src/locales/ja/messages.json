@@ -1571,6 +1571,14 @@
     "message": "透かしなし画像をダウンロード",
     "description": "Download button tooltip"
   },
+  "enterpriseResearchSteps": {
+    "message": "調査手順をダウンロード",
+    "description": "Gemini Enterprise report menu action for the visible research steps"
+  },
+  "enterpriseResearchIncomplete": {
+    "message": "調査内容の読み込みが完了してから、もう一度お試しください。",
+    "description": "A selected Gemini Enterprise research section is not fully rendered"
+  },
   "deepResearchDownload": {
     "message": "思考内容をダウンロード",
     "description": "Deep Research download button text"

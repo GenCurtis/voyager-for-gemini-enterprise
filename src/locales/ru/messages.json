@@ -1571,6 +1571,14 @@
     "message": "Скачать изображение без водяного знака",
     "description": "Download button tooltip"
   },
+  "enterpriseResearchSteps": {
+    "message": "Скачать этапы поиска",
+    "description": "Gemini Enterprise report menu action for the visible research steps"
+  },
+  "enterpriseResearchIncomplete": {
+    "message": "Дождитесь полной загрузки материалов исследования и повторите попытку.",
+    "description": "A selected Gemini Enterprise research section is not fully rendered"
+  },
   "deepResearchDownload": {
     "message": "Скачать содержимое мыслей",
     "description": "Deep Research download button text"

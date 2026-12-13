@@ -109,6 +109,31 @@ export class MarkdownFormatter {
     return separateMarkdownLists(sections.join('\n'));
   }
 
+  static formatDocument(
+    content: string,
+    metadata: ConversationMetadata,
+    attributed = false,
+  ): string {
+    const sections: string[] = [];
+    const title = metadata.title?.trim() || 'Deep Research Report';
+    const trimmedContent = content.trim() || '_No content_';
+    const startsWithHeading = /^#{1,6}\s+\S/.test(trimmedContent);
+
+    if (!startsWithHeading) {
+      sections.push(`# ${title}`);
+      sections.push('');
+    }
+
+    sections.push(trimmedContent);
+    sections.push('');
+    sections.push('---');
+    sections.push('');
+    sections.push(`Source: ${metadata.url}`);
+    if (attributed) sections.push('', this.formatFooter(metadata));
+    else sections.push(`Exported at: ${metadata.exportedAt}`);
+    return sections.join('\n');
+  }
+
   /**
    * Format header with conversation metadata
    */

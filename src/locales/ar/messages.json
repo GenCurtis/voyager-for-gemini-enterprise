@@ -1571,6 +1571,14 @@
     "message": "تنزيل الصورة بدون علامة مائية",
     "description": "Download button tooltip"
   },
+  "enterpriseResearchSteps": {
+    "message": "تنزيل خطوات البحث",
+    "description": "Gemini Enterprise report menu action for the visible research steps"
+  },
+  "enterpriseResearchIncomplete": {
+    "message": "محتوى البحث غير مكتمل. انتظر حتى يكتمل التحميل ثم أعد المحاولة.",
+    "description": "A selected Gemini Enterprise research section is not fully rendered"
+  },
   "deepResearchDownload": {
     "message": "تنزيل محتوى التفكير",
     "description": "Deep Research download button text"

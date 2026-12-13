@@ -67,6 +67,49 @@ export const ENTERPRISE_FORK_MANIFEST = enterpriseTool('fork', {
   ],
 });
 
+export const ENTERPRISE_DEEP_RESEARCH_EXPORT_MANIFEST = enterpriseTool('deep-research-export', {
+  en: [
+    'Deep Research export',
+    'Save a completed report as Markdown, JSON, an image or a PDF. Download research steps separately as Markdown.',
+  ],
+  zh: [
+    'Deep Research 导出',
+    '将完成的研究报告保存为 Markdown、JSON、图片或 PDF。可单独下载研究过程的 Markdown 文件。',
+  ],
+  zh_TW: [
+    'Deep Research 匯出',
+    '將完成的研究報告儲存為 Markdown、JSON、圖片或 PDF。可另行下載研究過程的 Markdown 檔案。',
+  ],
+  ja: [
+    'Deep Research のエクスポート',
+    '完成したレポートを Markdown、JSON、画像、PDF で保存し、調査の手順を別の Markdown ファイルにダウンロードできます。',
+  ],
+  ko: [
+    'Deep Research 내보내기',
+    '완성된 보고서를 Markdown, JSON, 이미지 또는 PDF로 저장하고 조사 단계를 별도의 Markdown 파일로 다운로드합니다.',
+  ],
+  fr: [
+    'Export Deep Research',
+    'Enregistrez le rapport terminé en Markdown, JSON, image ou PDF. Téléchargez les étapes de recherche séparément en Markdown.',
+  ],
+  es: [
+    'Exportar Deep Research',
+    'Guarda el informe final en Markdown, JSON, imagen o PDF. Descarga los pasos de investigación por separado en Markdown.',
+  ],
+  pt: [
+    'Exportar Deep Research',
+    'Salve o relatório final em Markdown, JSON, imagem ou PDF. Baixe as etapas da pesquisa separadamente em Markdown.',
+  ],
+  ru: [
+    'Экспорт Deep Research',
+    'Сохраните готовый отчёт в формате Markdown, JSON, PDF или в виде изображения. Этапы исследования можно скачать отдельно в Markdown.',
+  ],
+  ar: [
+    'تصدير Deep Research',
+    'احفظ التقرير المكتمل بصيغة Markdown أو JSON أو صورة أو PDF. يمكنك تنزيل خطوات البحث بشكل منفصل بصيغة Markdown.',
+  ],
+});
+
 export const ENTERPRISE_CONTEXT_SYNC_MANIFEST = enterpriseTool('context-sync', {
   en: [
     'Context sync',

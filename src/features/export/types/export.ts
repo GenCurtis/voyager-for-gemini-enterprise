@@ -172,6 +172,8 @@ export interface ExportOptions {
   markdownTextOnly?: boolean;
   /** Document Markdown only: files the Markdown links to; they make the export a zip. */
   markdownFiles?: readonly MarkdownArchiveFile[];
+  /** Use the conversation footer in document Markdown. Existing archives use the ISO line. */
+  documentAttribution?: boolean;
   /** Human-readable labels used by conversation exports; ignored by JSON and document layouts. */
   speakerLabels?: ExportSpeakerLabels;
 }

@@ -1,4 +1,3 @@
-import { isUserEvent } from '@/core/utils/userEvent';
 import type { SiteIdentity } from '@/features/folder/sites/siteIdentity';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
 import {
@@ -8,25 +7,10 @@ import {
   recentList,
   sameChat,
 } from '@/pages/content/enterpriseRecentMenu';
+import { enterpriseMenuItem } from '@/pages/content/shared/enterpriseMenuItem';
 
 import { folderIcon } from './moveMenuEntry';
 import type { SiteMoveMenu, SiteMoveMenuOptions } from './types';
-
-/** The material menu owns focus, keyboard navigation and dismissal. Its items
- * use slots. Cloning a host action would also copy its identity and telemetry. */
-function moveEntry(attribute: string, label: string): HTMLElement {
-  const entry = document.createElement('md-menu-item');
-  entry.setAttribute(attribute, '');
-  const headline = document.createElement('div');
-  headline.slot = 'headline';
-  headline.textContent = label;
-  const icon = document.createElement('md-icon');
-  icon.append(folderIcon());
-  icon.setAttribute('slot', 'start');
-  icon.setAttribute('aria-hidden', 'true');
-  entry.append(headline, icon);
-  return entry;
-}
 
 function openRow(sidebar: HTMLElement | null) {
   if (!sidebar || !sidebar.querySelector('md-menu[open]')) return null;
@@ -119,11 +103,8 @@ export function enterpriseMoveMenu(
         return false;
       remove();
       for (const stale of list.querySelectorAll(`[${attribute}]`)) stale.remove();
-      const entry = moveEntry(attribute, options.label());
-      const choose = (event: Event) => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        if (!isUserEvent(event) || current?.entry !== entry || !options.canFile()) return;
+      const { entry, headline } = enterpriseMenuItem(folderIcon(), () => {
+        if (current?.entry !== entry || !options.canFile()) return;
         const live = openRow(sidebar);
         if (
           !live ||
@@ -133,15 +114,9 @@ export function enterpriseMoveMenu(
         )
           return;
         close.send({ type: 'choose', chat, list });
-      };
-      entry.addEventListener('click', choose, true);
-      entry.addEventListener(
-        'keydown',
-        (event) => {
-          if (event.key === 'Enter' || event.key === ' ') choose(event);
-        },
-        true,
-      );
+      });
+      entry.setAttribute(attribute, '');
+      headline.textContent = options.label();
       current = { entry, chat };
       anchor.after(entry);
       return false;

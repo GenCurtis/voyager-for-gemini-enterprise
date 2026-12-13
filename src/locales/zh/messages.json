@@ -1571,6 +1571,14 @@
     "message": "下载无水印图片",
     "description": "Download button tooltip"
   },
+  "enterpriseResearchSteps": {
+    "message": "下载研究步骤",
+    "description": "Gemini Enterprise report menu action for the visible research steps"
+  },
+  "enterpriseResearchIncomplete": {
+    "message": "研究内容尚未加载完整，请加载完成后重试。",
+    "description": "A selected Gemini Enterprise research section is not fully rendered"
+  },
   "deepResearchDownload": {
     "message": "下载 Thinking 内容",
     "description": "Deep Research download button text"

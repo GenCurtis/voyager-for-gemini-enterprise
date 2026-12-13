@@ -42,7 +42,7 @@
 | `editInputWidth`       | 待核验 | 需确认历史提问是否提供独立编辑器。                                                                     |
 | `hideInputHalo`        | 已接入 | 可隐藏首页输入框背后的动态光晕。关闭后恢复。普通会话页没有这个装饰层。                                 |
 | `canvasCopy`           | 待核验 | 需要宿主提供可识别的 Canvas 编辑器和复制目标。                                                         |
-| `deepResearchExport`   | 待核验 | 需要结构化报告和引用样本。普通聊天导出不覆盖该契约。                                                   |
+| `deepResearchExport`   | 部分   | 已完成报告的原生下载菜单支持保存报告和单独下载研究步骤。复杂交互图形待核验。                           |
 | `gemsSidebar`          | 待核验 | 需要确认可访问的 Gems 列表及稳定身份。                                                                 |
 | `usageStatus`          | 待核验 | 缺少可验证的额度和刷新时间来源。                                                                       |
 | `watermarkDownload`    | 待核验 | 需要确认原图下载入口与受支持的图片类型。                                                               |

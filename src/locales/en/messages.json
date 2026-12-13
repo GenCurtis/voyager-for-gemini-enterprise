@@ -1571,6 +1571,14 @@
     "message": "Download unwatermarked image",
     "description": "Download button tooltip"
   },
+  "enterpriseResearchSteps": {
+    "message": "Download research steps",
+    "description": "Gemini Enterprise report menu action for the visible research steps"
+  },
+  "enterpriseResearchIncomplete": {
+    "message": "Research content is incomplete. Wait for it to finish loading, then try again.",
+    "description": "A selected Gemini Enterprise research section is not fully rendered"
+  },
   "deepResearchDownload": {
     "message": "Download thinking content",
     "description": "Deep Research download button text"

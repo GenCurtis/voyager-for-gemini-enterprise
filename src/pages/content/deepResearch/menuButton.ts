@@ -14,9 +14,9 @@ import {
   getSavedImageExportWidth,
   saveImageExportWidth,
 } from '@/features/export/services/ImageExportPreferenceService';
-import type {
-  ConversationMetadata,
-  ChatTurn as ExportChatTurn,
+import {
+  type ConversationMetadata,
+  type ChatTurn as ExportChatTurn,
   ExportFormat,
 } from '@/features/export/types/export';
 import { ExportDialog } from '@/features/export/ui/ExportDialog';
@@ -217,8 +217,20 @@ function buildReportFilename(format: ExportFormat, title: string): string {
   return `${base}.png`;
 }
 
-function handleSaveReport(messages: Translation): void {
-  void (async () => {
+/** A host with its own report DOM can supply a frozen body at admission. */
+export interface ResearchSnapshot {
+  root: HTMLElement;
+  title: string;
+  url: string;
+  steps: boolean;
+  current(): boolean;
+  signal: AbortSignal;
+}
+
+export async function saveResearchReport(source?: ResearchSnapshot): Promise<void> {
+  const messages = await loadExportTranslations();
+  if (source && !source.current()) return;
+  try {
     // A tab still running a copy from before Voyager reloaded reaches neither the
     // background nor the figure sandbox: ask for a refresh instead of a report with holes.
     if (!hasValidExtensionContext()) {
@@ -226,15 +238,15 @@ function handleSaveReport(messages: Translation): void {
       showExportAlert(`${t('update_refresh_title')}: ${t('update_refresh_body')}`, t, 'warning');
       return;
     }
-    const reportRoot = findDeepResearchReportRoot();
+    const reportRoot = source?.root ?? findDeepResearchReportRoot();
     if (!reportRoot) {
       console.warn('[Gemini Voyager] Report content root not found');
       return;
     }
 
-    const reportTitle = extractDeepResearchReportTitle(reportRoot);
+    const reportTitle = source?.title || extractDeepResearchReportTitle(reportRoot);
     const metadata: ConversationMetadata = {
-      url: location.href,
+      url: source?.url ?? location.href,
       exportedAt: new Date().toISOString(),
       count: 1,
       title: reportTitle,
@@ -248,11 +260,26 @@ function handleSaveReport(messages: Translation): void {
       assistantElement: reportRoot,
     };
 
-    const initialImageWidth = await getSavedImageExportWidth();
     const t = (key: TranslationKey): string => messages[key] ?? key;
+    if (source?.steps) {
+      const turn = extractTurnContent(reportTurn, createContentExtractor(resolveExportAdapter()));
+      const format = ExportFormat.MARKDOWN;
+      const result = await ConversationExportService.export([turn], metadata, {
+        layout: 'document',
+        format,
+        filename: buildReportFilename(format, reportTitle),
+        documentAttribution: true,
+        markdownTextOnly: true,
+      });
+      if (!result.success) showExportAlert(resolveExportErrorMessage(result.error, t), t);
+      else reportFinishedExport(result, format, t);
+      return;
+    }
+    const initialImageWidth = await getSavedImageExportWidth();
+    if (source && !source.current()) return;
     const figureText = (key: TranslationKey) => (number: number) =>
       t(key).replace('{number}', String(number));
-    const figureElements = findReportFigures(reportRoot);
+    const figureElements = source ? [] : findReportFigures(reportRoot);
     let embedFigures = false;
     const figureSections = figureElements.length
       ? [
@@ -268,6 +295,9 @@ function handleSaveReport(messages: Translation): void {
         ]
       : [];
     const dialog = new ExportDialog();
+    const dismiss = () => dialog.hide();
+    const release = () => source?.signal.removeEventListener('abort', dismiss);
+    source?.signal.addEventListener('abort', dismiss, { once: true });
     dialog.show({
       onExport: async (
         format,
@@ -278,6 +308,8 @@ function handleSaveReport(messages: Translation): void {
         _overrides,
         textOnly,
       ) => {
+        release();
+        if (source && !source.current()) return;
         // Text-only files mode leaves figures out; otherwise Markdown keeps them.
         const keepsFigures = format === 'markdown' && (embedFigures || textOnly !== true);
         // Started at once: the responders' rerun overlaps the start of the export.
@@ -293,7 +325,6 @@ function handleSaveReport(messages: Translation): void {
             ? await readSandboxedFigures(figureElements, await sandboxReady)
             : undefined;
           const filename = buildReportFilename(format, reportTitle);
-          // Deep Research is a Gemini-only surface; the Gemini dialect renders its $$ formulas.
           const adapter = resolveExportAdapter();
           // Only Markdown carries the figures; the other formats read the report as before.
           const figures =
@@ -316,6 +347,7 @@ function handleSaveReport(messages: Translation): void {
             format,
             filename,
             layout: 'document',
+            documentAttribution: !!source,
             fontSize,
             imageWidth,
             markdownTextOnly: textOnly,
@@ -335,7 +367,7 @@ function handleSaveReport(messages: Translation): void {
           progress.hide();
         }
       },
-      onCancel: () => {},
+      onCancel: release,
       initialImageWidth,
       speakerLabelsEnabled: false,
       showTextOnlyOption: true,
@@ -367,9 +399,10 @@ function handleSaveReport(messages: Translation): void {
         },
       },
     });
-  })().catch((error: unknown) => {
-    console.error('[Gemini Voyager] Failed to open report export dialog:', error);
-  });
+  } catch (error) {
+    const t = (key: TranslationKey): string => messages[key] ?? key;
+    showExportAlert(resolveExportErrorMessage(error, t), t);
+  }
 }
 
 /** Synchronous labels and DOM; native export work begins only after a live click. */
@@ -391,9 +424,9 @@ export function injectDownloadButton(
   }
   if (!menuPanel.querySelector(`.${SAVE_REPORT_BUTTON_CLASS}`)) {
     entries.push(
-      createMenuButton(scope, menuContent, SAVE_REPORT_BUTTON_CLASS, 'description', async () => {
-        handleSaveReport(await loadExportTranslations());
-      }),
+      createMenuButton(scope, menuContent, SAVE_REPORT_BUTTON_CLASS, 'description', () =>
+        saveResearchReport(),
+      ),
     );
   }
   return entries;

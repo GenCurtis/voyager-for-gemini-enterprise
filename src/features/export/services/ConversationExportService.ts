@@ -280,7 +280,11 @@ export class ConversationExportService {
     metadata: ConversationMetadata,
     options: ExportOptions,
   ): Promise<ExportResult> {
-    const markdown = this.composeDocumentMarkdown(content.markdown, metadata);
+    const markdown = MarkdownFormatter.formatDocument(
+      content.markdown,
+      metadata,
+      options.documentAttribution,
+    );
     const filename =
       options.filename || this.generateFilename('md', metadata.title, metadata.platform);
     const mdEntryName = filename.toLowerCase().endsWith('.md')
@@ -386,30 +390,6 @@ export class ConversationExportService {
       markdown,
       html: this.formatPlainTextAsHtml(markdown),
     };
-  }
-
-  private static composeDocumentMarkdown(content: string, metadata: ConversationMetadata): string {
-    const sections: string[] = [];
-    const title = metadata.title?.trim() || 'Deep Research Report';
-    const trimmedContent = content.trim() || '_No content_';
-    const startsWithHeading = this.hasLeadingMarkdownHeading(trimmedContent);
-
-    if (!startsWithHeading) {
-      sections.push(`# ${title}`);
-      sections.push('');
-    }
-
-    sections.push(trimmedContent);
-    sections.push('');
-    sections.push('---');
-    sections.push('');
-    sections.push(`Source: ${metadata.url}`);
-    sections.push(`Exported at: ${metadata.exportedAt}`);
-    return sections.join('\n');
-  }
-
-  private static hasLeadingMarkdownHeading(content: string): boolean {
-    return /^#{1,6}\s+\S/m.test(content) && /^#{1,6}\s+\S/.test(content);
   }
 
   private static formatPlainTextAsHtml(content: string): string {

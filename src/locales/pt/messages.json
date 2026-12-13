@@ -1571,6 +1571,14 @@
     "message": "Baixar imagem sem marca d'água",
     "description": "Download button tooltip"
   },
+  "enterpriseResearchSteps": {
+    "message": "Baixar etapas da pesquisa",
+    "description": "Gemini Enterprise report menu action for the visible research steps"
+  },
+  "enterpriseResearchIncomplete": {
+    "message": "O conteúdo da pesquisa está incompleto. Aguarde o fim do carregamento e tente novamente.",
+    "description": "A selected Gemini Enterprise research section is not fully rendered"
+  },
   "deepResearchDownload": {
     "message": "Baixar conteúdo de pensamento",
     "description": "Deep Research download button text"

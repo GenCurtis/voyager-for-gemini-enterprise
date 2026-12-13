@@ -234,6 +234,11 @@ export const NATIVE_HANDLER_BINDINGS: Readonly<Record<string, NativeHandler>> = 
       activate: m.activateGeminiCanvasCopy,
     })),
   ),
+  'voyager.gemini-enterprise-deep-research-export': lazyNativeHandler(() =>
+    import('./deepResearch/enterpriseMenu').then((m) => ({
+      activate: m.activateEnterpriseResearch,
+    })),
+  ),
   'voyager.gemini-deep-research-export': lazyNativeHandler(() =>
     import('./deepResearch/pluginHandler').then((m) => ({
       activate: m.activateGeminiDeepResearchExport,
