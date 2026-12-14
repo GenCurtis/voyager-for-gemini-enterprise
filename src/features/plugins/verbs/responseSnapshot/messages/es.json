@@ -1,0 +1,10 @@
+{
+  "responseSnapshotTitle": {
+    "message": "Copia local antes de la retirada",
+    "description": "Heading above the local copy of a retracted answer"
+  },
+  "responseSnapshotNote": {
+    "message": "Respuesta incompleta · Se borra al salir de la conversación",
+    "description": "Explains why the snapshot is partial and when it disappears"
+  }
+}

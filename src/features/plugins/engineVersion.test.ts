@@ -10,6 +10,7 @@ import {
   resolveManifestEngine,
 } from './engineVersion';
 import { engineSatisfied } from './semver';
+import { EFFECTIVE_PLUGIN_ENGINE_VERSION } from './verbs/contracts';
 
 const nextEngine = resolveEngineVersion('next');
 
@@ -28,7 +29,11 @@ const catalogEngines = readdirSync(catalogDir, { recursive: true, encoding: 'utf
     const manifest = JSON.parse(readFileSync(resolve(catalogDir, path), 'utf8')) as {
       engine: string;
     };
-    return { path, engine: resolveEngineVersion(manifest.engine) };
+    return {
+      path,
+      engine: resolveEngineVersion(manifest.engine),
+      draft: manifest.engine === '>=next',
+    };
   });
 
 describe('engine version', () => {
@@ -45,8 +50,9 @@ describe('engine version', () => {
 
   it('loads every catalog plugin and declares no floor that no released client reports', () => {
     expect(catalogEngines.length).toBeGreaterThan(0);
-    for (const { path, engine } of catalogEngines) {
-      expect(engineSatisfied(engine, PLUGIN_ENGINE_VERSION), path).toBe(true);
+    for (const { path, engine, draft } of catalogEngines) {
+      expect(engineSatisfied(engine, EFFECTIVE_PLUGIN_ENGINE_VERSION), path).toBe(true);
+      expect(engineSatisfied(engine, PLUGIN_ENGINE_VERSION), path).toBe(!draft);
       // A floor above engine 1.11.0 but at most 2.3.1 refuses 2.3.1 while naming its version.
       const unreachable =
         engineSatisfied(engine, LAST_SEPARATE_ENGINE.voyager) &&

@@ -1,0 +1,10 @@
+{
+  "responseSnapshotTitle": {
+    "message": "Snapshot before retraction",
+    "description": "Heading above the local copy of a retracted answer"
+  },
+  "responseSnapshotNote": {
+    "message": "Incomplete reply · Cleared when you leave this conversation",
+    "description": "Explains why the snapshot is partial and when it disappears"
+  }
+}

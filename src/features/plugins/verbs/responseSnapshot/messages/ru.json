@@ -1,0 +1,10 @@
+{
+  "responseSnapshotTitle": {
+    "message": "Локальная копия до отзыва",
+    "description": "Heading above the local copy of a retracted answer"
+  },
+  "responseSnapshotNote": {
+    "message": "Неполный ответ · Удаляется при выходе из беседы",
+    "description": "Explains why the snapshot is partial and when it disappears"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "responseSnapshotTitle": {
+    "message": "取り消し前の回答",
+    "description": "Heading above the local copy of a retracted answer"
+  },
+  "responseSnapshotNote": {
+    "message": "未完の回答です。会話を離れると消去されます",
+    "description": "Explains why the snapshot is partial and when it disappears"
+  }
+}

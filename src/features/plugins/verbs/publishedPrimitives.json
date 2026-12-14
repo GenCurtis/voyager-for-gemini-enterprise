@@ -11,6 +11,7 @@
   "mermaid",
   "promptManager",
   "quoteReply",
+  "responseSnapshot",
   "sendShortcut",
   "siteCheck",
   "tableCopy",

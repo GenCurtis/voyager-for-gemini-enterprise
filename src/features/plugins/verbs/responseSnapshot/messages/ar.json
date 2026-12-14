@@ -1,0 +1,10 @@
+{
+  "responseSnapshotTitle": {
+    "message": "نسخة محلية قبل السحب",
+    "description": "Heading above the local copy of a retracted answer"
+  },
+  "responseSnapshotNote": {
+    "message": "رد غير مكتمل · يُحذف عند مغادرة المحادثة",
+    "description": "Explains why the snapshot is partial and when it disappears"
+  }
+}

@@ -437,6 +437,11 @@
       "name": "gemini-enterprise-sidebar-width",
       "source": "sites/gemini-enterprise/plugins/sidebar-width/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-response-snapshot",
+      "source": "sites/gemini-enterprise/plugins/response-snapshot/plugin.json",
+      "official": true
     }
   ]
 }

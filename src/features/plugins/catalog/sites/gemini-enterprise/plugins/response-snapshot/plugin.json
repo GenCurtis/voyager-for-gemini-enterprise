@@ -1,0 +1,66 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-response-snapshot",
+  "name": "Gemini Enterprise · Preserve retracted responses",
+  "version": "1.0.0",
+  "description": "Show the partial text of a retracted reply in this tab until you leave the conversation.",
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/voyager-crew/voyager",
+  "engine": ">=next",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "responseSnapshot",
+        "params": {
+          "body": ".markdown-document",
+          "streaming": ".working-on-it-footer, .summary-avatar .generating",
+          "withdrawn": "ucs-banned-answer",
+          "complete": "ucs-answer-footer"
+        }
+      }
+    ]
+  },
+  "i18n": {
+    "zh": {
+      "name": "撤回内容保留",
+      "description": "在当前标签页显示回答撤回前已生成的文字，离开对话后清除。"
+    },
+    "zh_TW": {
+      "name": "保留撤回內容",
+      "description": "在目前分頁顯示回覆撤回前已產生的文字，離開對話後清除。"
+    },
+    "ja": {
+      "name": "取り消された回答を保持",
+      "description": "取り消される前の回答をこのタブに表示し、会話を離れると消去します。"
+    },
+    "ko": {
+      "name": "철회된 답변 보관",
+      "description": "철회 전까지 표시된 답변을 이 탭에 유지하고 대화를 나가면 지웁니다."
+    },
+    "ar": {
+      "name": "الاحتفاظ بالردود المسحوبة",
+      "description": "اعرض الجزء الظاهر من الرد المسحوب في علامة التبويب هذه حتى تغادر المحادثة."
+    },
+    "es": {
+      "name": "Conservar respuestas retiradas",
+      "description": "Muestra el texto parcial de una respuesta retirada en esta pestaña hasta que salgas de la conversación."
+    },
+    "fr": {
+      "name": "Conserver les réponses retirées",
+      "description": "Affiche le texte partiel des réponses retirées dans cet onglet jusqu’à ce que vous quittiez la conversation."
+    },
+    "pt": {
+      "name": "Manter respostas retiradas",
+      "description": "Exibe o trecho de uma resposta retirada nesta aba até você sair da conversa."
+    },
+    "ru": {
+      "name": "Сохранять отозванные ответы",
+      "description": "Показывать фрагмент отозванного ответа в этой вкладке до выхода из беседы."
+    }
+  }
+}

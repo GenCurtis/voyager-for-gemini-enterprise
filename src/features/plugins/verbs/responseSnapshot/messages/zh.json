@@ -1,0 +1,10 @@
+{
+  "responseSnapshotTitle": {
+    "message": "撤回前的本地快照",
+    "description": "Heading above the local copy of a retracted answer"
+  },
+  "responseSnapshotNote": {
+    "message": "回答未完成 · 离开当前对话后清除",
+    "description": "Explains why the snapshot is partial and when it disappears"
+  }
+}

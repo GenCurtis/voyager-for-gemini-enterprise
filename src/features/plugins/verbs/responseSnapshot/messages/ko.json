@@ -1,0 +1,10 @@
+{
+  "responseSnapshotTitle": {
+    "message": "철회 전 답변",
+    "description": "Heading above the local copy of a retracted answer"
+  },
+  "responseSnapshotNote": {
+    "message": "미완성 답변 · 대화를 나가면 삭제됩니다",
+    "description": "Explains why the snapshot is partial and when it disappears"
+  }
+}

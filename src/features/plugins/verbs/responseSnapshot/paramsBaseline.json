@@ -1,0 +1,21 @@
+{
+  "sinceEngine": "next",
+  "params": {
+    "body": {
+      "type": "selector",
+      "required": true
+    },
+    "streaming": {
+      "type": "selector",
+      "required": true
+    },
+    "withdrawn": {
+      "type": "selector",
+      "required": true
+    },
+    "complete": {
+      "type": "selector",
+      "required": true
+    }
+  }
+}
