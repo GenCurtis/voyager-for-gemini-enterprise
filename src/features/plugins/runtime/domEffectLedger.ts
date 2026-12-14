@@ -65,6 +65,22 @@ export class DomEffectLedger {
     ledger.set(id, [prop, value, priority], this.styles().properties(prop));
   }
 
+  /**
+   * Whether plugin `id` still has an effect recorded on `el`: false once it was
+   * released or `el` was restored as detached.
+   */
+  owns(id: string, el: Element): boolean {
+    const classes = this.classOwners.get(el);
+    if (classes) for (const owners of classes.values()) if (owners.has(id)) return true;
+    const attributes = this.attrLayers.get(el);
+    if (attributes) {
+      for (const layer of attributes.values()) {
+        if (layer.stack.some((entry) => entry.id === id)) return true;
+      }
+    }
+    return el instanceof HTMLElement && (this.styleLayers.get(el)?.has(id) ?? false);
+  }
+
   styles(): InlineStyleParser {
     this.styleParser ??= new InlineStyleParser(this.doc);
     return this.styleParser;

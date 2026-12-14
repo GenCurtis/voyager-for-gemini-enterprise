@@ -17,6 +17,10 @@ export class InlineStyleLedger {
   }
 
   set(id: string, declaration: StyleDeclaration, properties: readonly string[]): void {
+    const at = this.writes.findIndex(
+      (write) => write.id === id && write.declaration[0] === declaration[0],
+    );
+    if (at >= 0 && this.stillApplied(at, declaration, properties)) return;
     // Capture every side before a var() shorthand hides its values from CSSOM.
     for (const prop of properties) {
       if (!this.originals.has(prop)) {
@@ -32,6 +36,32 @@ export class InlineStyleLedger {
     );
     this.writes.push({ id, declaration, properties });
     this.el.style.setProperty(...declaration);
+  }
+
+  /**
+   * A re-application of write `at` changes nothing when its value is the same,
+   * no later write overlaps it and the element still holds it: re-pushing it
+   * would only reorder writes that cannot override each other.
+   */
+  private stillApplied(
+    at: number,
+    [prop, value, priority]: StyleDeclaration,
+    properties: readonly string[],
+  ): boolean {
+    const [, previous, previousPriority] = this.writes[at].declaration;
+    if (previous !== value || previousPriority !== priority) return false;
+    for (let later = at + 1; later < this.writes.length; later++) {
+      if (this.writes[later].properties.some((name) => properties.includes(name))) return false;
+    }
+    return (
+      this.el.style.getPropertyValue(prop) === value &&
+      this.el.style.getPropertyPriority(prop) === priority
+    );
+  }
+
+  /** Whether plugin `id` holds any declaration on this element. */
+  has(id: string): boolean {
+    return this.writes.some((write) => write.id === id);
   }
 
   /** Returns true when no plugin owns styles on this element anymore. */

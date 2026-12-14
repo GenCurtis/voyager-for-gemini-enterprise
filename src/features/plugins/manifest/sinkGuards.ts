@@ -247,11 +247,33 @@ export function styleSheetIssue(css: string): string | null {
   return null;
 }
 
+const GUARD_CACHE_LIMIT = 1000;
+
+/**
+ * Remember a pure guard's verdicts: the declarative engine re-checks the same
+ * rendered values on every re-application. Bounded, so no input can grow it.
+ */
+function rememberVerdicts(check: (key: string) => string | null): (key: string) => string | null {
+  const verdicts = new Map<string, string | null>();
+  return (key) => {
+    const known = verdicts.get(key);
+    if (known !== undefined) return known;
+    const verdict = check(key);
+    if (verdicts.size >= GUARD_CACHE_LIMIT) verdicts.clear();
+    verdicts.set(key, verdict);
+    return verdict;
+  };
+}
+
+const styleValueVerdict = rememberVerdicts((value) =>
+  cssCanFetch(value)
+    ? 'must not load anything: no image-set(), image(), cross-fade() or src(), url() only with a raster image data: URL (png, jpeg, gif, webp, avif, bmp, ico) or #fragment, and no string starting with an external URL (network fetch)'
+    : null,
+);
+
 /** Problem with one inline style value, or null when it may be set. */
 export function styleValueIssue(value: string): string | null {
-  return cssCanFetch(value)
-    ? 'must not load anything: no image-set(), image(), cross-fade() or src(), url() only with a raster image data: URL (png, jpeg, gif, webp, avif, bmp, ico) or #fragment, and no string starting with an external URL (network fetch)'
-    : null;
+  return styleValueVerdict(value);
 }
 
 /**
@@ -287,6 +309,17 @@ export function attributeNameIssue(name: string): string | null {
 
 /** Problem with one attribute write, or null when it may be set. */
 export function attributeIssue(name: string, value: string): string | null {
+  // Length-prefixed, so no name or value can be mistaken for another split.
+  return attributeVerdict(`${name.length}:${name}${value}`);
+}
+
+const attributeVerdict = rememberVerdicts((key) => {
+  const colon = key.indexOf(':');
+  const end = colon + 1 + Number(key.slice(0, colon));
+  return computeAttributeIssue(key.slice(colon + 1, end), key.slice(end));
+});
+
+function computeAttributeIssue(name: string, value: string): string | null {
   const nameIssue = attributeNameIssue(name);
   if (nameIssue) return nameIssue;
   if (name === 'style') return styleValueIssue(value);

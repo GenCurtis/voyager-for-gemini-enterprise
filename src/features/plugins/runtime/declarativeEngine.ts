@@ -15,7 +15,8 @@
  *    restores the original. This is what makes a multi-plugin marketplace safe.
  *  - **Idempotent.** Re-applying ops never duplicates work (a plugin owns a given
  *    class/attr/style once; re-application just re-asserts the DOM value, which
- *    also re-heals SPA re-renders that stripped it).
+ *    also re-heals SPA re-renders that stripped it). `ReapplyPolicy` keeps the
+ *    passes new nodes trigger to new matches, with a periodic full pass.
  *  - **No observer loop.** The MutationObserver watches `childList`+`subtree`
  *    only, so the engine's own class/attribute/style mutations never retrigger
  *    it. Re-application happens only when new nodes appear (SPA re-renders),
@@ -31,14 +32,8 @@ import {
   PLUGIN_MARKER_ATTR,
   PLUGIN_STYLE_ID_PREFIX,
 } from '../constants';
-import { renderSettingTemplate, styleSheetIssue } from '../manifest/sinkGuards';
-import type {
-  DomOperation,
-  PluginManifest,
-  PluginSettings,
-  SelectorRef,
-  SiteAdapter,
-} from '../types';
+import { styleSheetIssue } from '../manifest/sinkGuards';
+import type { DomOperation, PluginManifest, PluginSettings, SiteAdapter } from '../types';
 import { DomEffectLedger } from './domEffectLedger';
 import { type HealthMonitorOptions, type HealthSample, HealthMonitor } from './healthMonitor';
 import { type NativeHandler, getNativeHandler } from './nativeHandlers';
@@ -51,7 +46,8 @@ import {
   updatePrimitiveSettings,
 } from './primitiveLifecycle';
 import { isStandalonePromptManager } from './promptManagerReload';
-import { resolveSemanticElements } from './semanticElements';
+import { ReapplyPolicy } from './reapplyPolicy';
+import { queryOpTargets } from './semanticElements';
 import { applyOpToElement, isTargetedOp } from './targetedOps';
 
 interface ActivePlugin extends PrimitiveSlot {
@@ -110,6 +106,7 @@ export class DeclarativeEngine {
 
   private observer: MutationObserver | null = null;
   private reapplyScheduled = false;
+  private readonly reapply = new ReapplyPolicy<ActivePlugin>();
 
   constructor(options: DeclarativeEngineOptions = {}) {
     this.doc = options.doc ?? document;
@@ -353,8 +350,20 @@ export class DeclarativeEngine {
   /** Re-apply all active plugins' dom ops immediately (exposed for tests + the
    *  rAF scheduler). Idempotent. */
   reapplyNow(): void {
+    this.reapply.startFullPass();
     this.ledger.restoreDetached();
     for (const entry of this.active.values()) this.applyDomOps(entry);
+  }
+
+  /** The pass new nodes trigger; see `ReapplyPolicy`. */
+  private reapplyChanged(): void {
+    if (this.reapply.fullPassDue()) {
+      this.reapplyNow();
+      return;
+    }
+    // Every tracked element is still in the page unless something was removed.
+    if (this.reapply.takeRemoved()) this.ledger.restoreDetached();
+    for (const entry of this.active.values()) this.applyDomOps(entry, true);
   }
 
   // --- internals -----------------------------------------------------------
@@ -404,48 +413,25 @@ export class DeclarativeEngine {
   }
 
   private renderTemplate(entry: ActivePlugin, value: string): string {
-    return renderSettingTemplate(value, entry.manifest.contributes.settings, entry.settings);
+    return this.reapply.render(entry, value);
   }
 
-  private resolveSelector(ref: SelectorRef): string | null {
-    if (ref.kind === 'css') return ref.selector;
-    const selector = this.targetAdapter?.selectors[ref.key];
-    if (!selector) {
-      logger.warn('Unknown semantic selector key', {
-        key: ref.key,
-        site: this.adapter?.id ?? 'none',
-      });
-      return null;
-    }
-    return selector;
-  }
-
-  private queryAll(ref: SelectorRef): Element[] {
-    if (ref.kind === 'semantic') {
-      const elements = resolveSemanticElements(this.doc, this.targetAdapter, ref.key);
-      if (elements) return [...elements];
-    }
-    const selector = this.resolveSelector(ref);
-    if (!selector) return [];
-    try {
-      return Array.from(this.doc.querySelectorAll(selector));
-    } catch {
-      logger.warn('Invalid selector', { selector });
-      return [];
-    }
-  }
-
-  private applyDomOps(entry: ActivePlugin): void {
+  /** `onlyNew` skips elements an op already styled while the ledger still holds it. */
+  private applyDomOps(entry: ActivePlugin, onlyNew = false): void {
     const ops = entry.manifest.contributes.domOps;
     if (!ops) return;
-    for (const op of ops) this.applyOp(entry, op);
+    for (const op of ops) this.applyOp(entry, op, onlyNew);
   }
 
-  private applyOp(entry: ActivePlugin, op: DomOperation): void {
+  private applyOp(entry: ActivePlugin, op: DomOperation, onlyNew = false): void {
     if (!isTargetedOp(op)) return; // primitives run through activatePrimitives
     const render = (value: string): string => this.renderTemplate(entry, value);
-    for (const el of this.queryAll(op.target)) {
-      if (!applyOpToElement(this.ledger, entry.manifest.id, el, op, render)) return;
+    const id = entry.manifest.id;
+    const applied = this.reapply.elements(entry, op);
+    for (const el of queryOpTargets(this.doc, this.targetAdapter, this.adapter?.id, op.target)) {
+      if (onlyNew && applied.has(el) && this.ledger.owns(id, el)) continue;
+      if (!applyOpToElement(this.ledger, id, el, op, render)) return;
+      applied.add(el);
     }
   }
 
@@ -474,9 +460,9 @@ export class DeclarativeEngine {
     if (this.observer) return;
     const target = this.doc.body ?? this.doc.documentElement;
     if (!target) return;
-    this.observer = new MutationObserver(() => {
+    this.observer = new MutationObserver((records) => {
       this.health.noteMutation();
-      if (this.hasActiveDomOps()) this.scheduleReapply();
+      if (this.hasActiveDomOps() && this.reapply.needsPass(records)) this.scheduleReapply();
     });
     this.observer.observe(target, { childList: true, subtree: true });
   }
@@ -491,7 +477,7 @@ export class DeclarativeEngine {
     this.reapplyScheduled = true;
     const run = (): void => {
       this.reapplyScheduled = false;
-      this.reapplyNow();
+      this.reapplyChanged();
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
     else setTimeout(run, 16);

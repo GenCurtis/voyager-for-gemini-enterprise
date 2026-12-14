@@ -7,24 +7,37 @@
 export type StyleDeclaration = [string, string, string];
 
 const IMPORTANT_SUFFIX = /\s*!\s*important\s*$/i;
+/** Re-applications parse the same values again; past this many the cache restarts. */
+const PARSE_CACHE_LIMIT = 512;
 
 export class InlineStyleParser {
   private readonly scratch: CSSStyleDeclaration;
   private readonly longhands = new Map<string, boolean>();
   private readonly affected = new Map<string, readonly string[]>();
+  private readonly parsed = new Map<string, StyleDeclaration[]>();
+  private readonly declared = new Map<string, StyleDeclaration[]>();
 
   constructor(doc: Document) {
     this.scratch = doc.createElement('span').style;
   }
 
-  /** Declarations of a whole `style` attribute value. */
+  /** Declarations of a whole `style` attribute value. Callers only read them. */
   parse(text: string): StyleDeclaration[] {
-    this.scratch.cssText = text;
-    return this.readLonghands();
+    return remember(this.parsed, text, () => {
+      this.scratch.cssText = text;
+      return this.readLonghands();
+    });
   }
 
   /** Declarations one `setStyle` entry writes; a trailing `!important` is its priority. */
   property(prop: string, raw: string): StyleDeclaration[] {
+    // Length-prefixed, so no property and value can be mistaken for another pair.
+    return remember(this.declared, `${prop.length}:${prop}${raw}`, () =>
+      this.readProperty(prop, raw),
+    );
+  }
+
+  private readProperty(prop: string, raw: string): StyleDeclaration[] {
     const priority = IMPORTANT_SUFFIX.test(raw) ? 'important' : '';
     const value = raw.replace(IMPORTANT_SUFFIX, '');
     this.scratch.cssText = '';
@@ -76,4 +89,18 @@ export class InlineStyleParser {
     }
     return longhand;
   }
+}
+
+function remember(
+  cache: Map<string, StyleDeclaration[]>,
+  key: string,
+  read: () => StyleDeclaration[],
+): StyleDeclaration[] {
+  let declarations = cache.get(key);
+  if (!declarations) {
+    declarations = read();
+    if (cache.size >= PARSE_CACHE_LIMIT) cache.clear();
+    cache.set(key, declarations);
+  }
+  return declarations;
 }
