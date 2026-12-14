@@ -35,21 +35,21 @@ flowchart TD
   extensionUI -->|runtime 消息| background
 ```
 
-| 职责                  | 当前权威位置                                                                                    | 接口与约束                                                                                                                       |
-| --------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 扩展打包和注入        | `manifest.json`、`manifest.dev.json`、`vite.config.base.ts`、浏览器配置                         | Chrome/Edge 共用 MAIN 注入。Firefox/Safari 接续共享 manifest，分别走自己的构建入口。`siteAccessRegistration.ts` 管动态内容脚本。 |
-| 站点身份和 DOM 数据   | `features/plugins/catalog/sites/*/site.json`、`core/selectors/`                                 | `SiteRegistry` 解析 URL。站点数据拥有选择器、主题、路由与能力。打包身份、存储身份、可远程调整的定位符有各自契约。                |
-| 插件来源和生命周期    | `features/plugins/sources/defaultSources.ts`、`runtime/PluginHost.ts`、`runtime/PluginScope.ts` | 来源合并入口、启用/互斥仲裁与 DOM teardown。原生插件在 `officialAdmission.ts` 和原启动点交接。                                   |
-| Enterprise Shadow DOM | `pages/content/enterpriseShadowDom.ts`                                                          | 对隔离世界的查询和观察 API 实施页面级改写。导出另外有合成树克隆和根内样式，三者职责与运行范围需分别核定。                        |
-| 导出                  | `features/export/services/`、`pages/content/export/`                                            | 格式化和转换器复用 `ExtractedContent`。内容层负责当前站点、提取、选择会话、格式交付。Enterprise 另外有 MAIN 会话观察器和读取器。 |
-| 时间线和高亮          | `features/timeline/`、`pages/content/timeline/`、`features/plugins/verbs/turnNavigator/`        | 共享视图与领域逻辑，catalog 站点和原生 Gemini 的数据后端有不同历史契约。                                                         |
-| 提示词                | `features/prompt/services/`、`pages/content/prompt/`、`core/services/composer/`                 | 提示词库、浮窗、站点 composer 所有权和写入是不同职责。插件 primitive 与传统浮窗启动路径共享底层组件。                            |
-| 文件夹和已保存库      | `core/types/folder.ts`、`features/folder/`、`pages/content/folder/`、`features/savedLibrary/`   | Schema、领域操作和宿主视图分层。站点、账号、会话是持久化保护维度。                                                               |
-| UI 和主题             | `components/ui/`、`core/ui/`、`pages/content/platformTheme/`、`styles/contentStyle/`            | 扩展页面用 React，浮动文件夹树用 Preact，页面注入多为原生 DOM。`askConfirm`、`createToaster`、`data-gv-scheme` 是共享契约。      |
-| 配置和国际化          | `core/types/storageKeys/`、`core/services/settingsBackupDefaults.ts`、`src/locales/`            | `StorageKeys` 集中命名。部分旧配置由 `legacySettingBindings.ts` 继续拥有。站点插件配置从 manifest 渲染到多个入口。               |
-| 身份与同步            | `AccountIsolationService.ts`、`GoogleDriveAuth.ts`、`GoogleDriveSyncService.ts`、Safari native  | 扩展身份、网页账号、Drive 账号和原生 Safari 账户有独立边界。读取器/缓存逐个确认作用域，保留 `/u/<index>/`。                      |
-| 异常、重试与日志      | `LoggerService.ts`、`isExtensionContextInvalidatedError`、`runtime/stateMachine.ts`             | 业务域各自定义失败与回退。内容启动、后台注册仍有直接 `console`。优先修复丢失上下文或误报的具体调用点。                           |
-| 工具与发布            | `package.json`、`.github/workflows/ci.yml`、`scripts/`、`Voyager/`                              | Bun、Vite/CRXJS、Vitest/jsdom、oxlint/oxfmt、TypeScript AST 检查，及 Safari Swift/Xcode。                                        |
+| 职责                  | 当前权威位置                                                                                    | 接口与约束                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 扩展打包和注入        | `manifest.json`、`manifest.dev.json`、`vite.config.base.ts`、浏览器配置                         | Chrome/Edge 共用 MAIN 注入。Firefox/Safari 接续共享 manifest，分别走自己的构建入口。`siteAccessRegistration.ts` 管动态内容脚本。                   |
+| 站点身份和 DOM 数据   | `features/plugins/catalog/sites/*/site.json`、`core/selectors/`                                 | `SiteRegistry` 解析 URL。站点数据拥有选择器、主题、路由与能力。打包身份、存储身份、可远程调整的定位符有各自契约。                                  |
+| 插件来源和生命周期    | `features/plugins/sources/defaultSources.ts`、`runtime/PluginHost.ts`、`runtime/PluginScope.ts` | 来源合并入口、启用/互斥仲裁与 DOM teardown。原生插件在 `officialAdmission.ts` 和原启动点交接。                                                     |
+| Enterprise Shadow DOM | `pages/content/enterpriseShadowDom.ts`、`pages/content/enterpriseShadowIndex.ts`                | 对隔离世界的查询和观察 API 实施页面级改写，查询和观察器读取实时的 Shadow root 索引。导出另外有合成树克隆和根内样式，三者职责与运行范围需分别核定。 |
+| 导出                  | `features/export/services/`、`pages/content/export/`                                            | 格式化和转换器复用 `ExtractedContent`。内容层负责当前站点、提取、选择会话、格式交付。Enterprise 另外有 MAIN 会话观察器和读取器。                   |
+| 时间线和高亮          | `features/timeline/`、`pages/content/timeline/`、`features/plugins/verbs/turnNavigator/`        | 共享视图与领域逻辑，catalog 站点和原生 Gemini 的数据后端有不同历史契约。                                                                           |
+| 提示词                | `features/prompt/services/`、`pages/content/prompt/`、`core/services/composer/`                 | 提示词库、浮窗、站点 composer 所有权和写入是不同职责。插件 primitive 与传统浮窗启动路径共享底层组件。                                              |
+| 文件夹和已保存库      | `core/types/folder.ts`、`features/folder/`、`pages/content/folder/`、`features/savedLibrary/`   | Schema、领域操作和宿主视图分层。站点、账号、会话是持久化保护维度。                                                                                 |
+| UI 和主题             | `components/ui/`、`core/ui/`、`pages/content/platformTheme/`、`styles/contentStyle/`            | 扩展页面用 React，浮动文件夹树用 Preact，页面注入多为原生 DOM。`askConfirm`、`createToaster`、`data-gv-scheme` 是共享契约。                        |
+| 配置和国际化          | `core/types/storageKeys/`、`core/services/settingsBackupDefaults.ts`、`src/locales/`            | `StorageKeys` 集中命名。部分旧配置由 `legacySettingBindings.ts` 继续拥有。站点插件配置从 manifest 渲染到多个入口。                                 |
+| 身份与同步            | `AccountIsolationService.ts`、`GoogleDriveAuth.ts`、`GoogleDriveSyncService.ts`、Safari native  | 扩展身份、网页账号、Drive 账号和原生 Safari 账户有独立边界。读取器/缓存逐个确认作用域，保留 `/u/<index>/`。                                        |
+| 异常、重试与日志      | `LoggerService.ts`、`isExtensionContextInvalidatedError`、`runtime/stateMachine.ts`             | 业务域各自定义失败与回退。内容启动、后台注册仍有直接 `console`。优先修复丢失上下文或误报的具体调用点。                                             |
+| 工具与发布            | `package.json`、`.github/workflows/ci.yml`、`scripts/`、`Voyager/`                              | Bun、Vite/CRXJS、Vitest/jsdom、oxlint/oxfmt、TypeScript AST 检查，及 Safari Swift/Xcode。                                                          |
 
 ## 状态所有权
 
