@@ -1,10 +1,10 @@
+import type { AppLanguage } from '@/utils/language';
+
 import {
   DEFAULT_GEMS_SIDEBAR_COUNT,
   MAX_GEMS_SIDEBAR_COUNT,
   MIN_GEMS_SIDEBAR_COUNT,
-} from '@/core/utils/gemsSidebarValues';
-import type { AppLanguage } from '@/utils/language';
-
+} from '../../../core/utils/gemsSidebarValues';
 import enterprise from '../catalog/sites/gemini-enterprise/site.json';
 import type { PluginManifest } from '../types';
 

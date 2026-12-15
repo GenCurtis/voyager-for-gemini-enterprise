@@ -1,6 +1,6 @@
-import { createShadowStyles } from '@/core/ui/shadowStyles';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
 
+import { createShadowStyles } from '../../../../core/ui/shadowStyles';
 import type { HideFiledDom, SidebarRows } from './types';
 
 /** The plugin setting that turns hiding on; absent means off. */
