@@ -4,7 +4,7 @@
 
 - 👆 **:gemini: Gemini sidebar gestures** _(off by default)_ Swipe right with two fingers on your trackpad to open the sidebar and left to close it. Tables and code blocks still scroll sideways. :switch:voyager.gemini-sidebar-swipe:
 - 💬 **Hide the “Ask Gemini” popup** _(off by default)_ Keep just Voyager’s toolbar when you select text.
-- 📝 **Preserve retracted responses** _(off by default)_ If Gemini Enterprise withdraws a reply, expand or copy the text you already saw. Leaving the chat clears it. :switch:voyager.gemini-enterprise-response-snapshot:
+- 📝 **Preserve retracted responses** _(off by default)_ If Gemini Enterprise withdraws a reply, expand or copy the text you already saw. Leaving the chat clears it.
 
 ### Fixes
 

@@ -4,7 +4,7 @@
 
 - 👆 **:gemini: Gestos para a barra lateral do Gemini** _(desativado por padrão)_ No trackpad, deslize dois dedos para a direita para abrir a barra lateral e para a esquerda para fechá-la. Tabelas e blocos de código mantêm a rolagem horizontal. :switch:voyager.gemini-sidebar-swipe:
 - 💬 **Ocultar “Perguntar ao Gemini”** _(desativado por padrão)_ Ao selecionar texto, você pode manter somente a barra do Voyager.
-- 📝 **Manter respostas retiradas** _(desativado por padrão)_ Se o Gemini Enterprise retirar uma resposta, você pode expandir e copiar o texto já exibido. Ele é apagado ao sair da conversa. :switch:voyager.gemini-enterprise-response-snapshot:
+- 📝 **Manter respostas retiradas** _(desativado por padrão)_ Se o Gemini Enterprise retirar uma resposta, você pode expandir e copiar o texto já exibido. Ele é apagado ao sair da conversa.
 
 ### Correções
 

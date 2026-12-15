@@ -4,7 +4,7 @@
 
 - 👆 **:gemini: Gemini 側欄手勢** _（預設關閉）_ 在觸控板上雙指右滑展開側欄，左滑收合。程式碼區塊和表格仍可橫向捲動。 :switch:voyager.gemini-sidebar-swipe:
 - 💬 **隱藏「詢問 Gemini」氣泡** _（預設關閉）_ 選取文字時，只保留 Voyager 的工具列。
-- 📝 **保留已撤回的回覆** _（預設關閉）_ Gemini Enterprise 撤回回覆時，可展開或複製已顯示的片段。離開對話後即清除。 :switch:voyager.gemini-enterprise-response-snapshot:
+- 📝 **保留已撤回的回覆** _（預設關閉）_ Gemini Enterprise 撤回回覆時，可展開或複製已顯示的片段。離開對話後即清除。
 
 ### 修復
 

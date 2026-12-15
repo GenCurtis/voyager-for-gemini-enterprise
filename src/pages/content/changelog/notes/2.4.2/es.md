@@ -4,7 +4,7 @@
 
 - 👆 **:gemini: Gestos para la barra lateral de Gemini** _(desactivado por defecto)_ Desliza dos dedos en el panel táctil hacia la derecha para abrir la barra y hacia la izquierda para cerrarla. Las tablas y el código conservan el desplazamiento horizontal. :switch:voyager.gemini-sidebar-swipe:
 - 💬 **Ocultar «Preguntar a Gemini»** _(desactivado por defecto)_ Al seleccionar texto puedes dejar visible solo la barra de Voyager.
-- 📝 **Conservar respuestas retiradas** _(desactivado por defecto)_ Si Gemini Enterprise retira una respuesta, puedes desplegar y copiar la parte ya visible. Se borra al salir del chat. :switch:voyager.gemini-enterprise-response-snapshot:
+- 📝 **Conservar respuestas retiradas** _(desactivado por defecto)_ Si Gemini Enterprise retira una respuesta, puedes desplegar y copiar la parte ya visible. Se borra al salir del chat.
 
 ### Correcciones
 

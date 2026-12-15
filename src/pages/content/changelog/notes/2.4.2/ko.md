@@ -4,7 +4,7 @@
 
 - 👆 **:gemini: Gemini 사이드바 제스처** _(기본값은 꺼짐)_ 트랙패드를 두 손가락으로 오른쪽으로 쓸면 사이드바가 열리고 왼쪽으로 쓸면 닫힙니다. 표와 코드 블록에서는 가로 스크롤이 유지됩니다. :switch:voyager.gemini-sidebar-swipe:
 - 💬 **‘Gemini에 질문하기’ 숨기기** _(기본값은 꺼짐)_ 텍스트를 선택할 때 Voyager 도구 모음만 표시할 수 있습니다.
-- 📝 **철회된 답변 보관** _(기본값 꺼짐)_ Gemini Enterprise가 답변을 철회해도 이미 표시된 부분을 펼쳐 보거나 복사할 수 있습니다. 대화를 나가면 삭제됩니다. :switch:voyager.gemini-enterprise-response-snapshot:
+- 📝 **철회된 답변 보관** _(기본값 꺼짐)_ Gemini Enterprise가 답변을 철회해도 이미 표시된 부분을 펼쳐 보거나 복사할 수 있습니다. 대화를 나가면 삭제됩니다.
 
 ### 수정
 

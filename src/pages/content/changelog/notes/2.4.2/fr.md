@@ -4,7 +4,7 @@
 
 - 👆 **:gemini: Gestes de la barre latérale de Gemini** _(désactivé par défaut)_ Sur le pavé tactile, balayez avec deux doigts vers la droite pour ouvrir la barre latérale et vers la gauche pour la fermer. Les tableaux et le code défilent toujours à l’horizontale. :switch:voyager.gemini-sidebar-swipe:
 - 💬 **Masquer « Demander à Gemini »** _(désactivé par défaut)_ Gardez uniquement la barre d’outils de Voyager quand vous sélectionnez du texte.
-- 📝 **Conserver les réponses retirées** _(désactivé par défaut)_ Si Gemini Enterprise retire une réponse, vous pouvez afficher et copier le texte déjà visible. Il disparaît quand vous quittez la conversation. :switch:voyager.gemini-enterprise-response-snapshot:
+- 📝 **Conserver les réponses retirées** _(désactivé par défaut)_ Si Gemini Enterprise retire une réponse, vous pouvez afficher et copier le texte déjà visible. Il disparaît quand vous quittez la conversation.
 
 ### Corrections
 
