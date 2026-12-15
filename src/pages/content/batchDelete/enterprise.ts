@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { createToaster } from '@/core/ui/toast/toaster';
 import { isUserEvent } from '@/core/utils/userEvent';
 import { ENTERPRISE_BATCH_DELETE_MANIFEST as manifest } from '@/features/plugins/builtin/enterpriseTools';
@@ -8,7 +9,6 @@ import { getCachedLanguage, getTranslationSyncUnsafe as t } from '@/utils/i18n';
 import { type NativeChat, recentChats, recentList, sidebarChanged } from '../enterpriseRecentMenu';
 import { SelectionToolbarHost } from '../folder/selectionToolbar';
 import { navigationApi } from '../utils/navigationApi';
-import { watchRouteChanges } from '../utils/routeWatcher';
 import { MAX_BATCH_DELETE_COUNT } from './constants';
 import css from './enterprise.css?raw';
 import { createEnterpriseDelete } from './enterpriseDelete';

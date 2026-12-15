@@ -1,8 +1,8 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { isEnterpriseDocument } from '@/core/services/enterpriseChatRoute';
 import { deepActiveElement } from '@/core/utils/composedTarget';
 
 import { getTranslationSync, onCachedLanguageChange } from '../../../utils/i18n';
-import { watchRouteChanges } from '../utils/routeWatcher';
 import {
   COLLAPSED_CLASS,
   PLACEHOLDER_CLASS,

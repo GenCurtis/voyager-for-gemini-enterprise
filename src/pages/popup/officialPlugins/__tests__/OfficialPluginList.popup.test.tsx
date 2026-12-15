@@ -93,6 +93,7 @@ describe('the official plugin list in the popup', () => {
           OFFICIAL_PLUGIN_IDS.geminiChatLineHeight,
           OFFICIAL_PLUGIN_IDS.geminiEditInputWidth,
           OFFICIAL_PLUGIN_IDS.geminiHideInputHalo,
+          OFFICIAL_PLUGIN_IDS.geminiHideAskGeminiBubble,
           OFFICIAL_PLUGIN_IDS.visualEffects,
           OFFICIAL_PLUGIN_IDS.geminiPalette,
         ],
@@ -103,6 +104,7 @@ describe('the official plugin list in the popup', () => {
           OFFICIAL_PLUGIN_IDS.geminiSidebarWidth,
           OFFICIAL_PLUGIN_IDS.geminiSidebarAutoHide,
           OFFICIAL_PLUGIN_IDS.geminiSidebarFullHide,
+          OFFICIAL_PLUGIN_IDS.geminiSidebarSwipe,
           OFFICIAL_PLUGIN_IDS.geminiGemsSidebar,
         ],
       },
@@ -138,8 +140,6 @@ describe('the official plugin list in the popup', () => {
           OFFICIAL_PLUGIN_IDS.geminiExport,
           OFFICIAL_PLUGIN_IDS.geminiCanvasCopy,
           OFFICIAL_PLUGIN_IDS.geminiDeepResearchExport,
-          OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload,
-          OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview,
         ],
       },
       {
@@ -208,7 +208,7 @@ describe('the official plugin list in the popup', () => {
   it('each switch writes only its old sync key and never the plugin state', async () => {
     await mount();
     for (const { id, key, missing, ...rest } of MOVED_SWITCHES) {
-      if ('control' in rest || 'pairedWrite' in rest) continue;
+      if ('control' in rest) continue;
       extensionApi.storage.sync.set.mockClear();
       await act(async () => toggle(id).click());
       expect(toggle(id).checked).toBe(!missing);
@@ -255,6 +255,7 @@ describe('the official plugin list in the popup', () => {
     ['编辑框', OFFICIAL_PLUGIN_IDS.geminiEditInputWidth],
     ['nav rail', OFFICIAL_PLUGIN_IDS.geminiSidebarWidth],
     [en.sidebarAutoHide, OFFICIAL_PLUGIN_IDS.geminiSidebarAutoHide],
+    ['触控板', OFFICIAL_PLUGIN_IDS.geminiSidebarSwipe],
     [zh.sidebarFullHide, OFFICIAL_PLUGIN_IDS.geminiSidebarFullHide],
     ['公式', OFFICIAL_PLUGIN_IDS.geminiFormulaCopy],
     [en.formulaCopyFormatUnicodeMath, OFFICIAL_PLUGIN_IDS.geminiFormulaCopy],
@@ -275,9 +276,6 @@ describe('the official plugin list in the popup', () => {
     ['收藏', OFFICIAL_PLUGIN_IDS.geminiTimeline],
     [en.draggableTimeline, OFFICIAL_PLUGIN_IDS.geminiTimeline],
     [zh.showMessageTimestamps, OFFICIAL_PLUGIN_IDS.geminiMessageTimestamps],
-    ['去水印', OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload],
-    [en.nanobananaBadgeRecommended, OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload],
-    [zh.nanobananaPreviewLabel, OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview],
     ['批量删除', OFFICIAL_PLUGIN_IDS.geminiBatchDelete],
     ['bulk', OFFICIAL_PLUGIN_IDS.geminiBatchDelete],
   ])('an old search for "%s" still finds its row', async (query, id) => {
@@ -294,6 +292,7 @@ describe('the official plugin list in the popup', () => {
       en.generalOptions,
       [
         OFFICIAL_PLUGIN_IDS.geminiHideInputHalo,
+        OFFICIAL_PLUGIN_IDS.geminiHideAskGeminiBubble,
         OFFICIAL_PLUGIN_IDS.geminiCodeCollapse,
         OFFICIAL_PLUGIN_IDS.geminiUserLatex,
         OFFICIAL_PLUGIN_IDS.geminiMermaid,
@@ -343,14 +342,6 @@ describe('the official plugin list in the popup', () => {
     [
       zh.inputCollapseOptions,
       [OFFICIAL_PLUGIN_IDS.geminiInputCollapse, OFFICIAL_PLUGIN_IDS.geminiVimInput],
-    ],
-    [
-      en.nanobananaOptions,
-      [OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload, OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview],
-    ],
-    [
-      zh.nanobananaOptions,
-      [OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload, OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview],
     ],
     [en.chatWidth, [OFFICIAL_PLUGIN_IDS.geminiChatWidth]],
     [zh.chatFontSize, [OFFICIAL_PLUGIN_IDS.geminiChatFontSize]],

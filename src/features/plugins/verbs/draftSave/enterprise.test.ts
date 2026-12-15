@@ -6,7 +6,7 @@ import { draftKeyFor, opensDraftConversation } from './draftKey';
 it('keeps Enterprise home and session drafts inside the original account, region and organization', () => {
   const site = requireBundledSiteAdapter('gemini-enterprise');
   const origin = 'https://vertexaisearch.cloud.google.com';
-  const key = (path: string) => draftKeyFor(site, origin + path);
+  const key = (path: string) => draftKeyFor(site, new URL(origin + path));
   const home = '/u/1/us/home/cid/alpha';
   const session = '/r/session/42';
   const original = key(home + session);

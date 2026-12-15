@@ -85,16 +85,10 @@ export const NATIVE_FEATURES = {
         await import('./defaultModel/starCleanupPageService')
       ).startDefaultModelStarCleanupPageService(),
   },
-  /** Read-only image health and the permanent MAIN bridge outlive either removal switch. */
-  watermarkImageHealth: {
-    id: 'watermark-image-health',
-    position: CleanupPositions.StopWatermarkRemover,
-    start: async () => (await import('./watermarkRemover')).startWatermarkImageHealth(),
-  },
   nativeHealth: {
     id: 'native-health',
     position: CleanupPositions.CleanupNativeHealth,
-    start: async () => (await import('./nativeHealth/index')).startNativeHealth(),
+    start: async () => (await import('./nativeHealth/start')).startNativeHealth(),
   },
   /** The only page owner of the history timestamp store; timeline, folders and highlights read it. */
   historyTimestampPageService: {

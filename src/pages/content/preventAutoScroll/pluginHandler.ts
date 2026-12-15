@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import {
   ENTERPRISE_SITE_ID,
   enterpriseSession,
@@ -9,7 +10,6 @@ import { watchEnterpriseSendIntent } from '@/features/plugins/sends/enterpriseSe
 import { sendInputsOf } from '@/features/plugins/sends/sendInputs';
 import { prepareSendTargets } from '@/features/plugins/sends/sendTargets';
 
-import { watchRouteChanges } from '../utils/routeWatcher';
 import { claimPreventAutoScroll } from './bridge';
 
 function ownPrevention(scope: PluginScope, start: () => () => void, label: string): void {

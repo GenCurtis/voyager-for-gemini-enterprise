@@ -1,3 +1,5 @@
+import { invalidateMounted } from '@/core/conversation/mounted';
+import { catalogRoot, catalogGenerating } from '@/features/conversation/catalog';
 import { createContentExtractor } from '@/features/export/services/DOMContentExtractor';
 import type { SiteAdapter } from '@/features/plugins/types';
 
@@ -5,6 +7,7 @@ import { captureExportSite } from '../adapter/exportSiteSnapshot';
 import type { ExportPlatformAdapter } from '../adapter/platformAdapters';
 import type { ExportSelectionOptions } from '../adapter/type';
 import { throwIfExportCancelled } from '../exportCancellation';
+import { claimExportScroll } from '../scrollOwnership';
 import { mountedSnapshots } from './catalogMountedSnapshots';
 import { createCatalogSnapshotAccumulator } from './catalogReaderMerge';
 import type { CatalogSnapshot } from './catalogSnapshot';
@@ -83,15 +86,13 @@ export async function readCatalogConversation(
   if (descriptor.read === 'virtual' && !descriptor.messageKey)
     return { snapshots: [], completeness: 'unknown', reason: 'identity' };
   const doc = document;
-  const scroller = doc.querySelector<HTMLElement>(selector);
+  const scroller = catalogRoot(site, doc);
   if (!scroller) return { snapshots: [], completeness: 'unknown' };
   const currentRoot = (): boolean => {
     if (!remoteKeys.has('scrollContainer')) return true;
     const currentSelector = site.selectors.scrollContainer;
     // A scroll wait can outlive the DOM proof; never continue in a reused or newly foreign root.
-    return (
-      !!currentSelector && scroller.isConnected && doc.querySelector(currentSelector) === scroller
-    );
+    return !!currentSelector && scroller.isConnected && catalogRoot(site, doc) === scroller;
   };
   const extractor = createContentExtractor(adapter);
   if (descriptor.read === 'mounted') {
@@ -108,11 +109,27 @@ export async function readCatalogConversation(
       ...(reason ? { reason } : {}),
     };
   }
+  throwIfExportCancelled(options.signal);
+  const owner = claimExportScroll(scroller);
+  const canRestore = () =>
+    !owner.signal.aborted &&
+    scroller.isConnected &&
+    routeKey(location.href) === expectedRoute &&
+    currentRoot();
   const initialTop = scroller.scrollTop;
   const initialLeft = scroller.scrollLeft;
   const scrollBehavior = scroller.style.getPropertyValue('scroll-behavior');
   const scrollPriority = scroller.style.getPropertyPriority('scroll-behavior');
   scroller.style.setProperty('scroll-behavior', 'auto', 'important');
+  owner.signal.addEventListener(
+    'abort',
+    () => {
+      if (scrollBehavior)
+        scroller.style.setProperty('scroll-behavior', scrollBehavior, scrollPriority);
+      else scroller.style.removeProperty('scroll-behavior');
+    },
+    { once: true },
+  );
   const accumulator = createCatalogSnapshotAccumulator();
   const started = Date.now();
   let blocked: CatalogReadReason | undefined;
@@ -122,20 +139,22 @@ export async function readCatalogConversation(
   let latest: CatalogSnapshot[] = [];
   const detectInterruption = (): CatalogReadReason | undefined => {
     throwIfExportCancelled(options.signal);
+    throwIfExportCancelled(owner.signal);
     if (blocked) return blocked;
     if (routeChanged()) blocked = 'route';
     else if (!currentRoot()) blocked = 'identity';
-    else if (descriptor.generating && doc.querySelector(descriptor.generating))
-      blocked = 'generating';
+    else if (catalogGenerating(site, doc)) blocked = 'generating';
     else if (Date.now() - started >= timing.timeoutMs) blocked = 'timeout';
     return blocked;
   };
+  const cache = new WeakMap<HTMLElement, CatalogSnapshot>();
+  const hosts = [site.selectors.userTurn, site.selectors.assistantTurn].join(', ');
   let dirty = true;
   let capturedPosition = Number.NaN;
   const capture = (): void => {
     if (detectInterruption()) return;
     if (dirty || capturedPosition !== scroller.scrollTop) {
-      latest = mountedSnapshots(site, scroller, extractor);
+      latest = mountedSnapshots(site, scroller, extractor, cache);
       capturedPosition = scroller.scrollTop;
       dirty = false;
       if (latest.some((entry) => !entry.nativeId)) blocked = 'identity';
@@ -143,10 +162,11 @@ export async function readCatalogConversation(
     if (crawling) accumulator.collect(latest);
   };
   // Streaming mutations only invalidate the window; the existing poll coalesces extraction.
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((records) => {
+    invalidateMounted(cache, records, hosts);
     dirty = true;
   });
-  observer.observe(doc.body, {
+  observer.observe(scroller, {
     childList: true,
     subtree: true,
     attributes: true,
@@ -179,7 +199,7 @@ export async function readCatalogConversation(
     let stableBottom = 0;
     let previousBottom = '';
     while (!detectInterruption() && topConfirmed && !bottomConfirmed) {
-      const before = accumulator.snapshots().length;
+      const before = accumulator.size;
       const step = Math.max(1, scroller.clientHeight * STEP_VIEWPORT_FRACTION);
       const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
       scroller.scrollTop = Math.min(maximum, scroller.scrollTop + step);
@@ -189,16 +209,16 @@ export async function readCatalogConversation(
       const atBottom =
         scroller.clientHeight > 0 &&
         scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - EDGE_TOLERANCE;
-      const signature = `${scroller.scrollHeight}:${accumulator.snapshots().length}:${latest.at(-1)?.fingerprint ?? ''}`;
-      if (atBottom && before === accumulator.snapshots().length && signature === previousBottom)
-        stableBottom++;
+      const signature = `${scroller.scrollHeight}:${accumulator.size}:${latest.at(-1)?.fingerprint ?? ''}`;
+      if (atBottom && before === accumulator.size && signature === previousBottom) stableBottom++;
       else stableBottom = 0;
       previousBottom = signature;
       bottomConfirmed = stableBottom >= timing.stableSamples;
     }
+    const snapshots = accumulator.snapshots();
     const uncertain = accumulator.uncertain();
     return {
-      snapshots: accumulator.snapshots(),
+      snapshots,
       completeness:
         !blocked &&
         topConfirmed &&
@@ -214,7 +234,8 @@ export async function readCatalogConversation(
   } finally {
     observer.disconnect();
     try {
-      if (currentRoot()) {
+      if (canRestore()) {
+        owner.watchInput();
         scroller.scrollTop = initialTop;
         scroller.scrollLeft = initialLeft;
       }
@@ -223,13 +244,12 @@ export async function readCatalogConversation(
       let stable = 0;
       let height = scroller.scrollHeight;
       while (
-        scroller.isConnected &&
-        currentRoot() &&
+        canRestore() &&
         stable < timing.stableSamples &&
         Date.now() - restoreStarted < timing.topTimeoutMs
       ) {
         await waitForSample(timing.pollMs);
-        if (!currentRoot()) break;
+        if (!canRestore()) break;
         const top = Math.min(
           initialTop,
           Math.max(0, scroller.scrollHeight - scroller.clientHeight),
@@ -248,9 +268,7 @@ export async function readCatalogConversation(
         height = scroller.scrollHeight;
       }
     } finally {
-      if (scrollBehavior)
-        scroller.style.setProperty('scroll-behavior', scrollBehavior, scrollPriority);
-      else scroller.style.removeProperty('scroll-behavior');
+      owner.release();
     }
   }
 }

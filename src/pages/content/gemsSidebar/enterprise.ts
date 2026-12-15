@@ -1,4 +1,5 @@
 import { createLucideIcon } from '@/core/icons/lucideIcon';
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { normalizeGemsSidebarCount } from '@/core/utils/gemsSidebarValues';
 import { isUserEvent } from '@/core/utils/userEvent';
 import { ENTERPRISE_GEMS_SIDEBAR_MANIFEST as manifest } from '@/features/plugins/builtin/enterpriseTools';
@@ -9,7 +10,6 @@ import { getCachedLanguage, getTranslationSync } from '@/utils/i18n';
 import { navigateInApp } from '../createMode/newChat';
 import { sidebarChanged } from '../enterpriseRecentMenu';
 import { navigationApi } from '../utils/navigationApi';
-import { watchRouteChanges } from '../utils/routeWatcher';
 import type { GemMetadata } from './catalog';
 import css from './enterprise.css?raw';
 import { agentName, agentPath, agentWorkspace, watchAgents } from './enterpriseAgents';

@@ -1,6 +1,6 @@
+import { isUnavailableSendControl } from '@/core/services/composer/sendButton';
 import { isImeKeyEvent } from '@/core/services/composer/sendKeys/sendKeyIntent';
 import { composedEventTarget } from '@/core/utils/composedTarget';
-import { isUnavailableSendControl } from '@/pages/content/sendBehavior/sendButton';
 
 import type { PluginScope } from '../runtime/pluginScope';
 import { composerEnterIsOwned } from '../verbs/composerEnterOwner';

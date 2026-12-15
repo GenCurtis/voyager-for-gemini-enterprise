@@ -4,14 +4,14 @@ import { DataBackupService } from '@/core/services/DataBackupService';
 import { dataBackupKey } from '@/core/services/dataBackupKeys';
 import { validateFolderData } from '@/features/folder/model/folderData';
 import { enterpriseFolders } from '@/features/folder/sites/enterpriseFolders';
-import { CHATGPT_FOLDER_CONFIG } from '@/pages/content/folder/pluginSiteFolderConfigs';
-
-import { FolderRepository } from './FolderRepository';
+import { FOLDER_SITE_TABLE } from '@/features/folder/sites/folderSiteTable';
 import {
   AISTUDIO_FOLDER_CONFIG,
   GEMINI_FOLDER_CONFIG,
   type PlatformFolderConfig,
-} from './platformFolderConfig';
+} from '@/features/folder/sites/platformFolderConfig';
+
+import { FolderRepository } from './FolderRepository';
 import { AIStudioFolderStorageAdapter } from './storage/AIStudioFolderStorageAdapter';
 import { LocalStorageFolderAdapter } from './storage/FolderStorageAdapter';
 import type { FolderData } from './types';
@@ -171,7 +171,7 @@ describe('Enterprise folders on an origin shared by organizations', () => {
   });
 });
 
-describe.each([GEMINI_FOLDER_CONFIG, AISTUDIO_FOLDER_CONFIG, CHATGPT_FOLDER_CONFIG])(
+describe.each([GEMINI_FOLDER_CONFIG, AISTUDIO_FOLDER_CONFIG, FOLDER_SITE_TABLE.chatgpt.config])(
   'recovery freshness for $storageKey',
   (config) => {
     it.each(config.recoverMissingData ? ['corrupt', 'missing'] : ['corrupt'])(

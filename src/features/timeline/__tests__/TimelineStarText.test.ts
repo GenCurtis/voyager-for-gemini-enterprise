@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import type { StarredMessage, StarredMessagesData } from '@/core/stars/starTypes';
 import { StorageKeys } from '@/core/types/common';
 import { createStarStore } from '@/features/savedLibrary/starStore';
-import type { StarredMessage, StarredMessagesData } from '@/features/savedLibrary/starTypes';
 import { isHandledBackgroundRuntimeMessage } from '@/pages/background/runtimeMessageRouting';
 import { createStarredMessagesHandler } from '@/pages/background/starredMessages';
 import { createGeminiTimelineStoragePolicy } from '@/pages/content/timeline/GeminiTimelineStorage';
@@ -305,9 +305,12 @@ it('a destroyed timeline does not backfill from a late Library read', async () =
     await waiting;
     return get();
   });
-  mount();
+  const mounted = mount();
   const initializing = state.init();
   state.destroy();
+  expect(state.markers).toHaveLength(0);
+  expect(state.markerMap.size).toBe(0);
+  expect(mounted).toHaveLength(1);
   release();
   await initializing;
   expect(await store.getForConversation(conversationId)).toEqual([star()]);

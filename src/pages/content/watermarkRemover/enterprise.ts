@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import {
   ENTERPRISE_ORIGIN,
   canonicalEnterprisePage,
@@ -7,7 +8,6 @@ import { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { startMachine } from '@/features/plugins/runtime/stateMachine';
 
 import { navigationApi } from '../utils/navigationApi';
-import { watchRouteChanges } from '../utils/routeWatcher';
 import { imageControls } from './enterpriseControls';
 import { WatermarkEngine } from './watermarkEngine';
 

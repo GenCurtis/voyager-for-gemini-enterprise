@@ -243,6 +243,7 @@ export function mountedSnapshots(
   site: SiteAdapter,
   root: ParentNode,
   extractor: ContentExtractor,
+  cache?: WeakMap<HTMLElement, CatalogSnapshot>,
 ): CatalogSnapshot[] {
   const user = site.selectors.userTurn;
   const assistant = site.selectors.assistantTurn;
@@ -257,6 +258,36 @@ export function mountedSnapshots(
     .filter((element) => !elements.some((other) => other !== element && other.contains(element)))
     .map((hostElement, index) => {
       const role = hostElement.matches(user) ? 'user' : 'assistant';
+      const messageKey = site.export?.messageKey;
+      const messageValue = messageKey
+        ? hostElement.closest(`[${messageKey}]`)?.getAttribute(messageKey)
+        : undefined;
+      const messageIdentity =
+        messageKey && messageValue != null
+          ? catalogMessageIdentity(
+              messageKey,
+              messageValue,
+              site.export?.messageKeyIncludesRole ? role : undefined,
+            )
+          : undefined;
+      const nativeKey =
+        site.export?.read === 'mounted'
+          ? site.turnKeyAttributes
+              ?.map((attribute) => {
+                const owner = hostElement.closest(`[${attribute}]`);
+                const value =
+                  owner?.getAttribute(attribute) ??
+                  hostElement.querySelector(`[${attribute}]`)?.getAttribute(attribute);
+                return value ? `${attribute}:${value}` : undefined;
+              })
+              .find((value) => value !== undefined)
+          : undefined;
+      const nativeId = messageIdentity ?? (nativeKey ? `${role}:${nativeKey}` : undefined);
+      const id = nativeId && !ids.has(nativeId) ? nativeId : `catalog-mounted-${index}`;
+      ids.add(id);
+      const prior = cache?.get(hostElement);
+      if (nativeId && prior?.nativeId === nativeId && prior.role === role)
+        return prior.id === id ? prior : { ...prior, id };
       const element = cloneMountedTurn(
         hostElement,
         role === 'user' && site.export?.userBlockBreaks === true,
@@ -296,34 +327,17 @@ export function mountedSnapshots(
       } finally {
         withdraw.forEach((release) => release());
       }
-      const messageKey = site.export?.messageKey;
-      const messageValue = messageKey
-        ? hostElement.closest(`[${messageKey}]`)?.getAttribute(messageKey)
-        : undefined;
-      const messageIdentity =
-        messageKey && messageValue != null
-          ? catalogMessageIdentity(
-              messageKey,
-              messageValue,
-              site.export?.messageKeyIncludesRole ? role : undefined,
-            )
-          : undefined;
-      const nativeKey =
-        site.export?.read === 'mounted'
-          ? site.turnKeyAttributes
-              ?.map((attribute) => {
-                const owner = hostElement.closest(`[${attribute}]`);
-                const value =
-                  owner?.getAttribute(attribute) ??
-                  hostElement.querySelector(`[${attribute}]`)?.getAttribute(attribute);
-                return value ? `${attribute}:${value}` : undefined;
-              })
-              .find((value) => value !== undefined)
-          : undefined;
-      const nativeId = messageIdentity ?? (nativeKey ? `${role}:${nativeKey}` : undefined);
-      const id = nativeId && !ids.has(nativeId) ? nativeId : `catalog-mounted-${index}`;
-      ids.add(id);
-      return createCatalogSnapshot({ id, nativeId, role, content, element, host: hostElement });
+
+      const snapshot = createCatalogSnapshot({
+        id,
+        nativeId,
+        role,
+        content,
+        element,
+        host: hostElement,
+      });
+      if (nativeId && !liveBlocks.length) cache?.set(hostElement, snapshot);
+      return snapshot;
     });
 }
 

@@ -1,5 +1,5 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { navigationApi } from '@/pages/content/utils/navigationApi';
-import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 
 import { startMachine } from '../runtime/stateMachine';
 

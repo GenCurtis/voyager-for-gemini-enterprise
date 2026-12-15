@@ -179,6 +179,7 @@ describe('the official plugin topic cards', () => {
     });
 
     it('mirrors for Arabic', async () => {
+      await loadTranslations('ar');
       sync[StorageKeys.LANGUAGE] = 'ar';
       await mount();
       expect(container.querySelector('nav')!.getAttribute('dir')).toBe('rtl');
@@ -264,17 +265,6 @@ describe('the official plugin topic cards', () => {
       await pressUndo();
       expect(sync).toEqual({ [StorageKeys.GV_SNOW_EFFECT]: true });
       expect(toggle(OFFICIAL_PLUGIN_IDS.visualEffects).checked).toBe(true);
-    });
-
-    it('puts back watermark switches that only the legacy key held', async () => {
-      sync[StorageKeys.WATERMARK_REMOVER_ENABLED] = true;
-      await mount();
-      await act(async () => toggle(OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload).click());
-      expect(sync[StorageKeys.WATERMARK_REMOVER_ENABLED]).toBeNull();
-      await pressUndo();
-      expect(sync).toEqual({ [StorageKeys.WATERMARK_REMOVER_ENABLED]: true });
-      expect(toggle(OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload).checked).toBe(true);
-      expect(toggle(OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview).checked).toBe(true);
     });
 
     it('is withdrawn once an option under the row changes what the flip wrote', async () => {

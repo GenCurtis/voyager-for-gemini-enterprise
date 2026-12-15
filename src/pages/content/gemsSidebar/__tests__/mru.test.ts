@@ -5,10 +5,10 @@ import {
   canPruneCatalogDeletes,
   deletedCatalogGemIds,
   orderGemsByRecency,
-  readGemMetadata,
   upsertMru,
 } from '../catalog';
 import type { GemMetadata } from '../catalog';
+import { readGemPage } from '../selectorQueries';
 
 const gem = (id: string, name = id): GemMetadata => ({ id, name, href: `/gem/${id}` });
 const mru = (id: string, lastUsedAt: number, name = id): GemMruEntry => ({
@@ -22,31 +22,21 @@ describe('gemsSidebar MRU ordering', () => {
     expect(orderGemsByRecency([], catalog).map((g) => g.id)).toEqual(['a', 'b', 'c']);
   });
 
-  it('ranks recently-used gems first, newest first', () => {
-    const catalog = [gem('a'), gem('b'), gem('c')];
-    const recent = [mru('c', 200), mru('a', 100)];
-    // c (200) and a (100) used; b never used → padded last in catalog order.
-    expect(orderGemsByRecency(recent, catalog).map((g) => g.id)).toEqual(['c', 'a', 'b']);
+  it('orders distinct gems by last use, then appends unused gems in catalog order', () => {
+    const catalog = [{ ...gem('a'), description: 'rich' }, gem('d'), gem('c'), gem('b')];
+    // Storage can deliver stale entries before a newer use of the same gem.
+    const recent = [mru('a', 100), mru('c', 50), mru('c', 200)];
+    const ordered = orderGemsByRecency(recent, catalog);
+    expect(ordered.map((g) => g.id)).toEqual(['c', 'a', 'd', 'b']);
+    expect(ordered[1].description).toBe('rich');
   });
 
   it('includes used gems that are absent from the catalog (e.g. premade)', () => {
     const catalog = [gem('a')];
-    const recent = [mru('premade-x', 500, 'Brainstormer'), mru('a', 100)];
+    const recent = [mru('a', 100), mru('premade-x', 500, 'Brainstormer')];
     const ordered = orderGemsByRecency(recent, catalog);
     expect(ordered.map((g) => g.id)).toEqual(['premade-x', 'a']);
     expect(ordered[0].name).toBe('Brainstormer');
-  });
-
-  it('prefers richer catalog metadata (description) for shared ids', () => {
-    const catalog: GemMetadata[] = [{ id: 'a', name: 'A', href: '/gem/a', description: 'rich' }];
-    const recent = [mru('a', 100)];
-    expect(orderGemsByRecency(recent, catalog)[0].description).toBe('rich');
-  });
-
-  it('never emits duplicates', () => {
-    const catalog = [gem('a'), gem('b')];
-    const recent = [mru('a', 100), mru('a', 50)];
-    expect(orderGemsByRecency(recent, catalog).map((g) => g.id)).toEqual(['a', 'b']);
   });
 });
 
@@ -90,7 +80,7 @@ describe('gemsSidebar upsertMru', () => {
   });
 });
 
-describe('gemsSidebar readGemMetadata', () => {
+describe('gemsSidebar readGemPage', () => {
   const heroDoc = (name: string | null, letter?: string): Document => {
     const root = document.implementation.createHTMLDocument('');
     if (name !== null) {
@@ -109,24 +99,30 @@ describe('gemsSidebar readGemMetadata', () => {
   };
 
   it('reads id/name/icon from a /gem/<id> hero', () => {
-    const meta = readGemMetadata('/gem/abc123', heroDoc('Resume Coach', 'R'));
+    const meta = readGemPage('/gem/abc123', heroDoc('Resume Coach', 'R'));
     expect(meta).toEqual({
-      id: 'abc123',
-      href: '/gem/abc123',
-      name: 'Resume Coach',
-      iconLetter: 'R',
+      kind: 'ready',
+      metadata: {
+        id: 'abc123',
+        href: '/gem/abc123',
+        name: 'Resume Coach',
+        iconLetter: 'R',
+      },
     });
   });
 
   it('handles the /u/<n>/gem/<id> multi-account path', () => {
-    expect(readGemMetadata('/u/1/gem/xyz', heroDoc('Coder'))?.id).toBe('xyz');
+    expect(readGemPage('/u/1/gem/xyz', heroDoc('Coder'))).toMatchObject({
+      kind: 'ready',
+      metadata: { id: 'xyz' },
+    });
   });
 
-  it('returns null off a gem page', () => {
-    expect(readGemMetadata('/app/5fe7f933', heroDoc('Whatever'))).toBeNull();
+  it('does not schedule another read off a gem page', () => {
+    expect(readGemPage('/app/5fe7f933', heroDoc('Whatever'))).toEqual({ kind: 'other' });
   });
 
-  it('returns null when the hero name has not rendered yet', () => {
-    expect(readGemMetadata('/gem/abc', heroDoc(null))).toBeNull();
+  it('allows a retry when the hero name has not rendered yet', () => {
+    expect(readGemPage('/gem/abc', heroDoc(null))).toEqual({ kind: 'pending' });
   });
 });

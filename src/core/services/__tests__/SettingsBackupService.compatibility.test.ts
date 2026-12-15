@@ -4,7 +4,6 @@ import { StorageKeys } from '@/core/types/common';
 import { DEFAULT_HIGHLIGHT_COLOR_PALETTE } from '@/core/types/highlight';
 import { keyboardShortcutFromEvent } from '@/core/types/keyboardShortcut';
 import { resolveVisualEffect } from '@/core/utils/visualEffectValues';
-import { WATERMARK_STORAGE_KEYS } from '@/core/utils/watermarkSettings';
 import {
   LEGACY_ENABLE_BINDINGS,
   resolveEffectiveEnabled,
@@ -52,13 +51,31 @@ const releasedPolicies = loadVoyager221Module('src/core/services/settingsBackupP
 const released = loadVoyager221Module('src/core/services/SettingsBackupService.ts', {
   '@/core/types/common': { StorageKeys },
   '@/core/utils/version': { EXTENSION_VERSION: '2.2.1' },
-  '@/core/utils/watermarkSettings': { WATERMARK_STORAGE_KEYS },
+  '@/core/utils/watermarkSettings': loadVoyager221Module('src/core/utils/watermarkSettings.ts', {}),
   '@/features/plugins/storage/legacySettingBindings': { LEGACY_ENABLE_BINDINGS },
   './settingsBackupDefaults': releasedDefaults,
   './settingsBackupPolicies': releasedPolicies,
 }) as typeof import('../SettingsBackupService');
 
 describe('v2.2.1 settings file compatibility', () => {
+  it.each([
+    { [StorageKeys.WATERMARK_REMOVER_ENABLED]: true },
+    {
+      [StorageKeys.WATERMARK_DOWNLOAD_ENABLED]: true,
+      [StorageKeys.WATERMARK_PREVIEW_ENABLED]: false,
+    },
+  ])(
+    'keeps retired image preferences alongside other settings from a released backup (%o)',
+    async (preferences) => {
+      const saved = { ...preferences, [StorageKeys.LANGUAGE]: 'fr' };
+      const { data } = await released.exportBackupableSyncSettings(storageWith(saved));
+      const target = {};
+      await restoreBackupableSyncSettings(data, storageWith(target));
+      const exported = await exportBackupableSyncSettings(storageWith(target));
+      expect(exported.data).toMatchObject(saved);
+    },
+  );
+
   it('restores the actual released full-default export as the previous Drive version', async () => {
     const source = 'gemini-voyager-settings.json';
     const previous = await released.exportBackupableSyncSettings(

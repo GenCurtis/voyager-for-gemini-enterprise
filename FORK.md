@@ -33,7 +33,7 @@ Review any conflicts around permissions, Enterprise catalog data, and packaging.
 
 ## Publish an Enterprise release
 
-The upstream plugin engine and data formats use the three-part package version. Browser builds append the fork's numeric `enterpriseRevision` from `package.json`. Engine 2.3.7 with revision 1 installs as 2.3.7.1.
+The upstream plugin engine and data formats use the three-part package version. Browser builds append the fork's numeric `enterpriseRevision` from `package.json`. Keep the first three components equal to the upstream release. Start each new upstream version at revision 1. Increment only the fourth component for each subsequent Enterprise release on that base. For example, 2.4.2.1 is followed by 2.4.2.2 for a fork fix or 2.4.3.1 after adopting upstream 2.4.3.
 
 1. Set the revision and add release notes in `.github/releases/<version>.md`. Run `bun run plugin:release:check` and `bun run verify:pr`.
 2. Push the release commit to the Enterprise default branch and wait for CI. Its browser jobs build, privacy-check and package the Chromium ZIP, Firefox unsigned test XPI and macOS Safari web test ZIP. Each filename starts with `voyager-enterprise-<version>-<platform>`.

@@ -64,7 +64,30 @@ type PromptBackspaceResult =
   | { kind: 'spacer'; caretOffset: number; token: HTMLElement | null }
   | { kind: 'prompt'; index: number; caretOffset: number };
 
-const selectedPrompts = new Map<HTMLElement, SelectedPrompt[]>();
+// Editors can be parked and restored by the host. Keep the records available
+// while the editor lives, without keeping every previous editor's tree alive.
+const selectedPrompts = new WeakMap<HTMLElement, SelectedPrompt[]>();
+const composerRefs = new Set<WeakRef<HTMLElement>>();
+
+function* placedComposers(): Generator<HTMLElement> {
+  for (const ref of composerRefs) {
+    const input = ref.deref();
+    if (input && selectedPrompts.has(input)) yield input;
+    else composerRefs.delete(ref);
+  }
+}
+
+function setPrompts(input: HTMLElement, prompts: SelectedPrompt[]): void {
+  if (!selectedPrompts.has(input)) {
+    // Prune before adding: selection updates may stop at the first selected editor.
+    for (const ref of composerRefs) {
+      const editor = ref.deref();
+      if (!editor || !selectedPrompts.has(editor)) composerRefs.delete(ref);
+    }
+    composerRefs.add(new WeakRef(input));
+  }
+  selectedPrompts.set(input, prompts);
+}
 
 import type { PromptPlacements } from './promptPlacements';
 export type { PromptPlacements } from './promptPlacements';
@@ -94,7 +117,7 @@ export function createPromptPlacements({
 
   function syncSelection(): void {
     // Fast-path: avoid full-document querySelectorAll on every caret move when no prompt tokens exist.
-    if (selectedPrompts.size === 0 && !hasPromptSelectionClass) return;
+    if (composerRefs.size === 0 && !hasPromptSelectionClass) return;
 
     if (hasPromptSelectionClass) {
       document
@@ -104,7 +127,7 @@ export function createPromptPlacements({
     }
     if (markers.input) markers.markSelected([]);
 
-    for (const input of selectedPrompts.keys()) {
+    for (const input of placedComposers()) {
       const selectedIndexes = getSelectedPromptIndexes(input);
       if (selectedIndexes.length === 0) continue;
       if (isPromptOnlySelection(input, selectedIndexes)) {
@@ -139,7 +162,6 @@ export function createPromptPlacements({
       syncSelection();
       return;
     }
-    selectedPrompts.set(input, prompts);
     input.classList.remove(TEXTAREA_HIDE_VALUE_CLASS);
     syncSelection();
   }
@@ -154,7 +176,7 @@ export function createPromptPlacements({
         rememberedPrompts.every((prompt) => inputText.includes(prompt.name))
       ) {
         selectedPrompts.delete(rememberedInput);
-        selectedPrompts.set(input, rememberedPrompts);
+        setPrompts(input, rememberedPrompts);
         const pendingEdit = pendingPromptEdits.get(rememberedInput);
         if (pendingEdit) {
           pendingPromptEdits.delete(rememberedInput);
@@ -246,7 +268,7 @@ export function createPromptPlacements({
     position: () => markers.position(),
     destroy: () => {
       expandAllPromptTokens();
-      selectedPrompts.clear();
+      composerRefs.clear();
       markers.destroy();
     },
   };
@@ -255,7 +277,7 @@ export function createPromptPlacements({
 function rememberPrompt(input: HTMLElement, prompt: TokenPrompt, start: number): void {
   const selected = selectedPrompts.get(input) || [];
   selected.push({ id: prompt.id, name: prompt.name!.trim(), start, text: prompt.text });
-  selectedPrompts.set(input, selected);
+  setPrompts(input, selected);
 }
 
 /**
@@ -281,8 +303,8 @@ export function syncEditedPromptText(previous: string, next: string): void {
     .forEach((element) => {
       if (element.dataset.gvPromptText === previous) element.dataset.gvPromptText = next;
     });
-  for (const records of selectedPrompts.values()) {
-    for (const record of records) {
+  for (const input of placedComposers()) {
+    for (const record of selectedPrompts.get(input)!) {
       if (record.text === previous) record.text = next;
     }
   }
@@ -509,7 +531,7 @@ export function expandAllPromptTokens(): void {
     if (input) inputs.add(input);
   });
   for (const input of inputs) expandPromptTokens(input);
-  for (const input of selectedPrompts.keys()) {
+  for (const input of placedComposers()) {
     if (input instanceof HTMLTextAreaElement) expandTextareaPromptTokens(input);
     else expandPromptTokens(input);
   }

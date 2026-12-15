@@ -15,6 +15,7 @@
  */
 import { getPageSelectorSiteId, getSiteSelectorView } from '@/core/selectors';
 import { hasComposerAttachments, readComposerText } from '@/core/services/composer/draft';
+import { isSendActionButton } from '@/core/services/composer/sendButton';
 import { ENTERPRISE_SITE_ID } from '@/core/services/enterpriseChatRoute';
 import { textWithLatexSource } from '@/core/utils/userLatexSource';
 import { isTemporaryChat } from '@/features/plugins/builtin/chatgptTemporaryHandoff/handoff';
@@ -23,7 +24,6 @@ import { matchesAnyPattern } from '@/features/plugins/sites/matchPattern';
 import { parseSiteConversation } from '@/features/plugins/sites/siteConversation';
 import type { SiteAdapter } from '@/features/plugins/types';
 import { enterprisePromptBody } from '@/features/timeline/enterprisePromptBody';
-import { isSendActionButton } from '@/pages/content/sendBehavior/sendButton';
 
 import { enterpriseFirstSend } from './enterpriseFirstSend';
 import { watchEnterpriseSendIntent } from './enterpriseSendIntent';

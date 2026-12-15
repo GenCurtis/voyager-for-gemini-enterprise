@@ -1,10 +1,10 @@
+import { whenHistoryTimestampsReady } from '@/core/gemini/historyReadiness';
+import { GEMINI_REACT_EXCHANGE_OWNER } from '@/core/gemini/turnOwners';
 import { extractConversationIdFromUrl } from '@/core/utils/conversationIdentity';
 import type { TimelineMarker } from '@/features/timeline/types';
 
-import {
-  subscribeHistoryTimestamps,
-  whenHistoryTimestampsReady,
-} from '../timestamp/historyTimestampPageService';
+import { getLegacyTurnIndex, readReactTurnKey } from '../fork/turnId';
+import { historyTimestampStore, subscribeHistoryTimestamps } from '../timestamp/historyTimestamps';
 import {
   formatMessageTimestamp,
   whenMessageTimestampsReady,
@@ -30,11 +30,21 @@ export class TimelineTimestamps {
     const signal = this.lifetime.signal;
     const ready = await whenHistoryTimestampsReady(signal);
     if (!ready || signal.aborted) return;
+    const changed = () => {
+      if (!signal.aborted && this.url.split('#')[0] === location.href.split('#')[0])
+        this.context.onIdentityChange();
+    };
+    const stopAccount = historyTimestampStore.onAccountChange(() => {
+      const ready = historyTimestampStore.ready;
+      void ready.then(() => {
+        if (ready === historyTimestampStore.ready) changed();
+      });
+    });
+    signal.addEventListener('abort', stopAccount, { once: true });
     this.unsubscribe = subscribeHistoryTimestamps((cids) => {
-      if (signal.aborted || this.url.split('#')[0] !== location.href.split('#')[0]) return;
       if (!this.nativeConversationId || !cids.includes(`c_${this.nativeConversationId}`)) return;
       // Alias-dependent stars must refresh even while message time display is switched off.
-      this.context.onIdentityChange();
+      changed();
     });
     await whenMessageTimestampsReady(signal);
   }
@@ -45,10 +55,15 @@ export class TimelineTimestamps {
     if (this.lifetime.signal.aborted || this.url.split('#')[0] !== location.href.split('#')[0])
       return null;
     const marker = this.context.getMarkers().find((item) => item.id === id);
+    // React rail ids are window positions. Labels and history use the paired reply instead.
+    const key = marker?.element.closest(GEMINI_REACT_EXCHANGE_OWNER)
+      ? readReactTurnKey(marker.element)
+      : id;
+    if (!key || getLegacyTurnIndex(key) !== null) return null;
     return formatMessageTimestamp(
       this.url,
-      id,
-      marker ? this.context.getTurnAliases(id) : [id],
+      key,
+      marker ? this.context.getTurnAliases(key) : [key],
       marker ? this.context.getTurnText(marker.element) : '',
     );
   }

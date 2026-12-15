@@ -1,5 +1,5 @@
 /**
- * What a site gives the shared sidebar folders (`activateSiteFolders`): where
+ * What a site gives the shared sidebar folders (`startSiteFolders`): where
  * its sidebar and conversation rows are, how a conversation is named and
  * opened, and its stored names (keys, classes, guide id, message keys), which
  * are serialized user data or DOM output and so stay the site's own. Every
@@ -12,7 +12,14 @@ import type { FolderPlatform } from '@/features/folder/platforms';
 import type { FiledConversations } from '@/features/folder/sites/filings';
 import type { FolderPrefsKey, FolderSiteTree } from '@/features/folder/sites/folderSiteTable';
 import type { FolderExportPayload } from '@/features/folder/types/import-export';
+import type { PluginSettings } from '@/features/plugins/types';
 import type { SiteFolderNotify, SiteFolderStore } from '@/pages/content/folder/SiteFolderStore';
+
+/** What the primitive needs once the site's folders are running. */
+export interface FolderRuntime {
+  updateSettings(settings: PluginSettings): void;
+  onScreen(): number;
+}
 
 /** A conversation row in the site's own sidebar, found by its link. */
 export interface SidebarConversation {
@@ -121,6 +128,7 @@ export interface SiteMoveMenuOptions {
 
 export interface NativeRenameOptions {
   readonly sidebar: () => HTMLElement | null;
+  readonly active?: () => boolean;
   /** Shows a hidden filed row until the release, so its name field can take focus. */
   readonly reveal: (id: string) => () => void;
   /** Cancels both a pending menu and an open editor when folders turn off. */
@@ -129,8 +137,8 @@ export interface NativeRenameOptions {
 
 /** The site's own UI the folders ride on; each is optional. */
 export interface SiteNativeHooks {
-  /** Opens the site's rename for bare id `id`; the title the row showed, or `null`. */
-  rename?(id: string, options: NativeRenameOptions): Promise<string | null>;
+  /** The site's focused title editor, when the rename action succeeded. */
+  rename?(id: string, options: NativeRenameOptions): Promise<HTMLElement | string | null>;
   /** `null` where the site's menu opens in a way the folders cannot follow. */
   createMoveMenu?(options: SiteMoveMenuOptions): SiteMoveMenu | null;
   /** The sidebar row a press landed on, which a drag onto a folder files. */

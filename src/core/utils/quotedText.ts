@@ -1,5 +1,5 @@
 import { GEMINI_FORMULA_PACKAGED } from '@/core/gemini/math/formula';
-import { nativeStartPointSiteForHost } from '@/features/plugins/sites/hostPolicy';
+import { nativeStartPointSiteForHost } from '@/core/runtime/packagedHosts';
 
 export const QUOTE_PREFIX_PATTERN = /^\s*>(?:[ \t]+|$)/u;
 

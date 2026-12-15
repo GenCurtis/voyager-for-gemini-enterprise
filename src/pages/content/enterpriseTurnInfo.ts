@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
 import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
@@ -9,7 +10,6 @@ import { getTranslationSync } from '@/utils/i18n';
 import { EnterpriseAnswerDom, changesEnterpriseAnswers } from './enterpriseAnswerDom';
 import { ENTERPRISE_SESSION_CHANNEL } from './export/sites/enterpriseSessionBridgeClient';
 import { navigationApi } from './utils/navigationApi';
-import { watchRouteChanges } from './utils/routeWatcher';
 
 interface TurnInfo {
   label: string;

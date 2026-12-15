@@ -1,6 +1,7 @@
 /** Page-owned services and the original admission points after legacy startup retirement. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ForkNodesService } from '@/core/services/ForkNodesService';
 import { CleanupPositions } from '@/core/types/cleanupPositions';
 import { CleanupManager } from '@/core/utils/cleanupManager';
 import { createOfficialAdmission } from '@/features/plugins/runtime/officialAdmission';
@@ -12,7 +13,6 @@ import {
   createNativeFeatureToggle,
   mountNativeFeature,
 } from '../featureLifecycle';
-import { ForkNodesService } from '../fork/ForkNodesService';
 import { handoffPendingForkLink } from '../fork/linkFinisher';
 import { captureForkReceiver } from '../fork/receiverIdentity';
 import { createGeminiBuiltinStartup } from '../geminiBuiltinStartup';
@@ -159,8 +159,6 @@ describe('the page lifetime of native features', () => {
 
 describe('official plugins at their Gemini start points', () => {
   it.each([
-    ['startWatermarkRemover', OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload],
-    ['startWatermarkRemover', OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview],
     ['startTimeline', OFFICIAL_PLUGIN_IDS.geminiTimeline],
     ['startMessageTimestamps', OFFICIAL_PLUGIN_IDS.geminiMessageTimestamps],
     ['startMarkdownFix', OFFICIAL_PLUGIN_IDS.geminiMarkdownFix],
@@ -209,7 +207,6 @@ describe('official plugins at their Gemini start points', () => {
       current.lifetime.signal,
     );
     current.lifetime.abort();
-    await startup.startWatermarkRemover();
     await startup.startTimeline();
     await startup.startMessageTimestamps();
     await startup.startMarkdownFix();
@@ -225,8 +222,6 @@ describe('official plugins at their Gemini start points', () => {
     await startup.startForkAndResearchPack();
     admission.close();
     for (const id of [
-      OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload,
-      OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview,
       OFFICIAL_PLUGIN_IDS.geminiTimeline,
       OFFICIAL_PLUGIN_IDS.geminiMessageTimestamps,
       OFFICIAL_PLUGIN_IDS.geminiMarkdownFix,
@@ -249,11 +244,6 @@ describe('official plugins at their Gemini start points', () => {
 
 describe('permanent services before their plugin consumers', () => {
   it.each([
-    [
-      'watermarkImageHealth',
-      'startWatermarkRemover',
-      [OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload, OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview],
-    ],
     [
       'preventAutoScrollBridge',
       'startPreventAutoScroll',
@@ -293,11 +283,6 @@ describe('permanent services before their plugin consumers', () => {
   });
 
   it.each([
-    [
-      'watermarkImageHealth',
-      'startWatermarkRemover',
-      [OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload, OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview],
-    ],
     [
       'preventAutoScrollBridge',
       'startPreventAutoScroll',

@@ -3,13 +3,11 @@
  * card. Their shape and presentation rules live in `officialPluginRegistry.ts`.
  */
 import { StorageKeys } from '@/core/types/common';
-import { resolveWatermarkSettings } from '@/core/utils/watermarkSettings';
 import {
   AISTUDIO_LOCAL_BRIDGE_PLUGIN_ID,
   GEMINI_LOCAL_BRIDGE_PLUGIN_ID,
 } from '@/features/plugins/builtin/googleAiLocalBridge/manifests';
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
-import type { LegacySettingSnapshot } from '@/features/plugins/storage/legacySettingBindings';
 
 import type { OfficialPluginEntry } from './officialPluginRegistry';
 import { sidebarWidthForDisplay } from './sidebarWidthDisplay';
@@ -28,21 +26,6 @@ const NEEDS_FOLDERS: NonNullable<OfficialPluginEntry['requires']> = {
   setting: 'enableFolderFeature',
   card: 'folderOptions',
 };
-
-/**
- * Both watermark switches are written together and the legacy key cleared, as
- * the NanoBanana card did: a missing split key falls back to the legacy one.
- */
-function watermarkWrite(kind: 'download' | 'preview') {
-  return (enabled: boolean, shown: LegacySettingSnapshot) => {
-    const next = { ...resolveWatermarkSettings(shown), [kind]: enabled };
-    return {
-      [StorageKeys.WATERMARK_DOWNLOAD_ENABLED]: next.download,
-      [StorageKeys.WATERMARK_PREVIEW_ENABLED]: next.preview,
-      [StorageKeys.WATERMARK_REMOVER_ENABLED]: null,
-    };
-  };
-}
 
 /** Array order is the display order within each topic card. */
 export const OFFICIAL_PLUGIN_ENTRIES: readonly OfficialPluginEntry[] = [
@@ -130,6 +113,13 @@ export const OFFICIAL_PLUGIN_ENTRIES: readonly OfficialPluginEntry[] = [
     searchAliases: ['halo ripple 光晕 水波纹'],
   },
   {
+    id: OFFICIAL_PLUGIN_IDS.geminiHideAskGeminiBubble,
+    topic: 'pluginsLayout',
+    formerSectionTitle: 'generalOptions',
+    searchKeys: ['hideAskGeminiBubble', 'hideAskGeminiBubbleHint'],
+    searchAliases: ['问问 Gemini 划词 气泡 Ask Gemini selection popup highlight-to-ask'],
+  },
+  {
     // One shared choice on every site. A plugin site lists this row in its own plugin card.
     id: OFFICIAL_PLUGIN_IDS.visualEffects,
     topic: 'pluginsLayout',
@@ -196,6 +186,12 @@ export const OFFICIAL_PLUGIN_ENTRIES: readonly OfficialPluginEntry[] = [
     topic: 'pluginsSidebar',
     formerSectionTitle: 'sidebarAutoHide',
     searchKeys: ['sidebarFullHide', 'sidebarFullHideHint'],
+  },
+  {
+    id: OFFICIAL_PLUGIN_IDS.geminiSidebarSwipe,
+    topic: 'pluginsSidebar',
+    searchKeys: [],
+    searchAliases: ['trackpad touchpad swipe gesture 触控板 触摸板 双指 手势 滑动'],
   },
   {
     id: OFFICIAL_PLUGIN_IDS.geminiGemsSidebar,
@@ -349,24 +345,6 @@ export const OFFICIAL_PLUGIN_ENTRIES: readonly OfficialPluginEntry[] = [
     topic: 'pluginsExport',
     searchKeys: [],
     searchAliases: ['deep research export pdf markdown thinking report 深度研究 导出 思考'],
-  },
-  {
-    id: OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload,
-    topic: 'pluginsExport',
-    formerSectionTitle: 'nanobananaOptions',
-    searchKeys: ['nanobananaDownloadLabel', 'nanobananaDownloadHint', 'nanobananaBadgeRecommended'],
-    searchAliases: ['watermark image banana picture photo download 水印 图片 去水印 下载'],
-    enableWrite: watermarkWrite('download'),
-  },
-  {
-    id: OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview,
-    topic: 'pluginsExport',
-    formerSectionTitle: 'nanobananaOptions',
-    searchKeys: ['nanobananaPreviewLabel', 'nanobananaPreviewHint', 'nanobananaBadgeUnstable'],
-    searchAliases: ['watermark image banana picture photo preview 水印 图片 预览'],
-    // The card marked it unstable.
-    experimental: true,
-    enableWrite: watermarkWrite('preview'),
   },
   {
     id: OFFICIAL_PLUGIN_IDS.geminiCtrlEnterSend,

@@ -265,7 +265,7 @@ for (const fixture of fixtures) {
       state.destroy();
       const restored = new TimelineState(() => {}, adapter.storage);
       await restored.init();
-      restored.replaceMarkers(state.markers);
+      restored.replaceMarkers(adapter.turns.read([]).markers);
       const restoredGeometry = new TimelineHierarchyGeometry(
         () => restored.markers,
         (id) => restored.hierarchy.getMarkerLevel(id),

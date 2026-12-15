@@ -73,6 +73,8 @@ export type ExportEntryPoints =
    */
   | {
       readonly kind: 'gemini';
+      /** Only the floating toolbar follows the route. Sidebar menus still export other chats. */
+      readonly isConversationPage?: (doc: Document, url: string) => boolean;
       readonly userSelectors: () => string[];
       /** The `turns` message id of the response a response-menu trigger belongs to. */
       readonly assistantMessageIdFor: (trigger: HTMLElement | null) => string | null;
@@ -105,6 +107,11 @@ export interface ExportSite {
    * prompt until the conversation stops growing, and resumes after a reload.
    */
   readonly history?: {
+    /** Bind a pending click to its owner, including on pages that render account controls late. */
+    readonly account?: {
+      tag(): string | null;
+      waitForTag(signal: AbortSignal): Promise<string | null>;
+    };
     userSelectors(): string[];
     assistantSelectors(): string[];
     /** Both sides read from one accepted view before a preload click. */

@@ -12,6 +12,12 @@ import {
 } from './modelPickerMetadata';
 import { findReactModelMenu, reactModelItems, readReactItemLabel } from './modelPickerReact';
 import {
+  findReactThinkingRow,
+  findReactThinkingSubmenu,
+  isReactLevelSelected,
+  reactThinkingItems,
+} from './modelPickerReactThinking';
+import {
   assertPickerLabel,
   belongsToPickerItem,
   isNativeThinkingPane,
@@ -47,6 +53,23 @@ export class ModelPickerDom {
     return findReactModelMenu(
       firstPickerMatch(document, bundled, 'modelPicker.trigger'),
       pickerSelector(bundled, 'modelPicker.container'),
+    );
+  }
+
+  /** The thinking-level opener row of the open React menu (#1113, unverified). */
+  public findReactThinkingRow(): HTMLElement | null {
+    const menu = this.findReactMenu();
+    return menu ? findReactThinkingRow(menu) : null;
+  }
+
+  /** The thinking-level submenu the React menu's opener has open (#1113, unverified). */
+  public findReactThinkingSubmenu(): HTMLElement | null {
+    const bundled = getBundledGeminiSelectorView();
+    return (
+      findReactThinkingSubmenu(
+        firstPickerMatch(document, bundled, 'modelPicker.trigger'),
+        pickerSelector(bundled, 'modelPicker.container'),
+      )?.submenu ?? null
     );
   }
 
@@ -107,7 +130,8 @@ export class ModelPickerDom {
     const kind =
       (this.remote && isNativeThinkingPane(panel)) ||
       (panel.matches(this.selector('modelPicker.overlayPane')) &&
-        this.isThinkingLevelSubmenuPane(panel))
+        this.isThinkingLevelSubmenuPane(panel)) ||
+      panel === this.findReactThinkingSubmenu()
         ? 'thinking'
         : panel.querySelector(this.selector('modelPicker.modelEvidence')) ||
             // The React menu has no known model evidence; its trigger vouches for it.
@@ -219,16 +243,6 @@ export class ModelPickerDom {
     return react?.contains(item) ? react : null;
   }
 
-  /** The React menu a trigger's aria-expanded change opened, when that trigger is the picker's. */
-  public resolveExpandedMenu(target: Node): HTMLElement | null {
-    const trigger = firstPickerMatch(
-      document,
-      getBundledGeminiSelectorView(),
-      'modelPicker.trigger',
-    );
-    return target === trigger ? this.findReactMenu() : null;
-  }
-
   public getModeSwitchMenuPanel(): HTMLElement | null {
     const legacy = firstPickerMatch(document, this.view, 'modelPicker.legacyPanels');
     if (legacy) return legacy;
@@ -267,10 +281,12 @@ export class ModelPickerDom {
   }
 
   public isNestedThinkingItemSelected(item: HTMLElement): boolean {
+    if (this.findReactThinkingSubmenu()?.contains(item)) return isReactLevelSelected(item);
     return hasNativeSelectedState(item, 'nested');
   }
 
   public getThinkingLevelLabel(item: HTMLElement): string {
+    if (this.findReactThinkingSubmenu()?.contains(item)) return readReactItemLabel(item);
     const titleEl = item.querySelector(this.selector('modelPicker.thinkingLabel'));
     if (this.remote && titleEl && !(titleEl instanceof HTMLElement)) {
       throw new Error('Non-HTML thinking label');
@@ -312,7 +328,7 @@ export class ModelPickerDom {
       `:is(${this.selector('modelPicker.overlayPane')}) :is(${this.selector('modelPicker.thinkingRow')})`,
     );
     if (row && this.remote && !isNativeThinkingRow(row)) throw new Error('Invalid thinking row');
-    return row;
+    return row ?? this.findReactThinkingRow();
   }
 
   /**
@@ -320,6 +336,8 @@ export class ModelPickerDom {
    * from the Thinking level row's aria-controls to the matching menu id.
    */
   public findThinkingLevelSubmenuPane(): HTMLElement | null {
+    const react = this.findReactThinkingSubmenu();
+    if (react) return react;
     const row = this.findThinkingLevelTriggerRow();
     const controlsId = row?.getAttribute('aria-controls');
     if (controlsId) {
@@ -337,6 +355,7 @@ export class ModelPickerDom {
   }
 
   public thinkingItems(pane: HTMLElement): HTMLElement[] {
+    if (pane === this.findReactThinkingSubmenu()) return reactThinkingItems(pane);
     const items = Array.from(
       pane.querySelectorAll<HTMLElement>(this.selector('modelPicker.thinkingItems')),
     );
@@ -421,6 +440,9 @@ export class ModelPickerDom {
   }
 
   public starAnchor(item: HTMLElement, kind: 'model' | 'thinking') {
+    // Keep React's native tooltip trigger intact and put our button next to it.
+    const reactMenu = kind === 'model' ? this.findReactMenu() : this.findReactThinkingSubmenu();
+    if (reactMenu?.contains(item)) return { container: item, title: null, react: true };
     const containerKey =
       kind === 'model' ? 'modelPicker.modelTitleContainer' : 'modelPicker.thinkingTitleContainer';
     const container = resolvePlacementOperation(

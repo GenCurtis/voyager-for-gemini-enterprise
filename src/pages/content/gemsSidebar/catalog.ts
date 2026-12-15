@@ -3,8 +3,7 @@ import {
   normalizeGemsSidebarCount,
 } from '@/core/utils/gemsSidebarValues';
 
-import { parseGemHref } from './gemRoutes';
-import { gemsPackagedSelectors, readGemsList } from './selectorQueries';
+import { readGemsList } from './selectorQueries';
 
 /** Single gem as we cache and render it. Keep this small — chrome.storage. */
 export interface GemMetadata {
@@ -56,23 +55,6 @@ export function gemItemsEqual(a: GemMetadata[], b: GemMetadata[]): boolean {
       x.iconLetter === y.iconLetter
     );
   });
-}
-
-/**
- * Read the current gem's identity off a `/gem/<id>` page's zero-state hero.
- * `.bot-logo-text` is the same logo-letter class the /gems/view scraper uses,
- * so custom and premade gems resolve identically — no /gems/view visit needed.
- * Pure (DOM + pathname in, metadata out) so it can be unit-tested. Returns null
- * when the path isn't a gem page or the hero hasn't rendered its name yet.
- */
-export function readGemMetadata(pathname: string, doc: Document = document): GemMetadata | null {
-  const parsed = parseGemHref(pathname);
-  if (!parsed) return null;
-  const name = doc.querySelector(gemsPackagedSelectors.currentName)?.textContent?.trim();
-  if (!name) return null;
-  const iconLetter =
-    doc.querySelector(gemsPackagedSelectors.currentIcon)?.textContent?.trim() || undefined;
-  return { id: parsed.id, href: parsed.path, name, iconLetter };
 }
 
 /**

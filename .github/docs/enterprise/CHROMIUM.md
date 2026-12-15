@@ -1,6 +1,6 @@
 # Chromium 功能移植清单
 
-依据上游 [2.4.1 的功能注册表](../../../src/features/plugins/sites/featureOwners.ts) 核对每个 Gemini 条目。另查 [Gemini 启动顺序](../../../src/pages/content/geminiPageStartup.ts)，补充未单独注册的行为。以下是 2.4.1.0 工作分支的实现范围。已发布包和实机证据见[功能对照](FEATURE_PARITY.md)。
+依据上游 [2.4.2 的功能注册表](../../../src/features/plugins/sites/featureOwners.ts) 核对每个 Gemini 条目。另查 [Gemini 启动顺序](../../../src/pages/content/geminiPageStartup.ts)，补充未单独注册的行为。以下是 2.4.2.1 工作分支的实现范围。已发布包和实机证据见[功能对照](FEATURE_PARITY.md)。
 
 **已接入**表示存在可用的对应入口。**部分**表示已知有重要差异。**待移植**表示仍有可实施的工作。**待核验**表示需要确认宿主能力或产品约束。当前部署未观察到的内容不能据此推断为所有 Enterprise 部署都不支持。
 
@@ -45,8 +45,8 @@
 | `deepResearchExport`   | 部分   | 已完成报告的原生下载菜单支持保存报告和单独下载研究步骤。复杂交互图形待核验。                                                       |
 | `gemsSidebar`          | 部分   | 保留原生固定项。按工作区显示最近打开的智能体，可调整数量和移除本地记录。仅支持已核验的入口。                                       |
 | `usageStatus`          | 待核验 | 缺少可验证的额度和刷新时间来源。                                                                                                   |
-| `watermarkDownload`    | 部分   | 生成图片和图库大图中可靠检测到可见水印时，可另存为 PNG。原生下载不变。                                                             |
-| `watermarkPreview`     | 部分   | 可单独开启本地预览。仅覆盖已核验的同源回答图片与图库大图。                                                                         |
+| `sidebarSwipe`         | 待移植 | 上游手势适配个人版 Gemini 侧栏，Enterprise 使用独立导航组件。                                                                      |
+| `hideAskGeminiBubble`  | 不适用 | 当前 Enterprise 部署没有个人版的划词气泡。                                                                                         |
 | `safariEnterFix`       | 不适用 | Safari 专用，排除在 Chromium 目标之外。                                                                                            |
 
 ## 注册表以外
@@ -56,3 +56,5 @@
 - 本地范围依据账号路径、区域和组织。同一浏览器配置内的账号序号可能复用。敏感内容请使用独立浏览器配置。
 
 运行 `bun run test src/features/plugins/sources/enterpriseParity.test.ts` 校验每个上游功能恰有一行，且已声明的插件能从安装包目录或内置清单中找到。该检查不验证实际网页交互。具体场景见[任务池](BACKLOG.md)。
+
+Enterprise 另保留生成图片的本地预览和 PNG 下载选项。可选的撤回回复快照仅在当前对话的标签页内存中保存已显示的文本。

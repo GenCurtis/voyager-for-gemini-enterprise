@@ -191,7 +191,12 @@ export function siteFoldersFromData(
               createMoveMenu: (options) =>
                 createRowMenu(
                   rowMenu,
-                  { dom, entryAttribute, storedId: (id) => `${identity.prefix}${id}` },
+                  {
+                    dom,
+                    entryAttribute,
+                    rowSelector: section.rows.row,
+                    storedId: (id) => `${identity.prefix}${id}`,
+                  },
                   options,
                 ),
             }
@@ -199,7 +204,7 @@ export function siteFoldersFromData(
       ...(scoped
         ? { rename: enterpriseRename(identity) }
         : rowMenu?.rename
-          ? { rename: createRowRename(rowMenu, rowMenu.rename.plainItem, { dom, entryAttribute }) }
+          ? { rename: createRowRename(rowMenu, { dom, entryAttribute }) }
           : {}),
     },
   };

@@ -13,18 +13,16 @@
         "src/pages/panel/index.html",
         "contentStyle.css",
         "changelog-activity-view.png",
-        "watermark-native-steps.png",
         "dev-icon-128.png",
         "dev-icon-32.png",
         "icon-32.png",
         "icon-128.png",
         "mascot-logo.png",
         "katex-config.js",
-        "fetchInterceptor.js",
         "claude-usage-observer.js",
         "response-complete-observer.js",
         "usage-observer.js",
-        "conversation-history-observer.js",
+        "gemini-network-observer.js",
         "prevent-auto-scroll.js",
         "assets/*.js",
         "assets/katex*.css",
@@ -109,5 +107,5 @@
     "service_worker": "src/pages/background/index.ts",
     "type": "module"
   },
-  "version": "2.4.1"
+  "version": "2.4.2"
 }

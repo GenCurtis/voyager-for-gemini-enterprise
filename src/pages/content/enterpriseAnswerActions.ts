@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { createShadowStyles } from '@/core/ui/shadowStyles';
 
 import {
@@ -6,7 +7,6 @@ import {
   changesEnterpriseAnswers,
 } from './enterpriseAnswerDom';
 import { navigationApi } from './utils/navigationApi';
-import { watchRouteChanges } from './utils/routeWatcher';
 
 const buttonStyle = (className: string) => `
   .${className} {

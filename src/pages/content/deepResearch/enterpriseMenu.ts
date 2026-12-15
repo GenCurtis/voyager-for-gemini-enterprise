@@ -1,4 +1,5 @@
 import { createDownloadIcon, createFileTextIcon } from '@/core/icons/promptManagerIcons';
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { showExportAlert } from '@/features/export/ui/exportToasts';
 import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
 import type { PluginScope } from '@/features/plugins/runtime/pluginScope';
@@ -6,7 +7,6 @@ import { getTranslationSync as t, onCachedLanguageChange } from '@/utils/i18n';
 
 import { enterpriseMenuItem } from '../shared/enterpriseMenuItem';
 import { navigationApi } from '../utils/navigationApi';
-import { watchRouteChanges } from '../utils/routeWatcher';
 import {
   captureResearchSection,
   isResearchPage,

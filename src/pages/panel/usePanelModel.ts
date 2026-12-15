@@ -282,7 +282,7 @@ export function usePanelModel({
         // same storage lock and validates settings against the sending tab's site.
         if (viewingPage) {
           void requestPluginSetting(plugin.id, key, value).then((saved) => {
-            if (!saved) toast({ message: t('watermarkNotice_error'), tone: 'error' });
+            if (!saved) toast({ message: t('pm_save_failed'), tone: 'error' });
           });
           return;
         }

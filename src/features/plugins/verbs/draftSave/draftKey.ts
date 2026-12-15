@@ -1,8 +1,7 @@
 /**
  * Where a catalog site's draft lives: `gvDraft:<siteId>:conv:<id>` for a
- * conversation and `gvDraft:<siteId>:new` for every other page with a
- * composer. The `gvDraft:` namespace never overlaps Gemini's `gvDraft_<path>`
- * entries, and each site prunes only its own keys.
+ * conversation and `gvDraft:<siteId>:new` for a new-chat composer. Each site
+ * prunes only its own keys, leaving Gemini's `gvDraft_<path>` entries alone.
  */
 import { enterpriseChatRoute } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
@@ -12,8 +11,15 @@ import type { SiteAdapter } from '@/features/plugins/types';
 
 export type DraftSite = Pick<SiteAdapter, 'id' | 'conversationIdPattern'>;
 
-/** Draft key for every page without a conversation id: new chat, a project or a custom GPT's start page. */
+/** The existing storage key for a new chat, including supported project starts. */
 export const NEW_CHAT_DRAFT = 'new';
+
+// Some sites reuse their chat editor in separate tools. Only the packaged
+// path may access the home draft on these sites, regardless of selector updates.
+const NEW_CHAT_DRAFT_PATHS = new Map([
+  ['kimi', '/'],
+  ['grok', '/'],
+]);
 
 /** The storage prefix of one site's drafts. */
 export function siteDraftPrefix(siteId: string): string {
@@ -21,16 +27,19 @@ export function siteDraftPrefix(siteId: string): string {
 }
 
 /**
- * The draft key (after the site prefix) for the page at `href`, or `null` in
- * a chat the host keeps nowhere: a temporary chat's text is not written to disk.
+ * The draft key after the site prefix. Temporary chats and separate tools
+ * must never read or overwrite a new-chat draft.
  */
-export function draftKeyFor(site: DraftSite, href: string): string | null {
+export function draftKeyFor(
+  site: DraftSite,
+  location: Pick<Location, 'href' | 'pathname'>,
+): string | null {
   if (isEphemeralChat(site.id)) return null;
   if (site.id === 'gemini-enterprise') {
     // A session id alone cannot distinguish accounts or Enterprise organizations.
     let url: URL;
     try {
-      url = new URL(href);
+      url = new URL(location.href);
     } catch {
       return null;
     }
@@ -42,9 +51,11 @@ export function draftKeyFor(site: DraftSite, href: string): string | null {
   }
   const conversation = parseSiteConversation(
     { siteId: site.id, conversationIdPattern: site.conversationIdPattern },
-    href,
+    location.href,
   );
-  return conversation ? `conv:${conversation.id}` : NEW_CHAT_DRAFT;
+  if (conversation) return `conv:${conversation.id}`;
+  const home = NEW_CHAT_DRAFT_PATHS.get(site.id);
+  return home === undefined || home === location.pathname ? NEW_CHAT_DRAFT : null;
 }
 
 /** A confirmed first send may retire only the home draft of the same account and organization. */

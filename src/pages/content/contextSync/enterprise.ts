@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { contextSyncPort } from '@/core/services/contextSyncEndpoint';
 import { ENTERPRISE_ORIGIN, enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import { SyncService } from '@/features/contextSync/services/SyncService';
@@ -8,7 +9,6 @@ import { getTranslationSync as t } from '@/utils/i18n';
 
 import { readEnterpriseDialogue } from '../enterpriseDialogue';
 import { navigationApi } from '../utils/navigationApi';
-import { watchRouteChanges } from '../utils/routeWatcher';
 
 type Transfer = { path: string; port: number; reply: (result: unknown) => void };
 type State =

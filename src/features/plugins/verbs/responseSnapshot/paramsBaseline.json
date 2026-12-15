@@ -1,5 +1,5 @@
 {
-  "sinceEngine": "next",
+  "sinceEngine": "2.4.2",
   "params": {
     "body": {
       "type": "selector",

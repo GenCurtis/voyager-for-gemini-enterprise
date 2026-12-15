@@ -1,5 +1,9 @@
 # 原版 Voyager 与 Gemini Enterprise 功能对照
 
+## 2026-12-14 · Enterprise 2.4.2.1
+
+本版合并[上游 2.4.2](https://github.com/voyager-crew/voyager/releases/tag/v2.4.2)。[逐项清单](CHROMIUM.md)记录 Enterprise 的实现范围。以下记录保留各轮测试时的版本和实测边界。Firefox 和 Safari 提供测试包。
+
 ## 2026-12-13 · Chromium 2.4.1.0 开发分支
 
 本轮对照[上游 2.4.1](https://github.com/voyager-crew/voyager/tree/fa562c70474465a19a662daa382a38ecb2b9528c)，仅维护 Chromium，已发布的 2.3.7.1 保持不变。以下结论优先于下方历史记录。

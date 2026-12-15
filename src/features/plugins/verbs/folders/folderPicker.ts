@@ -5,9 +5,9 @@
  * folders first gave them.
  */
 import type { Folder, FolderData } from '@/core/types/folder';
+import { attachShadowSurface } from '@/core/ui/shadowHost';
 import { isUserEvent } from '@/core/utils/userEvent';
 import { buildFolderIndex } from '@/features/folder/model/folderIndex';
-import { attachShadowSurface } from '@/pages/content/folder/shadowHost';
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
 import pickerCss from './folderPicker.css?raw';

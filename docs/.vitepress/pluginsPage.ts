@@ -64,8 +64,6 @@ const FEATURE_ORDER = [
   'export',
   'deep-research-export',
   'canvas-copy',
-  'watermark-download',
-  'watermark-preview',
   'response-notification',
   'quote-reply',
   'highlight',
@@ -80,6 +78,7 @@ const FEATURE_ORDER = [
   'sidebar-width',
   'sidebar-auto-hide',
   'sidebar-full-hide',
+  'sidebar-swipe',
   'reading-typography',
   'input-vim',
   'input-collapse',
@@ -99,6 +98,7 @@ const FEATURE_ORDER = [
   'wrap-code',
   'copy-thinking',
   'hide-input-halo',
+  'hide-ask-gemini-bubble',
   'visual-effects',
   'markdown-fix',
   'cjk-render-fix',
@@ -160,8 +160,6 @@ export const FRESH_INSTALL_ON: ReadonlySet<string> = new Set([
 
 /** Guide pages whose slug is not the row's key. */
 const GUIDE_PAGES: Readonly<Record<string, string>> = {
-  'watermark-download': 'nanobanana',
-  'watermark-preview': 'nanobanana',
   'message-timestamps': 'timestamp',
   'deep-research-export': 'deep-research',
   'ctrl-enter-send': 'send-behavior',
@@ -171,6 +169,7 @@ const GUIDE_PAGES: Readonly<Record<string, string>> = {
   'visual-effects': 'settings',
   'sidebar-width': 'sidebar',
   'sidebar-full-hide': 'sidebar-auto-hide',
+  'sidebar-swipe': 'sidebar-auto-hide',
 };
 
 interface PluginsLocale {

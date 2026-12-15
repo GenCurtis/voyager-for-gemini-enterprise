@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -13,7 +14,7 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 
-function checkGraph(
+function writeGraph(
   module: string,
   entry = 'import { run } from "./request"; run();',
   files: Readonly<Record<string, string>> = {},
@@ -24,16 +25,27 @@ function checkGraph(
   writeFileSync(join(directory, 'entry.ts'), entry);
   writeFileSync(join(directory, 'request.ts'), module);
   for (const [name, code] of Object.entries(files)) writeFileSync(join(directory, name), code);
-  // Exercise the CLI's graph checker while sharing Vite's startup across cases.
-  return checkPanelApis(join(directory, 'entry.ts'));
+  return join(directory, 'entry.ts');
+}
+
+async function checkGraph(...fixture: Parameters<typeof writeGraph>) {
+  const violations = await checkPanelApis(writeGraph(...fixture));
+  return violations.map(({ reason }) => reason);
+}
+
+// Only the exit code and CLI diagnostics need a separate Bun process.
+function runCli(...fixture: Parameters<typeof writeGraph>) {
+  return spawnSync('bun', [resolve('scripts/check-panel-apis.ts'), writeGraph(...fixture)], {
+    encoding: 'utf8',
+  });
 }
 
 describe('panel API contract through bundled fixture graphs', () => {
-  it('accepts runtime messaging and unrelated objects with a tabs property', async () => {
-    const violations = await checkGraph(
+  it('accepts runtime messaging and unrelated objects with a tabs property', () => {
+    const result = runCli(
       'export function run() { const local = { tabs: { query() {} } }; local.tabs.query(); return chrome.runtime.sendMessage({ type: "request" }); }',
     );
-    expect(violations).toEqual([]);
+    expect(result.status, result.stderr).toBe(0);
   });
 
   it('does not confuse locally shadowed browser names or dynamic keys with API access', async () => {
@@ -86,7 +98,7 @@ describe('panel API contract through bundled fixture graphs', () => {
     'rejects API provenance through dynamic imports, objects and functions: %s',
     async (operation) => {
       const violations = await checkGraph(`export async function run() { ${operation} }`);
-      expect(violations.map(({ reason }) => reason).join('\n')).toContain('forbidden browser API');
+      expect(violations).toContainEqual(expect.stringContaining('forbidden browser API'));
     },
   );
 
@@ -105,7 +117,7 @@ describe('panel API contract through bundled fixture graphs', () => {
     'import { tabs as current } from "webextension-polyfill"; export function run() { return current.query({}); }',
   ])('rejects forbidden access imported from webextension-polyfill: %s', async (module) => {
     const violations = await checkGraph(module);
-    expect(violations.map(({ reason }) => reason).join('\n')).toContain('forbidden browser API');
+    expect(violations).toContainEqual(expect.stringContaining('forbidden browser API'));
   });
 
   it('accepts a polyfill wrapper that only provides runtime messaging', async () => {
@@ -127,9 +139,7 @@ describe('panel API contract through bundled fixture graphs', () => {
       undefined,
       { 'wrapper.ts': wrapper },
     );
-    expect(violations.map(({ reason }) => reason).join('\n')).toContain(
-      'forbidden browser API tabs',
-    );
+    expect(violations).toContainEqual(expect.stringContaining('forbidden browser API tabs'));
   });
 
   it('rejects forbidden calls through multiple re-export hops', async () => {
@@ -142,9 +152,7 @@ describe('panel API contract through bundled fixture graphs', () => {
         'barrel.ts': 'export { extension as browser } from "./bridge";',
       },
     );
-    expect(violations.map(({ reason }) => reason).join('\n')).toContain(
-      'forbidden browser API windows',
-    );
+    expect(violations).toContainEqual(expect.stringContaining('forbidden browser API windows'));
   });
 
   it.each([
@@ -160,9 +168,7 @@ describe('panel API contract through bundled fixture graphs', () => {
         'barrel.ts': 'export * from "./wrapper";',
       },
     );
-    expect(violations.map(({ reason }) => reason).join('\n')).toContain(
-      'forbidden browser API tabs',
-    );
+    expect(violations).toContainEqual(expect.stringContaining('forbidden browser API tabs'));
   });
 
   it.each([
@@ -180,7 +186,7 @@ describe('panel API contract through bundled fixture graphs', () => {
     'const api = globalThis.chrome; const namespace = "tabs"; api[namespace].query({})',
   ])('rejects forbidden browser access in an imported module: %s', async (operation) => {
     const violations = await checkGraph(`export function run() { ${operation}; }`);
-    expect(violations.map(({ reason }) => reason).join('\n')).toContain('forbidden browser API');
+    expect(violations).toContainEqual(expect.stringContaining('forbidden browser API'));
   });
 
   it('checks a dynamic import before it can become a panel feature', async () => {
@@ -188,18 +194,15 @@ describe('panel API contract through bundled fixture graphs', () => {
       'export function run() { return chrome.tabs.query({}); }',
       'void import("./request").then(({ run }) => run());',
     );
-    expect(violations.map(({ reason }) => reason).join('\n')).toContain(
-      'forbidden browser API tabs',
-    );
+    expect(violations).toContainEqual(expect.stringContaining('forbidden browser API tabs'));
   });
 
-  it('checks modules selected by Vite globs even when their exports are not called', async () => {
-    const violations = await checkGraph(
+  it('checks modules selected by Vite globs even when their exports are not called', () => {
+    const result = runCli(
       'export function run() { return browser.windows.getCurrent(); }',
       'const modules = import.meta.glob("./request.ts", { eager: true }); void modules;',
     );
-    expect(violations.map(({ reason }) => reason).join('\n')).toContain(
-      'forbidden browser API windows',
-    );
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('forbidden browser API windows');
   });
 });

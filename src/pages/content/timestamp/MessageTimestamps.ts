@@ -1,5 +1,6 @@
+import { whenHistoryTimestampsReady } from '@/core/gemini/historyReadiness';
+import { isTimestampTurnId } from '@/core/gemini/timestampStore';
 import { GEMINI_REACT_EXCHANGE_OWNER, GEMINI_REACT_USER_TURN_HOST } from '@/core/gemini/turnOwners';
-import type { TurnId } from '@/core/types/common';
 import {
   buildConversationIdFromUrl,
   extractConversationIdFromUrl,
@@ -9,11 +10,11 @@ import type { TimelineMarker } from '@/features/timeline/types';
 import { getLegacyTurnIndex } from '../fork/turnId';
 import type { TimestampService } from './TimestampService';
 import {
+  type HistoryTimestampStore,
+  historyTimestampStore,
   subscribeHistoryTimestamps,
-  whenHistoryTimestampsReady,
-} from './historyTimestampPageService';
-import { type HistoryTimestampStore, historyTimestampStore } from './historyTimestamps';
-import { buildTimestampConversationId } from './messageTimestampIdentity';
+} from './historyTimestamps';
+import { buildTimestampConversationId, timestampAccountSuffix } from './messageTimestampIdentity';
 import { getLocalMessageTimestamp } from './messageTimestampLookup';
 
 function isRowFlex(element: HTMLElement): boolean {
@@ -69,7 +70,11 @@ export class MessageTimestamps {
   readonly url = window.location.href;
   readonly conversationId = buildConversationIdFromUrl(this.url);
   private readonly nativeConversationId = extractConversationIdFromUrl(this.url);
-  private readonly timestampConversationId = buildTimestampConversationId(this.url);
+  private readonly accountSuffix = timestampAccountSuffix(this.url);
+  private readonly timestampConversationId = buildTimestampConversationId(
+    this.url,
+    this.accountSuffix,
+  );
   private historyTimestampStore: HistoryTimestampStore | null = null;
   private historyTimestampUnsubscribe: (() => void) | null = null;
   private historyTimestampMarkerRevision = 0;
@@ -82,6 +87,7 @@ export class MessageTimestamps {
   private timestampTrackingReady = false;
   private timestampStartupTimer: number | null = null;
   private readonly seenTurnIds = new Set<string>();
+  private readonly unkeyedAtStartup = new WeakSet<HTMLElement>();
   private pendingDraftTimestampSourceConversationId: string | null;
 
   constructor(
@@ -92,7 +98,10 @@ export class MessageTimestamps {
     this.enabledValue = options.enabled === true;
     const previousUrl = options.previousUrl;
     this.pendingDraftTimestampSourceConversationId =
-      previousUrl && !extractConversationIdFromUrl(previousUrl) && this.nativeConversationId
+      previousUrl &&
+      !extractConversationIdFromUrl(previousUrl) &&
+      this.nativeConversationId &&
+      timestampAccountSuffix(previousUrl) === this.accountSuffix
         ? buildTimestampConversationId(previousUrl)
         : null;
   }
@@ -123,7 +132,11 @@ export class MessageTimestamps {
     this.render();
   }
 
-  update(previousMarkers: readonly TimelineMarker[], nextMarkers: readonly TimelineMarker[]): void {
+  update(
+    previousMarkers: readonly TimelineMarker[],
+    nextMarkers: readonly TimelineMarker[],
+    sentAt?: number,
+  ): void {
     if (!this.isCurrent) return;
     if (nextMarkers.length === 0) {
       this.updateTimestampTracking([]);
@@ -135,7 +148,7 @@ export class MessageTimestamps {
     }
     const markerIds = nextMarkers.map((marker) => marker.id);
     this.maybeAdoptDraftRouteTimestamps(markerIds);
-    this.updateTimestampTracking(markerIds);
+    this.updateTimestampTracking(nextMarkers, sentAt);
     // History writes update TimestampService memory synchronously, so this pass renders them.
     this.applyHistoryTimestamps();
     this.render();
@@ -144,7 +157,7 @@ export class MessageTimestamps {
   private getTimestampForMarker(marker: TimelineMarker): number | null {
     return getLocalMessageTimestamp(
       this.timestampService,
-      this.url,
+      this.timestampConversationId,
       this.context.getTurnAliases(marker.id),
       this.context.getTurnText(marker.element),
     );
@@ -257,19 +270,30 @@ export class MessageTimestamps {
     });
   }
 
-  private updateTimestampTracking(markerIds: string[]): void {
+  private updateTimestampTracking(markers: readonly TimelineMarker[], sentAt?: number): void {
+    const submitted = sentAt === undefined ? undefined : markers.at(-1);
     if (!this.timestampTrackingReady) {
-      markerIds.forEach((markerId) => this.seenTurnIds.add(markerId));
-      const shouldResetDelay = markerIds.length > 0 || this.seenTurnIds.size > 0;
+      for (const marker of markers) {
+        this.seenTurnIds.add(marker.id);
+        // A late reply id alone cannot turn an existing React prompt into a new send.
+        if (
+          getLegacyTurnIndex(marker.id) !== null &&
+          marker.element.closest(GEMINI_REACT_EXCHANGE_OWNER)
+        )
+          this.unkeyedAtStartup.add(marker.element);
+      }
+      if (submitted) this.recordTimestampForTurn(submitted.id, sentAt);
+      const shouldResetDelay = markers.length > 0 || this.seenTurnIds.size > 0;
       this.scheduleTimestampTrackingReady(shouldResetDelay);
       return;
     }
 
-    markerIds.forEach((markerId) => {
-      if (this.seenTurnIds.has(markerId)) return;
-      this.seenTurnIds.add(markerId);
-      this.recordTimestampForTurn(markerId);
-    });
+    for (const marker of markers) {
+      if (this.seenTurnIds.has(marker.id)) continue;
+      this.seenTurnIds.add(marker.id);
+      if (marker !== submitted && this.unkeyedAtStartup.has(marker.element)) continue;
+      this.recordTimestampForTurn(marker.id, marker === submitted ? sentAt : undefined);
+    }
   }
 
   private scheduleTimestampTrackingReady(resetDelay: boolean): void {
@@ -288,20 +312,26 @@ export class MessageTimestamps {
     }, this.initialTimestampSnapshotDelay);
   }
 
-  private recordTimestampForTurn(turnId: string): void {
+  private recordTimestampForTurn(turnId: string, sentAt?: number): void {
     // Only record while the message-timestamps feature is enabled; existing
     // stored timestamps are kept untouched (backward compatibility).
     if (!this.isCurrent || !this.enabledValue) return;
-    if (getLegacyTurnIndex(turnId) !== null) return;
+    if (!isTimestampTurnId(turnId) || getLegacyTurnIndex(turnId) !== null) return;
     if (this.context.mayRecordFirstSeen?.(turnId) === false) return;
     const timestampConversationId = this.timestampConversationId;
     if (!this.timestampService) return;
-    if (this.timestampService.getTimestamp(timestampConversationId, turnId as TurnId) !== null)
-      return;
+    if (this.timestampService.getTimestamp(timestampConversationId, turnId) !== null) return;
 
-    this.timestampService
-      .recordTimestamp(timestampConversationId, turnId as TurnId)
-      .catch(() => {});
+    const write =
+      sentAt === undefined
+        ? this.timestampService.recordTimestamp(timestampConversationId, turnId)
+        : this.timestampService.recordTimestamp(
+            timestampConversationId,
+            turnId,
+            sentAt,
+            'first-seen',
+          );
+    write.catch(() => {});
   }
 
   private didHistoryTimestampMarkerInputsChange(
@@ -368,16 +398,14 @@ export class MessageTimestamps {
 
     let changed = false;
     turns.forEach(({ turnId, timestampMs }) => {
-      if (!turnId) return;
+      if (!isTimestampTurnId(turnId)) return;
       if (!mountedTurnIds.has(turnId)) return;
-      if (
-        timestampService.getTimestamp(timestampConversationId, turnId as TurnId) === timestampMs
-      ) {
+      if (timestampService.getTimestamp(timestampConversationId, turnId) === timestampMs) {
         return;
       }
       changed = true;
       timestampService
-        .recordTimestamp(timestampConversationId, turnId as TurnId, timestampMs)
+        .recordTimestamp(timestampConversationId, turnId, timestampMs)
         .catch(() => {});
     });
     return changed;
@@ -411,16 +439,24 @@ export class MessageTimestamps {
       .adoptTimestamps(
         sourceConversationId,
         targetConversationId,
-        markerIds.map((markerId) => markerId as TurnId),
+        markerIds.filter(isTimestampTurnId),
       )
       .catch(() => {});
   }
 
   /** For the site check (#1113): whether the startup window ended and how many labels show. */
-  diagnose(): { readonly startupEnded: boolean; readonly shown: number } {
+  diagnose(): {
+    readonly startupEnded: boolean;
+    readonly shown: number;
+    readonly writeFailed: boolean;
+  } {
     let shown = 0;
     for (const label of this.labels.values()) if (label.isConnected) shown++;
-    return { startupEnded: this.timestampTrackingReady, shown };
+    return {
+      startupEnded: this.timestampTrackingReady,
+      shown,
+      writeFailed: this.timestampService.writeFailed(this.timestampConversationId),
+    };
   }
 
   private get isCurrent(): boolean {

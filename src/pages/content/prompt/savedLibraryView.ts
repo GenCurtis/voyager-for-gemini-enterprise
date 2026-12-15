@@ -15,12 +15,14 @@ import {
   createDownloadIcon,
   createFileTextIcon,
 } from '@/core/icons/promptManagerIcons';
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { logger } from '@/core/services/LoggerService';
 import {
   ENTERPRISE_SITE_ID,
   enterpriseSession,
   isEnterpriseDocument,
 } from '@/core/services/enterpriseChatRoute';
+import type { StarredMessage } from '@/core/stars/starTypes';
 import {
   type HighlightPlatform,
   type HighlightRecordV1,
@@ -36,11 +38,9 @@ import {
 } from '@/features/savedLibrary/model';
 import { openLibraryPage } from '@/features/savedLibrary/openLibraryPage';
 import { savedLibraryEmptyKey } from '@/features/savedLibrary/presentation';
-import type { StarredMessage } from '@/features/savedLibrary/starTypes';
 import { ALL_FILTER } from '@/features/savedLibrary/viewModel';
 import type { TranslationKey } from '@/utils/translations';
 
-import { watchRouteChanges } from '../utils/routeWatcher';
 import { downloadPromptFile } from './promptDownload';
 import {
   loadSavedLibraryItems,

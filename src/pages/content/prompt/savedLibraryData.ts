@@ -12,6 +12,7 @@ import {
   enterpriseSession,
 } from '@/core/services/enterpriseChatRoute';
 import { enterpriseHighlightScope } from '@/core/services/enterpriseHighlightScope';
+import type { StarredMessage } from '@/core/stars/starTypes';
 import {
   type HighlightAccountScope,
   type HighlightPlatform,
@@ -20,7 +21,6 @@ import {
 } from '@/core/types/highlight';
 import { StarredMessagesService } from '@/features/savedLibrary/StarredMessagesService';
 import type { SavedLibraryItem } from '@/features/savedLibrary/model';
-import type { StarredMessage } from '@/features/savedLibrary/starTypes';
 
 export async function loadSavedLibraryItems(
   platform: HighlightPlatform,

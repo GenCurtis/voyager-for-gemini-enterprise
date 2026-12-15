@@ -1,11 +1,9 @@
 import type { TimelineStyle } from '@/core/types/common';
-import { lowerBound, upperBound } from '@/core/utils/array';
 
 import type { TimelineHierarchyGeometry } from './TimelineHierarchyGeometry';
 import { getTimelineSpringProfile } from './TimelineNavigation';
 import type { AnnotationRail } from './annotationPlacement';
 import { denseMarkerOffsets, rulerWaveTick } from './denseMarkerLayout';
-import { applyMinGapWithHidden } from './markerSpacing';
 import type { DotElement, TimelineMarker } from './types';
 
 /** Owns measured marker positions, keyed dot rendering and the runner lifetime. */
@@ -17,6 +15,9 @@ export class TimelineDotLayer {
   contentHeight = 0;
 
   yPositions: number[] = [];
+  private visibleIndices: number[] = [];
+  private hiddenIndices = new Set<number>();
+  private compactOffsets: number[] | null = null;
 
   markerTops: number[] = [];
 
@@ -26,13 +27,8 @@ export class TimelineDotLayer {
 
   private _cssVarTopSupported: boolean | null = null;
   private cachedTrackPadding: number | null = null;
-  private cachedMinGap: number | null = null;
   private rulerWaveApplied = false;
   private readonly dots = new Map<string, DotElement>();
-  /** The position each dot last received, so an unchanged one is not rewritten. */
-  private readonly appliedPositions = new WeakMap<DotElement, string>();
-  /** What each dot last showed: index, label, active, starred, collapsed and level. */
-  private readonly renderedState = new WeakMap<DotElement, string>();
   private normalizedPositions: number[] = [];
   private destroyed = false;
   private runnerRaf: number | null = null;
@@ -88,19 +84,22 @@ export class TimelineDotLayer {
   get padding(): number {
     return this.getTrackPadding();
   }
+  private lastActive: string | null = null;
+
+  private markActive(dot: DotElement, active: boolean): void {
+    dot.classList.toggle('active', active);
+    const current = String(active);
+    if (dot.getAttribute('aria-current') !== current) dot.setAttribute('aria-current', current);
+  }
+
   updateActive(): void {
-    for (const [id, dot] of this.dots) {
-      const isActive = id === this.activeTurnId;
-      if (dot.classList.contains('active') !== isActive) {
-        dot.classList.toggle('active', isActive);
-        this.renderedState.delete(dot);
-      }
-      const nextCurrent = String(isActive);
-      if (dot.getAttribute('aria-current') !== nextCurrent) {
-        dot.setAttribute('aria-current', nextCurrent);
-        this.renderedState.delete(dot);
-      }
-    }
+    const id = this.activeTurnId;
+    if (this.lastActive === id) return;
+    const previous = this.lastActive && this.dots.get(this.lastActive);
+    const next = id && this.dots.get(id);
+    if (previous) this.markActive(previous, false);
+    if (next) this.markActive(next, true);
+    this.lastActive = id;
   }
   destroy(): void {
     this.destroyed = true;
@@ -136,18 +135,12 @@ export class TimelineDotLayer {
     const pad = this.getCSSVarNumber(cs, '--timeline-track-padding', 12);
     const minGap = this.getCSSVarNumber(cs, '--timeline-min-gap', 12);
     this.cachedTrackPadding = pad;
-    this.cachedMinGap = minGap;
     return { pad, minGap };
   }
 
   private getTrackPadding(): number {
     if (this.cachedTrackPadding !== null) return this.cachedTrackPadding;
     return this.refreshLayoutVars().pad;
-  }
-
-  private getMinGap(): number {
-    if (this.cachedMinGap !== null) return this.cachedMinGap;
-    return this.refreshLayoutVars().minGap;
   }
 
   private detectCssVarTopSupport(pad: number, usableC: number): boolean {
@@ -173,9 +166,8 @@ export class TimelineDotLayer {
     const H = this.bar.clientHeight || 0;
     const { pad, minGap } = this.refreshLayoutVars();
     const N = this.markers.length;
-    // Get hidden markers for collapse feature
-    const hiddenIndices = this.geometry.getHiddenMarkerIndices();
-    const visibleCount = N - hiddenIndices.size;
+    this.hiddenIndices = this.geometry.getHiddenMarkerIndices();
+    const visibleCount = N - this.hiddenIndices.size;
     const desired = Math.max(
       H,
       visibleCount > 0 ? 2 * pad + Math.max(0, visibleCount - 1) * minGap : H,
@@ -184,35 +176,17 @@ export class TimelineDotLayer {
     this.content.style.height = `${this.contentHeight}px`;
 
     const usableC = Math.max(1, this.contentHeight - 2 * pad);
-    // Calculate Y positions with collapse - using effective baseN for repositioning
-    const { desiredY } = this.geometry.calculateCollapsedPositions(hiddenIndices, pad, usableC);
-
-    // Apply min gap only to visible markers
-    const gapMultipliers: number[] = new Array(N).fill(1.0);
-    const adjusted = applyMinGapWithHidden(
-      desiredY,
+    const { desiredY, visible } = this.geometry.calculateCollapsedPositions(
+      this.hiddenIndices,
       pad,
-      pad + usableC,
+      usableC,
       minGap,
-      hiddenIndices,
-      gapMultipliers,
     );
-    this.yPositions = adjusted;
-
-    for (let i = 0; i < N; i++) {
-      if (hiddenIndices.has(i)) {
-        this.normalizedPositions[i] = -1;
-        continue;
-      }
-      const top = adjusted[i];
-      const n = (top - pad) / usableC;
-      this.normalizedPositions[i] = Math.max(0, Math.min(1, n));
-      const dot = this.dots.get(this.markers[i].id);
-      if (dot && !this.usePixelTop) {
-        dot.style.setProperty('--n', String(this.normalizedPositions[i]));
-        this.appliedPositions.delete(dot);
-      }
-    }
+    this.yPositions = desiredY;
+    this.visibleIndices = visible;
+    this.normalizedPositions = desiredY.map((top) =>
+      top < 0 ? -1 : Math.max(0, Math.min(1, (top - pad) / usableC)),
+    );
     if (this._cssVarTopSupported === null) {
       this._cssVarTopSupported = this.detectCssVarTopSupport(pad, usableC);
       this.usePixelTop = !this._cssVarTopSupported;
@@ -282,19 +256,35 @@ export class TimelineDotLayer {
     animate();
   }
 
+  private bound(
+    positions: readonly number[],
+    y: number,
+    edge: 'start' | 'end',
+    indices?: readonly number[],
+  ): number {
+    let lo = 0;
+    let hi = indices?.length ?? positions.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const position = positions[indices ? indices[mid] : mid];
+      if (position < y || (edge === 'end' && position === y)) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
   private getRulerFocusIndex(): number {
-    const fallback = Math.max(0, this.getActiveIndex());
     if (
       !this.scrollContainer ||
       this.markerTops.length !== this.markers.length ||
       this.markerTops.length === 0
     ) {
-      return fallback;
+      return Math.max(0, this.getActiveIndex());
     }
 
     const focusTop =
       this.scrollContainer.scrollTop + Math.max(0, this.scrollContainer.clientHeight) * 0.45;
-    const upperIndex = lowerBound(this.markerTops, focusTop);
+    const upperIndex = this.bound(this.markerTops, focusTop, 'start');
     if (upperIndex <= 0) return 0;
     if (upperIndex >= this.markerTops.length) return this.markerTops.length - 1;
 
@@ -322,12 +312,7 @@ export class TimelineDotLayer {
 
     this.rulerWaveApplied = true;
     const focusIndex = this.getRulerFocusIndex();
-    const start = Math.max(0, this.visibleRange.start);
-    const end =
-      this.visibleRange.end >= start
-        ? Math.min(this.visibleRange.end, this.markers.length - 1)
-        : this.markers.length - 1;
-    for (let index = start; index <= end; index++) {
+    for (const index of this.visibleIndices) {
       const marker = this.markers[index];
       if (!marker) continue;
       const dot = this.dots.get(marker.id);
@@ -344,82 +329,72 @@ export class TimelineDotLayer {
     }
   }
 
-  private buildCompactMarkerOffsets(hiddenIndices: ReadonlySet<number>): Map<number, number> {
-    const visibleIndices: number[] = [];
-    for (let index = 0; index < this.markers.length; index++) {
-      if (!hiddenIndices.has(index)) visibleIndices.push(index);
-    }
-
-    const available = (this.track?.clientHeight ?? 0) - 2 * this.getTrackPadding();
-    const rankOffsets = denseMarkerOffsets(visibleIndices.length, available);
-    return new Map(visibleIndices.map((markerIndex, rank) => [markerIndex, rankOffsets[rank]]));
-  }
-
-  /** The rail as drawn for the current style, so other layers share the dots' coordinates. */
+  /** Share the exact placement used for the rendered dots with the annotation layer. */
   railLayout(): AnnotationRail & { dense: boolean } {
-    const hidden = this.geometry.getHiddenMarkerIndices();
-    const dense = this.options.getStyle() !== 'dots';
-    const offsets = dense ? this.buildCompactMarkerOffsets(hidden) : null;
+    const offsets = this.compactOffsets;
+    let positions = this.yPositions;
+    if (offsets) {
+      positions = new Array<number>(this.markers.length).fill(0);
+      for (const [rank, index] of this.visibleIndices.entries()) positions[index] = offsets[rank];
+    }
     return {
-      dense,
-      hidden,
+      dense: !!offsets,
+      hidden: this.hiddenIndices,
       markerIds: this.markers.map((marker) => marker.id),
       markerTops: this.markerTops,
-      positions: offsets
-        ? this.markers.map((_, index) => offsets.get(index) ?? 0)
-        : this.yPositions,
+      positions,
     };
   }
 
-  /**
-   * Position a dot. A scroll re-renders every dot of the dense styles, so a
-   * dot whose position did not change keeps its styles untouched.
-   */
   private applyDotPosition(dot: DotElement, index: number, compactOffset?: number): void {
-    if (this.options.getStyle() === 'compact' || this.options.getStyle() === 'ruler') {
-      const offset = compactOffset ?? 0;
-      const key = `c${offset}`;
-      if (this.appliedPositions.get(dot) === key) return;
-      this.appliedPositions.set(dot, key);
+    if (compactOffset !== undefined) {
+      const offset = compactOffset;
       const operator = offset < 0 ? '-' : '+';
       dot.style.top = `calc(50% ${operator} ${Math.abs(offset)}px)`;
       dot.style.setProperty('--timeline-compact-offset', `${offset}px`);
       return;
     }
 
-    const normalized = String(this.normalizedPositions[index] || 0);
-    const top = this.usePixelTop ? `${Math.round(this.yPositions[index])}px` : '';
-    const key = `n${normalized}|${top}`;
-    if (this.appliedPositions.get(dot) === key) return;
-    this.appliedPositions.set(dot, key);
     dot.style.removeProperty('--timeline-compact-offset');
-    dot.style.setProperty('--n', normalized);
-    if (top) {
-      dot.style.top = top;
+    dot.style.setProperty('--n', String(this.normalizedPositions[index] || 0));
+    if (this.usePixelTop) {
+      dot.style.top = `${Math.round(this.yPositions[index])}px`;
     } else {
       dot.style.removeProperty('top');
     }
   }
-  render(): void {
+  render(reason: 'refresh' | 'scroll' = 'refresh'): void {
     if (!this.bar || !this.track || !this.content) return;
-    const hidden = this.geometry.getHiddenMarkerIndices();
-    const style = this.options.getStyle();
-    const dense = style !== 'dots';
+    const dense = this.options.getStyle() !== 'dots';
+    const scrolling = reason === 'scroll';
+    if (scrolling && dense) return this.updateRulerWave();
     const top = this.track.scrollTop;
     const height = this.track.clientHeight;
     const buffer = Math.max(100, height);
-    const start = dense ? 0 : lowerBound(this.yPositions, top - buffer);
+    const start = dense
+      ? 0
+      : this.bound(this.yPositions, top - buffer, 'start', this.visibleIndices);
     const end = dense
-      ? this.markers.length - 1
-      : Math.max(start - 1, upperBound(this.yPositions, top + height + buffer));
-    const offsets = dense ? this.buildCompactMarkerOffsets(hidden) : new Map<number, number>();
+      ? this.visibleIndices.length - 1
+      : this.bound(this.yPositions, top + height + buffer, 'end', this.visibleIndices) - 1;
+    if (scrolling && start === this.visibleRange.start && end === this.visibleRange.end) return;
+    this.compactOffsets = dense
+      ? denseMarkerOffsets(this.visibleIndices.length, height - 2 * this.getTrackPadding())
+      : null;
+    const active = this.activeTurnId;
+    if (!scrolling) this.lastActive = active;
     const visibleIds = new Set<string>();
     const orderedDots: DotElement[] = [];
-    for (let index = start; index <= end; index++) {
+    for (let rank = start; rank <= end; rank++) {
+      const index = this.visibleIndices[rank];
       const marker = this.markers[index];
-      if (!marker || hidden.has(index)) continue;
+      if (!marker) continue;
       visibleIds.add(marker.id);
       let dot = this.dots.get(marker.id);
+      if (scrolling && dot) {
+        orderedDots.push(dot);
+        continue;
+      }
       if (!dot) {
         dot = document.createElement('button') as DotElement;
         dot.className = 'timeline-dot';
@@ -429,26 +404,13 @@ export class TimelineDotLayer {
         this.dots.set(marker.id, dot);
       }
       const indexStr = String(index);
-      this.applyDotPosition(dot, index, offsets.get(index));
-      const collapsed = this.geometry.isMarkerCollapsed(marker.id);
-      const isActive = marker.id === this.activeTurnId;
-      const levelStr = String(this.geometry.getMarkerLevel(marker.id));
-      // Skip the attribute pass when nothing this dot shows has changed.
-      const state = `${indexStr}\u0000${marker.summary}\u0000${isActive}\u0000${marker.starred}\u0000${collapsed}\u0000${levelStr}`;
-      if (this.renderedState.get(dot) === state) {
-        orderedDots.push(dot);
-        continue;
-      }
-      this.renderedState.set(dot, state);
       if (dot.dataset.markerIndex !== indexStr) dot.dataset.markerIndex = indexStr;
       if (dot.getAttribute('aria-label') !== marker.summary) {
         dot.setAttribute('aria-label', marker.summary);
       }
-      if (dot.classList.contains('active') !== isActive) dot.classList.toggle('active', isActive);
-      const currentStr = String(isActive);
-      if (dot.getAttribute('aria-current') !== currentStr) {
-        dot.setAttribute('aria-current', currentStr);
-      }
+      this.applyDotPosition(dot, index, this.compactOffsets?.[rank]);
+      const collapsed = this.geometry.isMarkerCollapsed(marker.id);
+      this.markActive(dot, marker.id === active);
       if (dot.classList.contains('starred') !== marker.starred) {
         dot.classList.toggle('starred', marker.starred);
       }
@@ -463,6 +425,7 @@ export class TimelineDotLayer {
       if (dot.getAttribute('aria-expanded') !== expandedStr) {
         dot.setAttribute('aria-expanded', expandedStr);
       }
+      const levelStr = String(this.geometry.getMarkerLevel(marker.id));
       if (dot.dataset.level !== levelStr) dot.dataset.level = levelStr;
       orderedDots.push(dot);
     }

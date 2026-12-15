@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const observerScript = readFileSync(
-  resolve(process.cwd(), 'public/conversation-history-observer.js'),
+  resolve(process.cwd(), 'public/gemini-network-observer.js'),
   'utf-8',
 );
 const manifest = JSON.parse(readFileSync(resolve(process.cwd(), 'manifest.json'), 'utf-8')) as {
@@ -87,6 +87,7 @@ describe('conversation history observer', () => {
   });
 
   afterEach(() => {
+    history.replaceState({}, '', '/');
     window.dispatchEvent(new Event('beforeunload'));
     delete (window as HistoryObserverWindow).__gvHistoryObserverInstalled;
     Object.defineProperty(window, 'XMLHttpRequest', {
@@ -111,7 +112,7 @@ describe('conversation history observer', () => {
 
   it('ships the observer as a web-accessible page-world resource', () => {
     const resources = manifest.web_accessible_resources?.flatMap((entry) => entry.resources ?? []);
-    expect(resources).toContain('conversation-history-observer.js');
+    expect(resources).toContain('gemini-network-observer.js');
   });
 
   it('returns the original fetch promise and captures once when enabled', async () => {
@@ -227,6 +228,28 @@ describe('conversation history observer', () => {
         ([message]) => message?.source === 'gv-history-observer' && message?.type === 'capture',
       ),
     ).toBe(false);
+  });
+
+  it('keeps the initiating slot and time for delayed bodies and buffered replays', async () => {
+    history.replaceState({}, '', '/u/0/app/first');
+    const response = Promise.withResolvers<ReturnType<typeof responseWithBody>>();
+    fetchMock.mockReturnValue(response.promise);
+    installObserver();
+    dispatchCommand('configure', { enabled: true });
+    const before = performance.now();
+    void window.fetch(HISTORY_URL);
+    const after = performance.now();
+    history.pushState({}, '', '/u/1/app/second');
+    response.resolve(responseWithBody('first-slot'));
+    await flushPromises();
+    dispatchCommand('flush');
+    const captures = postMessageSpy.mock.calls.filter(([event]) => event?.type === 'capture');
+    expect(captures).toHaveLength(2);
+    const payload = captures[0][0].payload;
+    expect(captures[1][0].payload).toEqual(payload);
+    expect(payload).toMatchObject({ url: HISTORY_URL, slot: '0', body: 'first-slot' });
+    expect(payload.startedAt).toBeGreaterThanOrEqual(before);
+    expect(payload.startedAt).toBeLessThanOrEqual(after);
   });
 
   it('replays only unacknowledged captures', async () => {

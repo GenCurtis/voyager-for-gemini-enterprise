@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { isUserEvent } from '@/core/utils/userEvent';
 import type { SiteIdentity } from '@/features/folder/sites/siteIdentity';
 import site from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
@@ -8,7 +9,6 @@ import {
   recentList,
   sameChat,
 } from '@/pages/content/enterpriseRecentMenu';
-import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 
 import type { NativeRenameOptions } from './types';
 

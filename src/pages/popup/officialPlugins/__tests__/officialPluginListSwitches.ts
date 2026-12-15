@@ -15,6 +15,11 @@ export const MOVED_SWITCHES = [
     key: StorageKeys.INPUT_HALO_HIDDEN,
     missing: false,
   },
+  {
+    id: OFFICIAL_PLUGIN_IDS.geminiHideAskGeminiBubble,
+    key: StorageKeys.HIDE_ASK_GEMINI_BUBBLE,
+    missing: false,
+  },
   // With no width stored; a stored custom width is the derived case below.
   { id: OFFICIAL_PLUGIN_IDS.geminiChatWidth, key: StorageKeys.CHAT_WIDTH_ENABLED, missing: false },
   {
@@ -45,6 +50,11 @@ export const MOVED_SWITCHES = [
   {
     id: OFFICIAL_PLUGIN_IDS.geminiSidebarFullHide,
     key: StorageKeys.GV_SIDEBAR_FULL_HIDE,
+    missing: false,
+  },
+  {
+    id: OFFICIAL_PLUGIN_IDS.geminiSidebarSwipe,
+    key: StorageKeys.GV_SIDEBAR_SWIPE,
     missing: false,
   },
   {
@@ -144,19 +154,6 @@ export const MOVED_SWITCHES = [
     key: StorageKeys.BATCH_DELETE_ENABLED,
     missing: true,
   },
-  // Each writes both split keys and clears the legacy one; see their own tests.
-  {
-    id: OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload,
-    key: StorageKeys.WATERMARK_DOWNLOAD_ENABLED,
-    missing: false,
-    pairedWrite: true,
-  },
-  {
-    id: OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview,
-    key: StorageKeys.WATERMARK_PREVIEW_ENABLED,
-    missing: false,
-    pairedWrite: true,
-  },
   // Its switch runs a permission flow instead of a write; see its own tests.
   {
     id: OFFICIAL_PLUGIN_IDS.geminiResponseNotification,
@@ -169,7 +166,6 @@ export const MOVED_SWITCHES = [
   key: string;
   missing: boolean;
   control?: boolean;
-  pairedWrite?: boolean;
 }[];
 
 /** The switches each old card used to hold; none may render twice. */
@@ -201,8 +197,6 @@ export const RETIRED_SWITCH_IDS = [
   'highlight-timeline-markers-enabled',
   'response-complete-notification',
   'timeline-enabled',
-  'watermark-download',
-  'watermark-preview',
 ];
 
 /** The old layout cards' sliders and switches, labelled by their card title. */

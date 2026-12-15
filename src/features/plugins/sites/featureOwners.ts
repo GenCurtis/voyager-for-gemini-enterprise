@@ -13,12 +13,15 @@
  * validator imports this through `hostPolicy`, and the CLI bundles that chain.
  */
 
-export type PackagedSiteId = 'gemini' | 'aistudio';
+import type { PackagedSiteId } from '../../../core/runtime/packagedHosts';
+
+export type { PackagedSiteId };
 export type OwnedFeatureId =
   | 'batchDelete'
   | 'formulaCopy'
   | 'vimInput'
   | 'hideInputHalo'
+  | 'hideAskGeminiBubble'
   | 'chatFontSize'
   /** Line height and paragraph spacing: one switch, one plugin. */
   | 'chatLineHeight'
@@ -28,13 +31,12 @@ export type OwnedFeatureId =
   | 'aistudioSidebarWidth'
   | 'sidebarAutoHide'
   | 'sidebarFullHide'
+  | 'sidebarSwipe'
   | 'markdownFix'
   | 'messageTimestamps'
   | 'canvasCopy'
   | 'deepResearchExport'
   | 'conversationExport'
-  | 'watermarkDownload'
-  | 'watermarkPreview'
   | 'gemsSidebar'
   | 'contextSync'
   | 'userLatex'
@@ -74,6 +76,7 @@ export const OFFICIAL_PLUGIN_IDS = {
   aistudioFormulaCopy: 'voyager.aistudio-formula-copy',
   geminiVimInput: 'voyager.gemini-vim-input',
   geminiHideInputHalo: 'voyager.gemini-hide-input-halo',
+  geminiHideAskGeminiBubble: 'voyager.gemini-hide-ask-gemini-bubble',
   geminiChatFontSize: 'voyager.gemini-chat-font-size',
   geminiChatLineHeight: 'voyager.gemini-chat-line-height',
   geminiChatWidth: 'voyager.gemini-chat-width',
@@ -83,14 +86,13 @@ export const OFFICIAL_PLUGIN_IDS = {
   geminiMarkdownFix: 'voyager.gemini-markdown-fix',
   geminiMessageTimestamps: 'voyager.gemini-message-timestamps',
   geminiCanvasCopy: 'voyager.gemini-canvas-copy',
-  geminiWatermarkDownload: 'voyager.gemini-watermark-download',
-  geminiWatermarkPreview: 'voyager.gemini-watermark-preview',
   geminiDeepResearchExport: 'voyager.gemini-deep-research-export',
   geminiExport: 'voyager.gemini-export',
   geminiSidebarWidth: 'voyager.gemini-sidebar-width',
   aistudioSidebarWidth: 'voyager.aistudio-sidebar-width',
   geminiSidebarAutoHide: 'voyager.gemini-sidebar-auto-hide',
   geminiSidebarFullHide: 'voyager.gemini-sidebar-full-hide',
+  geminiSidebarSwipe: 'voyager.gemini-sidebar-swipe',
   geminiUserLatex: 'voyager.gemini-user-latex',
   geminiCodeCollapse: 'voyager.gemini-code-collapse',
   geminiWaveDrom: 'voyager.gemini-wavedrom',
@@ -175,20 +177,6 @@ export const FEATURE_OWNERS: readonly OwnedFeature[] = [
   },
   {
     site: 'gemini',
-    feature: 'watermarkDownload',
-    officialPluginId: OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload,
-    handlers: [],
-    healthTracking: false,
-  },
-  {
-    site: 'gemini',
-    feature: 'watermarkPreview',
-    officialPluginId: OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview,
-    handlers: [],
-    healthTracking: false,
-  },
-  {
-    site: 'gemini',
     feature: 'gemsSidebar',
     officialPluginId: OFFICIAL_PLUGIN_IDS.geminiGemsSidebar,
     handlers: [],
@@ -265,6 +253,13 @@ export const FEATURE_OWNERS: readonly OwnedFeature[] = [
     handlers: [],
     healthTracking: false,
   },
+  {
+    site: 'gemini',
+    feature: 'hideAskGeminiBubble',
+    officialPluginId: OFFICIAL_PLUGIN_IDS.geminiHideAskGeminiBubble,
+    handlers: [],
+    healthTracking: false,
+  },
   // Stage 3. Appearance opens no primitive (pure CSS, or a fixed-id builtin
   // handler).
   {
@@ -321,6 +316,13 @@ export const FEATURE_OWNERS: readonly OwnedFeature[] = [
     site: 'gemini',
     feature: 'sidebarFullHide',
     officialPluginId: OFFICIAL_PLUGIN_IDS.geminiSidebarFullHide,
+    handlers: [],
+    healthTracking: false,
+  },
+  {
+    site: 'gemini',
+    feature: 'sidebarSwipe',
+    officialPluginId: OFFICIAL_PLUGIN_IDS.geminiSidebarSwipe,
     handlers: [],
     healthTracking: false,
   },
@@ -506,9 +508,12 @@ export const FEATURE_OWNERS: readonly OwnedFeature[] = [
  * Ids only this build may supply. Remote catalogs can never replace, delist or
  * impersonate them. This set never shrinks when an owner entry above is retired.
  */
-export const PACKAGED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set(
-  Object.values(OFFICIAL_PLUGIN_IDS),
-);
+export const PACKAGED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set([
+  ...Object.values(OFFICIAL_PLUGIN_IDS),
+  // Retired builtins stay reserved so a catalog cannot reclaim their IDs.
+  'voyager.gemini-watermark-download',
+  'voyager.gemini-watermark-preview',
+]);
 
 export function isPackagedOfficialPluginId(id: string): boolean {
   return PACKAGED_OFFICIAL_PLUGIN_IDS.has(id);

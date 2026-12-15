@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import {
   accountIsolationService,
   detectAccountContextFromDocument,
@@ -23,7 +24,6 @@ import {
   isDifferentAccount,
   routeKeyOf,
 } from '../selectionToolbar/pageIdentity';
-import { watchRouteChanges } from '../utils/routeWatcher';
 import { HighlightEditor } from './HighlightEditor';
 import { HighlightMarks } from './HighlightMarks';
 import { HighlightNavigation, type HighlightNavigationResult } from './HighlightNavigation';

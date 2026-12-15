@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 /**
  * Folders on the shared folder core for a plugin site: a folder section in the
  * site's sidebar (introduced once by a guide), the shared floating panel, and,
@@ -7,11 +8,11 @@
  * data is a lease on the site's session (`siteSession.ts`).
  */
 import type { ConversationReference } from '@/core/types/folder';
+import { captureConversationScope } from '@/features/conversation/scope';
 import { type Dispose, PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { sendSiteOf, trackUserSends } from '@/features/plugins/sends/trackUserSends';
 import type { PluginSettings, SiteAdapter } from '@/features/plugins/types';
 import type { SiteFolderNotify } from '@/pages/content/folder/SiteFolderStore';
-import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 import { getTranslationSyncUnsafe as t, initI18n } from '@/utils/i18n';
 
 import { SiteFolderGuide } from './folderGuide';
@@ -23,9 +24,10 @@ import { loadPanelPrefs } from './panelPrefs';
 import { type DroppedConversation, bindSidebarRowDrag } from './rowDrag';
 import { loadSectionPrefs } from './sectionPrefs';
 import { SidebarWatcher } from './sidebarWatcher';
+import { siteFoldersFromData } from './siteData';
 import { openSiteFolderSession } from './siteSession';
 import { SidebarTitleSync } from './titleSync';
-import type { SidebarConversation, SiteFoldersAdapter } from './types';
+import type { FolderRuntime, SidebarConversation, SiteFoldersAdapter } from './types';
 
 /** A sidebar row as the folder entry it files. */
 function referenceOf(
@@ -80,14 +82,13 @@ function trackActivity(
   });
 }
 
-/** A running site folders runtime, as its plugin handler sees it. */
-export interface SiteFoldersRuntime {
-  /** Settles once start-up finished, or stopped early because the folders went off. */
-  readonly started: Promise<void>;
-  /** Applies new plugin settings in place: hiding filed chats turns on or off, the folders stay loaded. */
-  updateSettings(settings: PluginSettings): void;
-  /** 1 while the folders are on screen (the sidebar section or the floating button), else 0. */
-  onScreen(): number;
+export function startFolders(
+  scope: PluginScope,
+  settings: PluginSettings,
+  adapter: SiteAdapter,
+): FolderRuntime | null {
+  const site = siteFoldersFromData(adapter);
+  return site ? startSiteFolders(scope, site, settings, adapter) : null;
 }
 
 /**
@@ -101,7 +102,7 @@ export function startSiteFolders(
   site: SiteFoldersAdapter,
   settings: PluginSettings = {},
   adapter: SiteAdapter | null = null,
-): SiteFoldersRuntime {
+): FolderRuntime & { readonly started: Promise<void> } {
   let hideFiled = settings[HIDE_FILED_SETTING] === true;
   let setHideFiled: ((on: boolean) => void) | null = null;
   let view: SiteFoldersView | null = null;
@@ -133,19 +134,37 @@ export function startSiteFolders(
     if (scope.isDisposed) return;
     // Set by `setHideFiled` below, from closures the compiler cannot follow.
     let hidden = null as { readonly rows: SidebarHideFiled; readonly stop: Dispose } | null;
+    const titles = new SidebarTitleSync(
+      store,
+      commands,
+      {
+        rows: site.sidebar,
+        isPlaceholderTitle: (title) => site.page.isPlaceholderTitle(title),
+        storedId: (id) => site.identity.storedId(id),
+      },
+      scope,
+    );
     const nativeRename = site.native.rename;
     const renameNative = async (conversation: ConversationReference): Promise<void> => {
       if (!nativeRename) return;
-      const nativeTitle = await nativeRename(site.identity.bareId(conversation.conversationId), {
+      const id = site.identity.bareId(conversation.conversationId);
+      const samePage = captureConversationScope(site.platform, document);
+      const active = () => !scope.isDisposed && samePage();
+      const result = await nativeRename(id, {
+        active,
         sidebar: () => site.sidebar.find(),
         reveal: (id) => hidden?.rows.reveal(id) ?? (() => {}),
         signal: scope.signal,
       });
-      if (nativeTitle === null || scope.isDisposed) return;
+      if (result === null || !active()) return;
+      if (typeof result !== 'string') {
+        titles.followRename(id, result, active);
+        return;
+      }
       await commands.run({
         kind: 'restoreNativeTitle',
         conversationId: conversation.conversationId,
-        nativeTitle,
+        nativeTitle: result,
       });
     };
     const shown = new SiteFoldersView(scope, site, store, commands, prefs, (c) => {
@@ -164,7 +183,11 @@ export function startSiteFolders(
     }
     const sidebar = new SidebarWatcher(
       scope,
-      { find: (doc) => site.sidebar.find(doc), attributes: site.sidebar.observedAttributes },
+      {
+        find: (doc) => site.sidebar.find(doc),
+        attributes: site.sidebar.observedAttributes,
+        editor: () => titles.editor,
+      },
       key,
     );
     const moveMenu =
@@ -174,11 +197,6 @@ export function startSiteFolders(
         canFile: () => store.ready,
         onMove: (conversation) => shown.pickFolderFor(conversation),
       }) ?? null;
-    const titles = new SidebarTitleSync(store, commands, {
-      rows: site.sidebar,
-      isPlaceholderTitle: (title) => site.page.isPlaceholderTitle(title),
-      storedId: (id) => site.identity.storedId(id),
-    });
     const guide = site.guide
       ? new SiteFolderGuide(
           scope,
@@ -257,14 +275,4 @@ export function startSiteFolders(
     return started.then(() => () => {});
   }, `${site.key}:start`);
   return { started, ...runtime };
-}
-
-/** Starts a site's folders and settles once they started; see `startSiteFolders`. */
-export function activateSiteFolders(
-  scope: PluginScope,
-  site: SiteFoldersAdapter,
-  settings: PluginSettings = {},
-  adapter: SiteAdapter | null = null,
-): Promise<void> {
-  return startSiteFolders(scope, site, settings, adapter).started;
 }

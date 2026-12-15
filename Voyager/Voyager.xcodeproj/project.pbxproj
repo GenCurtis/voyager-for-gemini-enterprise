@@ -30,10 +30,8 @@
 		B60723E92FB752BD00F3A4FD /* contentStyle.css in Resources */ = {isa = PBXBuildFile; fileRef = B60723DC2FB752BD00F3A4FD /* contentStyle.css */; };
 		B60723EA2FB752BD00F3A4FD /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = B60723DD2FB752BD00F3A4FD /* fonts */; };
 		B60723EB2FB752BD00F3A4FD /* assets in Resources */ = {isa = PBXBuildFile; fileRef = B60723DE2FB752BD00F3A4FD /* assets */; };
-		B60723EC2FB752BD00F3A4FD /* fetchInterceptor.js in Resources */ = {isa = PBXBuildFile; fileRef = B60723DF2FB752BD00F3A4FD /* fetchInterceptor.js */; };
 		B60723ED2FB752BD00F3A4FD /* icon-128.png in Resources */ = {isa = PBXBuildFile; fileRef = B60723E02FB752BD00F3A4FD /* icon-128.png */; };
 		B60A20002FB752BD00F3A4FD /* changelog-activity-view.png in Resources */ = {isa = PBXBuildFile; fileRef = B60A10002FB752BD00F3A4FD /* changelog-activity-view.png */; };
-		B60A20012FB752BD00F3A4FD /* watermark-native-steps.png in Resources */ = {isa = PBXBuildFile; fileRef = B60A10012FB752BD00F3A4FD /* watermark-native-steps.png */; };
 		B60A20022FB752BD00F3A4FD /* mascot-logo.png in Resources */ = {isa = PBXBuildFile; fileRef = B60A10022FB752BD00F3A4FD /* mascot-logo.png */; };
 		B60723EE2FB752BD00F3A4FD /* icon-32.png in Resources */ = {isa = PBXBuildFile; fileRef = B60723E12FB752BD00F3A4FD /* icon-32.png */; };
 		B60723EF2FB752BD00F3A4FD /* src in Resources */ = {isa = PBXBuildFile; fileRef = B60723E22FB752BD00F3A4FD /* src */; };
@@ -41,7 +39,7 @@
 		C7A1E0032FB8000000F3A4FD /* chatgpt-account-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = C7A1E0042FB8000000F3A4FD /* chatgpt-account-observer.js */; };
 		C7A1E0052FB8000000F3A4FD /* chatgpt-bridge-data-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = C7A1E0062FB8000000F3A4FD /* chatgpt-bridge-data-observer.js */; };
 		C7A1E0012FB8000000F3A4FD /* chatgpt-pro-usage-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = C7A1E0022FB8000000F3A4FD /* chatgpt-pro-usage-observer.js */; };
-		B60723F12FB752BD00F3A4FD /* conversation-history-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = B60723F62FB752BD00F3A4FD /* conversation-history-observer.js */; };
+		B60723F12FB752BD00F3A4FD /* gemini-network-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = B60723F62FB752BD00F3A4FD /* gemini-network-observer.js */; };
 		7AB3EF431D82C01F5A6B4D90 /* enterprise-session-bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 7AB3EF441D82C01F5A6B4D90 /* enterprise-session-bridge.js */; };
 		B60723F22FB752BD00F3A4FD /* fable-verified-badge.png in Resources */ = {isa = PBXBuildFile; fileRef = B60723F72FB752BD00F3A4FD /* fable-verified-badge.png */; };
 		B60723F32FB752BD00F3A4FD /* response-complete-observer.js in Resources */ = {isa = PBXBuildFile; fileRef = B60723F82FB752BD00F3A4FD /* response-complete-observer.js */; };
@@ -121,10 +119,8 @@
 		B60723DC2FB752BD00F3A4FD /* contentStyle.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = contentStyle.css; path = ../../dist_safari/contentStyle.css; sourceTree = "<group>"; };
 		B60723DD2FB752BD00F3A4FD /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../../dist_safari/fonts; sourceTree = "<group>"; };
 		B60723DE2FB752BD00F3A4FD /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../dist_safari/assets; sourceTree = "<group>"; };
-		B60723DF2FB752BD00F3A4FD /* fetchInterceptor.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = fetchInterceptor.js; path = ../../dist_safari/fetchInterceptor.js; sourceTree = "<group>"; };
 		B60723E02FB752BD00F3A4FD /* icon-128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "icon-128.png"; path = "../../dist_safari/icon-128.png"; sourceTree = "<group>"; };
 		B60A10002FB752BD00F3A4FD /* changelog-activity-view.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "changelog-activity-view.png"; path = "../../dist_safari/changelog-activity-view.png"; sourceTree = "<group>"; };
-		B60A10012FB752BD00F3A4FD /* watermark-native-steps.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "watermark-native-steps.png"; path = "../../dist_safari/watermark-native-steps.png"; sourceTree = "<group>"; };
 		B60A10022FB752BD00F3A4FD /* mascot-logo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "mascot-logo.png"; path = "../../dist_safari/mascot-logo.png"; sourceTree = "<group>"; };
 		B60723E12FB752BD00F3A4FD /* icon-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "icon-32.png"; path = "../../dist_safari/icon-32.png"; sourceTree = "<group>"; };
 		B60723E22FB752BD00F3A4FD /* src */ = {isa = PBXFileReference; lastKnownFileType = folder; name = src; path = ../../dist_safari/src; sourceTree = "<group>"; };
@@ -132,7 +128,7 @@
 		C7A1E0042FB8000000F3A4FD /* chatgpt-account-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "chatgpt-account-observer.js"; path = "../../dist_safari/chatgpt-account-observer.js"; sourceTree = "<group>"; };
 		C7A1E0062FB8000000F3A4FD /* chatgpt-bridge-data-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "chatgpt-bridge-data-observer.js"; path = "../../dist_safari/chatgpt-bridge-data-observer.js"; sourceTree = "<group>"; };
 		C7A1E0022FB8000000F3A4FD /* chatgpt-pro-usage-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "chatgpt-pro-usage-observer.js"; path = "../../dist_safari/chatgpt-pro-usage-observer.js"; sourceTree = "<group>"; };
-		B60723F62FB752BD00F3A4FD /* conversation-history-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "conversation-history-observer.js"; path = "../../dist_safari/conversation-history-observer.js"; sourceTree = "<group>"; };
+		B60723F62FB752BD00F3A4FD /* gemini-network-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "gemini-network-observer.js"; path = "../../dist_safari/gemini-network-observer.js"; sourceTree = "<group>"; };
 		7AB3EF441D82C01F5A6B4D90 /* enterprise-session-bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "enterprise-session-bridge.js"; path = "../../dist_safari/enterprise-session-bridge.js"; sourceTree = "<group>"; };
 		B60723F72FB752BD00F3A4FD /* fable-verified-badge.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "fable-verified-badge.png"; path = "../../dist_safari/fable-verified-badge.png"; sourceTree = "<group>"; };
 		B60723F82FB752BD00F3A4FD /* response-complete-observer.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "response-complete-observer.js"; path = "../../dist_safari/response-complete-observer.js"; sourceTree = "<group>"; };
@@ -266,10 +262,8 @@
 				B60723DC2FB752BD00F3A4FD /* contentStyle.css */,
 				B60723DD2FB752BD00F3A4FD /* fonts */,
 				B60723DE2FB752BD00F3A4FD /* assets */,
-				B60723DF2FB752BD00F3A4FD /* fetchInterceptor.js */,
 				B60723E02FB752BD00F3A4FD /* icon-128.png */,
 				B60A10002FB752BD00F3A4FD /* changelog-activity-view.png */,
-				B60A10012FB752BD00F3A4FD /* watermark-native-steps.png */,
 				B60A10022FB752BD00F3A4FD /* mascot-logo.png */,
 				B60723E12FB752BD00F3A4FD /* icon-32.png */,
 				B60723E22FB752BD00F3A4FD /* src */,
@@ -277,7 +271,7 @@
 				C7A1E0042FB8000000F3A4FD /* chatgpt-account-observer.js */,
 				C7A1E0062FB8000000F3A4FD /* chatgpt-bridge-data-observer.js */,
 				C7A1E0022FB8000000F3A4FD /* chatgpt-pro-usage-observer.js */,
-				B60723F62FB752BD00F3A4FD /* conversation-history-observer.js */,
+				B60723F62FB752BD00F3A4FD /* gemini-network-observer.js */,
 				7AB3EF441D82C01F5A6B4D90 /* enterprise-session-bridge.js */,
 				B60723F72FB752BD00F3A4FD /* fable-verified-badge.png */,
 				B60723F82FB752BD00F3A4FD /* response-complete-observer.js */,
@@ -434,7 +428,6 @@
 				B60723EB2FB752BD00F3A4FD /* assets in Resources */,
 				B60723ED2FB752BD00F3A4FD /* icon-128.png in Resources */,
 				B60A20002FB752BD00F3A4FD /* changelog-activity-view.png in Resources */,
-				B60A20012FB752BD00F3A4FD /* watermark-native-steps.png in Resources */,
 				B60A20022FB752BD00F3A4FD /* mascot-logo.png in Resources */,
 				B60723EE2FB752BD00F3A4FD /* icon-32.png in Resources */,
 				B60723E42FB752BD00F3A4FD /* katex-config.js in Resources */,
@@ -442,12 +435,11 @@
 				B60723E32FB752BD00F3A4FD /* icon-128-template.png in Resources */,
 				B60723E72FB752BD00F3A4FD /* prevent-auto-scroll.js in Resources */,
 				B60723EA2FB752BD00F3A4FD /* fonts in Resources */,
-				B60723EC2FB752BD00F3A4FD /* fetchInterceptor.js in Resources */,
 				B60723F02FB752BD00F3A4FD /* claude-usage-observer.js in Resources */,
 				C7A1E0032FB8000000F3A4FD /* chatgpt-account-observer.js in Resources */,
 				C7A1E0052FB8000000F3A4FD /* chatgpt-bridge-data-observer.js in Resources */,
 				C7A1E0012FB8000000F3A4FD /* chatgpt-pro-usage-observer.js in Resources */,
-				B60723F12FB752BD00F3A4FD /* conversation-history-observer.js in Resources */,
+				B60723F12FB752BD00F3A4FD /* gemini-network-observer.js in Resources */,
 				7AB3EF431D82C01F5A6B4D90 /* enterprise-session-bridge.js in Resources */,
 				B60723F22FB752BD00F3A4FD /* fable-verified-badge.png in Resources */,
 				B60723F32FB752BD00F3A4FD /* response-complete-observer.js in Resources */,
@@ -672,7 +664,7 @@
 				CLOUDKIT_CONTAINER_ENVIRONMENT = Development;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = Extension/Extension.entitlements;
-				CURRENT_PROJECT_VERSION = 2.4.1;
+				CURRENT_PROJECT_VERSION = 2.4.2;
 				DEVELOPMENT_TEAM = PJM828YBFJ;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -688,7 +680,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.15;
-				MARKETING_VERSION = 2.4.1;
+				MARKETING_VERSION = 2.4.2;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,
@@ -710,7 +702,7 @@
 				CLOUDKIT_CONTAINER_ENVIRONMENT = Production;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = Extension/Extension.entitlements;
-				CURRENT_PROJECT_VERSION = 2.4.1;
+				CURRENT_PROJECT_VERSION = 2.4.2;
 				DEVELOPMENT_TEAM = PJM828YBFJ;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -726,7 +718,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.15;
-				MARKETING_VERSION = 2.4.1;
+				MARKETING_VERSION = 2.4.2;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,
@@ -751,7 +743,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.4.1;
+				CURRENT_PROJECT_VERSION = 2.4.2;
 				DEVELOPMENT_TEAM = PJM828YBFJ;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -767,7 +759,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 2.4.1;
+				MARKETING_VERSION = 2.4.2;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,
@@ -794,7 +786,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2.4.1;
+				CURRENT_PROJECT_VERSION = 2.4.2;
 				DEVELOPMENT_TEAM = PJM828YBFJ;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -810,7 +802,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 2.4.1;
+				MARKETING_VERSION = 2.4.2;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,

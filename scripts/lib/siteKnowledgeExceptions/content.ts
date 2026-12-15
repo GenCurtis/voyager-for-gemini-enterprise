@@ -21,7 +21,7 @@ export const CONTENT_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
     file: 'src/pages/content/appearanceStartup.ts',
     kind: 'platform-branch',
     values: {
-      gemini: 7,
+      gemini: 1,
     },
     reason: 'existing Gemini appearance-feature admission.',
   },
@@ -149,7 +149,7 @@ export const CONTENT_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
     file: 'src/pages/content/geminiBuiltinStartup.ts',
     kind: 'platform-branch',
     values: {
-      gemini: 16,
+      gemini: 14,
     },
     reason: 'existing Gemini builtin-feature admission at native start points.',
   },
@@ -165,9 +165,10 @@ export const CONTENT_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
     file: 'src/pages/content/geminiPageStartup.ts',
     kind: 'platform-branch',
     values: {
-      gemini: 5,
+      gemini: 6,
     },
-    reason: 'existing Gemini page-feature admission and folder spacing.',
+    reason:
+      'existing Gemini page-feature admission, including the native selection-menu hider, and folder spacing.',
   },
   {
     file: 'src/pages/content/highlight/manager.ts',
@@ -309,21 +310,5 @@ export const CONTENT_SITE_KNOWLEDGE_EXCEPTIONS: readonly SiteKnowledgeException[
       gemini: 1,
     },
     reason: 'native Gemini timeline uses its existing settings prefix.',
-  },
-  {
-    file: 'src/pages/content/watermarkRemover/generatedImageOwner.ts',
-    kind: 'platform-branch',
-    values: {
-      gemini: 1,
-    },
-    reason: 'Gemini native generated-image ownership proof.',
-  },
-  {
-    file: 'src/pages/content/watermarkRemover/generatedImageTargets.ts',
-    kind: 'platform-branch',
-    values: {
-      gemini: 1,
-    },
-    reason: 'Gemini native generated-image target proof.',
   },
 ];

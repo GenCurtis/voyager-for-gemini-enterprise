@@ -4,11 +4,11 @@
  * and nothing more; what happened afterwards is reported through the toast.
  */
 import { isUserEvent } from '@/core/utils/userEvent';
-import { SHADOW_RTL_ATTR } from '@/pages/content/folder/shadowHost';
 import { getTranslationSync } from '@/utils/i18n';
 
 import confirmCss from './confirm.css?raw';
 import { type Popover, type PopoverAlign, type PopoverSide, openPopover } from './layer';
+import { SHADOW_RTL_ATTR } from './shadowHost';
 
 /**
  * On the anchor while its confirm is open, so the row being asked about can

@@ -1,15 +1,4 @@
 // @vitest-environment-options { "url": "https://gemini.google.com/app/a" }
-/**
- * Message times on the React frontend some accounts get (#1113). The fixture keeps the structure
- * and data attributes of the reporter's Site check picks: the turns sit in an `article` in
- * `[data-chat-scrollport]`, the prompt a `section[data-test-id="user-query"]`, and the reply's
- * inner node carries `data-model-response-turn-id`. The 2.4.0 diagnostics showed one article
- * holding two prompts and two reply ids, so `chatArticle` puts every exchange in one article, the
- * newest in `latest-turn-exchange`; `exchange` keeps one article per exchange. The later picks also show a `data-turn-id` on
- * the prompt section, which Voyager's own turn source writes (the earlier picks, taken before
- * Voyager knew this UI, lack it). Values were redacted in the reports, so these are made up; the
- * default prompt id is not positional, as a native one would be.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StorageKeys } from '@/core/types/common';
@@ -20,6 +9,14 @@ import {
   installExtension,
   settle,
 } from '../../timeline/__tests__/geminiTimelineHarness';
+import { mountAccount } from './accountFixture';
+import {
+  turn,
+  exchange,
+  chatArticle,
+  exchangeList,
+  mountConversation,
+} from './reactTimestampFixture';
 
 vi.mock('webextension-polyfill', async () =>
   (await import('../../timeline/__tests__/geminiTimelineHarness')).polyfillMock(),
@@ -31,53 +28,9 @@ let ext: ExtensionFake;
 let stopTimestamps: () => void;
 let stopHistory: () => void;
 
-/** One exchange's wrapper with its prompt and reply sections. */
-function turn(
-  prompt: string,
-  replyId: string | null,
-  promptTurnId: string | null = `native-${prompt.toLowerCase().replace(/\W+/g, '-')}`,
-  latest = false,
-): string {
-  const id = replyId === null ? '' : ` data-model-response-turn-id="${replyId}"`;
-  const turnId = promptTurnId === null ? '' : ` data-turn-id="${promptTurnId}"`;
-  const marker = latest ? ' data-testid="latest-turn-exchange"' : '';
-  return `<div${marker}>
-    <section data-test-id="user-query"${turnId}>
-      <div data-testid="user-prompt-bubble"><div data-testid="user-prompt-content"><p>${prompt}</p></div></div>
-    </section>
-    <section data-test-id="model-response" data-turn-status>
-      <div${id} data-highlight-to-ask-host data-inline-copy-host><div><p><span>answer</span></p></div></div>
-      <div role="toolbar" data-testid="chat-response-action-bar"></div>
-    </section>
-  </div>`;
-}
-
-/** An article holding one exchange. */
-function exchange(prompt: string, replyId: string | null, promptTurnId?: string | null): string {
-  return `<article><div>${turn(prompt, replyId, promptTurnId)}</div></article>`;
-}
-
-/** One article holding every exchange of the chat, as the reporter's 2.4.0 diagnostics showed. */
-function chatArticle(...turns: string[]): string {
-  return `<article><div>${turns.join('')}</div></article>`;
-}
-
-/** The wrapper that lists a chat article's exchanges. */
-function exchangeList(): HTMLElement {
-  return document.querySelector<HTMLElement>('[data-chat-scrollport] article > div')!;
-}
-
-function mountConversation(...exchanges: string[]): HTMLElement {
-  document.body.innerHTML = `<div data-chat-container>
-    <div data-chat-scrollport data-id><div role="presentation">${exchanges.join('')}</div></div>
-    <div data-chat-composer-dock><form><div role="textbox" data-test-id="prompt-input" data-lexical-editor="true" contenteditable="true"><p><br></p></div></form></div>
-  </div>`;
-  return document.querySelector<HTMLElement>('[data-chat-scrollport] [role="presentation"]')!;
-}
-
-function saved(): Record<string, number> | undefined {
+function saved(suffix = ''): Record<string, number> | undefined {
   return ext.read<StoredTimes>('local', StorageKeys.GV_MESSAGE_TIMESTAMPS)?.conversations[
-    'gemini:conv:a'
+    'gemini:conv:a' + suffix
   ];
 }
 
@@ -111,6 +64,13 @@ async function startTimestamps(): Promise<void> {
   await api.whenMessageTimestampsReady();
 }
 
+function submitPrompt(text: string, clear = true): void {
+  const input = document.querySelector<HTMLElement>('[data-lexical-editor]')!;
+  input.textContent = text;
+  input.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true }));
+  if (clear) input.textContent = '';
+}
+
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
@@ -134,16 +94,165 @@ afterEach(async () => {
 });
 
 describe('message timestamps on the Gemini React frontend', () => {
-  it('records and shows the send time of a new prompt, above its section', async () => {
+  it('keeps the actual first send through draft navigation and a delayed reply id', async () => {
+    history.replaceState({}, '', '/app');
+    mountConversation(chatArticle());
+    const suffix = mountAccount();
+    await settle(501);
+    await startTimestamps();
+    const sentAt = Date.now();
+    submitPrompt('First prompt');
+    history.pushState({}, '', '/app/a');
+    exchangeList().insertAdjacentHTML('beforeend', turn('First prompt', null, null, true));
+    await settle(1100);
+    expect(saved(suffix)).toBeUndefined();
+    const reply = promptSection('First prompt').nextElementSibling!.firstElementChild!;
+    reply.setAttribute('data-model-response-turn-id', 'r_aaaaaaaaaaaaaaaa');
+    await settle(301);
+    expect(saved(suffix)).toEqual({ 's-aaaaaaaaaaaaaaaa': sentAt });
+    expect(document.querySelector('.gv-timestamp')?.textContent).toBe('2026-09-05 12:00:00');
+    captureHistory('r_aaaaaaaaaaaaaaaa', 'First prompt');
+    await settle(1);
+    expect(saved(suffix)).toEqual({ 's-aaaaaaaaaaaaaaaa': SERVER_TIME });
+  });
+
+  it('timestamps a matching send during startup without dating the preceding history', async () => {
+    mountConversation(chatArticle(turn('Old prompt', 'turn-a')));
+    const suffix = mountAccount();
+    await startTimestamps();
+    await settle(100);
+    const sentAt = Date.now();
+    submitPrompt('Next prompt');
+    exchangeList().insertAdjacentHTML('beforeend', turn('Next prompt', 'turn-b'));
+    await settle(301);
+    expect(saved(suffix)).toEqual({ 'rt-turn-b': sentAt });
+  });
+
+  it.each(['Enter', 'click'])(
+    'recognizes a React %s send before a delayed reply',
+    async (method) => {
+      mountConversation(chatArticle(turn('Earlier', 'turn-a')));
+      const suffix = mountAccount();
+      await startTimestamps();
+      await settle(100);
+      const sentAt = Date.now();
+      const input = document.querySelector<HTMLElement>('[data-lexical-editor]')!;
+      input.textContent = 'Sent';
+      if (method === 'Enter') {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      } else {
+        input.insertAdjacentHTML(
+          'afterend',
+          '<button type="button" data-testid="send-button"></button>',
+        );
+        (input.nextElementSibling as HTMLElement).click();
+      }
+      input.textContent = '';
+      exchangeList().insertAdjacentHTML('beforeend', turn('Sent', null));
+      await settle(1200);
+      promptSection('Sent').nextElementSibling!.setAttribute(
+        'data-model-response-turn-id',
+        'turn-b',
+      );
+      await settle(301);
+      expect(saved(suffix)).toEqual({ 'rt-turn-b': sentAt });
+    },
+  );
+
+  it('does not date an existing prompt when only its reply id loads late', async () => {
+    mountConversation(chatArticle(turn('Old prompt', null)));
+    mountAccount();
+    await startTimestamps();
+    await settle(1200);
+    promptSection('Old prompt').nextElementSibling!.setAttribute(
+      'data-model-response-turn-id',
+      'turn-a',
+    );
+    await settle(301);
+    expect(document.querySelector('.gv-timestamp')).toBeNull();
+    expect(ext.read('local', StorageKeys.GV_MESSAGE_TIMESTAMPS)).toBeUndefined();
+  });
+
+  it('discards a pending draft when a sidebar link opens an old chat with the same prompt', async () => {
+    history.replaceState({}, '', '/app');
+    mountConversation(chatArticle());
+    mountAccount();
+    await settle(501);
+    await startTimestamps();
+    submitPrompt('Hello');
+    const link = document.createElement('a');
+    link.href = '/app/a';
+    link.onclick = (event) => {
+      event.preventDefault();
+      history.pushState({}, '', link.href);
+    };
+    document.body.append(link);
+    link.click();
+    exchangeList().insertAdjacentHTML('beforeend', turn('Hello', 'turn-a'));
+    await settle(1200);
+    expect(document.querySelector('.gv-timestamp')).toBeNull();
+    expect(ext.read('local', StorageKeys.GV_MESSAGE_TIMESTAMPS)).toBeUndefined();
+  });
+
+  it.each(['uncleared', 'different prompt', 'other chat', 'other account', 'disabled'])(
+    'rejects a pending startup send on %s',
+    async (reason) => {
+      mountConversation(chatArticle());
+      mountAccount();
+      await startTimestamps();
+      submitPrompt('First prompt', reason !== 'uncleared');
+      if (reason === 'other chat') history.pushState({}, '', '/app/b');
+      if (reason === 'other account')
+        document.querySelector('[data-email]')!.setAttribute('data-email', 'other@example.org');
+      if (reason === 'disabled') stopTimestamps();
+      exchangeList().insertAdjacentHTML(
+        'beforeend',
+        turn(reason === 'different prompt' ? 'Earlier' : 'First prompt', 'turn-a'),
+      );
+      await settle(1100);
+      expect(document.querySelector('.gv-timestamp')).toBeNull();
+      expect(ext.read('local', StorageKeys.GV_MESSAGE_TIMESTAMPS)).toBeUndefined();
+    },
+  );
+
+  it('persists only this visit’s new times on first proof and never promotes an older fallback', async () => {
+    const { buildTimestampConversationId } = await import('../messageTimestampIdentity');
+    ext.seed('local', {
+      [StorageKeys.GV_MESSAGE_TIMESTAMPS]: {
+        version: 2,
+        conversations: { 'gemini:conv:a': { 'rt-turn-a': SERVER_TIME } },
+      },
+    });
     const list = mountConversation(exchange('Earlier prompt', 'turn-a'));
     await startTimestamps();
     await settle(801);
-    expect(saved()).toBeUndefined();
+    list.insertAdjacentHTML('beforeend', exchange('New prompt', 'turn-b'));
+    await settle(201);
+    const time = Date.now() - 1;
+    expect(saved()?.['rt-turn-b']).toBeUndefined();
+    document.body.insertAdjacentHTML(
+      'afterbegin',
+      '<button data-email="active@example.org"></button>',
+    );
+    await settle(201);
+    const stored = ext.read<StoredTimes>('local', StorageKeys.GV_MESSAGE_TIMESTAMPS);
+    expect(stored?.conversations[buildTimestampConversationId(location.href)]).toEqual({
+      'rt-turn-b': time,
+    });
+    expect(saved()).toEqual({ 'rt-turn-a': SERVER_TIME });
+  });
+
+  it('records and shows the send time of a new prompt, above its section', async () => {
+    const list = mountConversation(exchange('Earlier prompt', 'turn-a'));
+    const suffix = mountAccount();
+    await startTimestamps();
+    await settle(801);
+    expect(saved(suffix)).toBeUndefined();
 
     list.insertAdjacentHTML('beforeend', exchange('New prompt', 'turn-b'));
     await settle(201);
 
-    expect(saved()?.['rt-turn-b']).toBe(Date.now() - 1);
+    expect(saved(suffix)?.['rt-turn-b']).toBe(Date.now() - 1);
     const section = promptSection('New prompt');
     const label = section.previousElementSibling;
     expect(label?.classList.contains('gv-timestamp')).toBe(true);
@@ -152,6 +261,42 @@ describe('message timestamps on the Gemini React frontend', () => {
     // The earlier prompt was already there: no time is made up for it.
     expect(promptSection('Earlier prompt').previousElementSibling).toBeNull();
   });
+
+  it.each(['/app/a', '/u/2/app/a'])(
+    'keeps old times hidden across a remount after account loss on %s',
+    async (route) => {
+      history.replaceState({}, '', route);
+      const { buildTimestampConversationId } = await import('../messageTimestampIdentity');
+      const cid = buildTimestampConversationId(location.href);
+      mountConversation(exchange('New prompt', 'turn-b'));
+      const suffix = mountAccount();
+      const verified = buildTimestampConversationId(location.href, suffix);
+      ext.seed('local', {
+        [StorageKeys.GV_MESSAGE_TIMESTAMPS]: {
+          version: 2,
+          conversations: {
+            [cid]: { 'rt-turn-b': SERVER_TIME },
+            [verified]: { 'rt-turn-b': SERVER_TIME + 1000 },
+          },
+        },
+      });
+      await settle(201);
+      await startTimestamps();
+      await settle(801);
+      const label = () => promptSection('New prompt').previousElementSibling?.textContent;
+      expect(label()).toBe('2024-01-01 00:00:02');
+      document.querySelector('[data-email]')!.remove();
+      await settle(801);
+      expect(label()).toBeUndefined();
+      stopTimestamps();
+      await startTimestamps();
+      await settle(801);
+      expect(label()).toBeUndefined();
+      mountAccount();
+      await settle(801);
+      expect(label()).toBe('2024-01-01 00:00:02');
+    },
+  );
 
   it('keeps a recorded time across a reload', async () => {
     ext.seed('local', {
@@ -207,23 +352,28 @@ describe('message timestamps on the Gemini React frontend', () => {
     expect(document.querySelector('.gv-timestamp')).toBeNull();
   });
 
-  it('records a new prompt once its reply id arrives on a still page', async () => {
-    const list = mountConversation(exchange('Earlier prompt', 'turn-a'));
-    await startTimestamps();
-    await settle(801);
-    list.insertAdjacentHTML('beforeend', exchange('Pending prompt', null));
-    await settle(201);
-    expect(saved()).toBeUndefined();
+  it.each(['attribute', 'subtree'])(
+    'records a new prompt when a reply id arrives by %s',
+    async (mode) => {
+      const list = mountConversation(exchange('Earlier prompt', 'turn-a'));
+      const suffix = mountAccount();
+      await startTimestamps();
+      await settle(801);
+      list.insertAdjacentHTML('beforeend', exchange('Pending prompt', null));
+      await settle(201);
+      expect(saved(suffix)).toBeUndefined();
 
-    const reply = promptSection('Pending prompt').nextElementSibling!.firstElementChild!;
-    reply.setAttribute('data-model-response-turn-id', 'turn-b');
-    await settle(201);
+      const reply = promptSection('Pending prompt').nextElementSibling!.firstElementChild!;
+      if (mode === 'attribute') reply.setAttribute('data-model-response-turn-id', 'turn-b');
+      else reply.innerHTML = '<div><span data-model-response-turn-id="turn-b">Answer</span></div>';
+      await settle(201);
 
-    expect(saved()?.['rt-turn-b']).toBe(Date.now() - 1);
-    expect(promptSection('Pending prompt').previousElementSibling?.textContent).toContain(
-      '2026-09-05',
-    );
-  });
+      expect(saved(suffix)?.['rt-turn-b']).toBe(Date.now() - 1);
+      expect(promptSection('Pending prompt').previousElementSibling?.textContent).toContain(
+        '2026-09-05',
+      );
+    },
+  );
 
   it('pairs each prompt with the reply after it when one article holds the whole chat', () => {
     mountConversation(
@@ -252,9 +402,10 @@ describe('message timestamps on the Gemini React frontend', () => {
 
   it('records and shows a new prompt sent into a chat whose article holds every exchange', async () => {
     mountConversation(chatArticle(turn('Earlier prompt', 'r_aaaaaaaaaaaaaaaa', undefined, true)));
+    const suffix = mountAccount();
     await startTimestamps();
     await settle(801);
-    expect(saved()).toBeUndefined();
+    expect(saved(suffix)).toBeUndefined();
 
     exchangeList()
       .querySelector('[data-testid="latest-turn-exchange"]')!
@@ -265,7 +416,7 @@ describe('message timestamps on the Gemini React frontend', () => {
     );
     await settle(201);
 
-    expect(saved()?.['s-bbbbbbbbbbbbbbbb']).toBe(Date.now() - 1);
+    expect(saved(suffix)?.['s-bbbbbbbbbbbbbbbb']).toBe(Date.now() - 1);
     expect(promptSection('New prompt').previousElementSibling?.textContent).toContain('2026-09-05');
     expect(promptSection('Earlier prompt').previousElementSibling).toBeNull();
   });

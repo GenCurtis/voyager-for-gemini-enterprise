@@ -1,3 +1,4 @@
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { ENTERPRISE_SITE_ID, enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import { composedEventTarget } from '@/core/utils/composedTarget';
 import { requireBundledSiteAdapter } from '@/features/plugins/catalog/sites';
@@ -6,7 +7,6 @@ import { createResponseNotificationCore } from '@/features/plugins/responseNotif
 import { PluginScope } from '@/features/plugins/runtime/pluginScope';
 import { sendSiteOf, trackUserSends } from '@/features/plugins/sends/trackUserSends';
 import { hasEnterpriseResponseStatus } from '@/pages/content/export/sites/enterpriseResponseStatus';
-import { watchRouteChanges } from '@/pages/content/utils/routeWatcher';
 
 import { acceptCompletionClick } from './receipt';
 

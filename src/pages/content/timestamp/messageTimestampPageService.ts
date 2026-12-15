@@ -1,5 +1,6 @@
 import browser from 'webextension-polyfill';
 
+import { watchRouteChanges } from '@/core/runtime/routeWatcher';
 import { storageService } from '@/core/services/StorageService';
 import { StorageKeys } from '@/core/types/common';
 import { extractConversationIdFromUrl } from '@/core/utils/conversationIdentity';
@@ -8,11 +9,12 @@ import type { ExtGlobal, SyncSettingsListener } from '@/features/timeline/types'
 import type { StopNativeFeature } from '../featureLifecycle';
 import { getLegacyTurnIndex } from '../fork/turnId';
 import { isGeminiConversationRoute } from '../timeline/conversationRoute';
-import { watchRouteChanges } from '../utils/routeWatcher';
 import { TimestampService } from './TimestampService';
 import { historyTimestampStore } from './historyTimestamps';
 import { MessageTimestampCollector } from './messageTimestampCollector';
+import { buildTimestampConversationId } from './messageTimestampIdentity';
 import { getLocalMessageTimestamp } from './messageTimestampLookup';
+import { ReactSendTime } from './reactSendTime';
 
 const ROUTE_SETTLE_MS = 500;
 const routeOf = (url: string): string => url.split('#')[0];
@@ -41,6 +43,7 @@ export function startMessageTimestampPageService(): StopNativeFeature {
   const lifetime = new AbortController();
   // Route collectors must share one cache: independent whole-cache persists can lose other routes.
   const timestamps = new TimestampService();
+  timestamps.setPageAccount(historyTimestampStore.storageAccount);
   const cacheReady = previousWrites.then(() => {
     if (!lifetime.signal.aborted) return timestamps.initialize();
   });
@@ -48,6 +51,7 @@ export function startMessageTimestampPageService(): StopNativeFeature {
   let settingRevision = 0;
   let hydrated = false;
   let collector: MessageTimestampCollector | null = null;
+  let sends: ReactSendTime | null = null;
   let bodyObserver: MutationObserver | null = null;
   let settleTimer: number | null = null;
   let lastUrl = location.href;
@@ -78,17 +82,28 @@ export function startMessageTimestampPageService(): StopNativeFeature {
       return;
     }
     destroyCollector();
-    collector = new MessageTimestampCollector(timestamps, pendingPreviousUrl);
+    sends ??= new ReactSendTime();
+    collector = new MessageTimestampCollector(timestamps, pendingPreviousUrl, sends);
     pendingPreviousUrl = null;
     void collector.start().catch((error: unknown) => {
       console.error('[Gemini Voyager] Message timestamp collection failed:', error);
     });
   };
 
+  // The signed-in account may become known after the composer mounts, or
+  // change without navigation. Retire the old labels before accepting a capture.
+  const stopAccount = historyTimestampStore.onAccountChange((firstProof) => {
+    sends?.clear();
+    destroyCollector();
+    timestamps.setPageAccount(historyTimestampStore.storageAccount, firstProof);
+    if (routeOf(lastUrl) === routeOf(location.href) && settleTimer === null) mount();
+  });
+
   const stopRoute = watchRouteChanges(({ currentHref }) => {
     if (routeOf(currentHref) === routeOf(lastUrl)) return;
     pendingPreviousUrl = lastUrl;
     lastUrl = currentHref;
+    sends?.navigate(routeOf(currentHref));
     // Retire immediately; waiting for Gemini's DOM must not let the old collector read the next chat.
     destroyCollector();
     if (settleTimer !== null) clearTimeout(settleTimer);
@@ -110,8 +125,11 @@ export function startMessageTimestampPageService(): StopNativeFeature {
         if (!change) return;
         settingRevision++;
         enabled = change.newValue === true;
-        if (!enabled) destroyCollector();
-        else if (!collector && settleTimer === null) mount();
+        if (!enabled) {
+          sends?.stop();
+          sends = null;
+          destroyCollector();
+        } else if (!collector && settleTimer === null) mount();
       };
       onChanged.addListener(listener);
       removeSettingsListener = () => onChanged.removeListener?.(listener);
@@ -137,9 +155,11 @@ export function startMessageTimestampPageService(): StopNativeFeature {
     stop() {
       if (lifetime.signal.aborted) return;
       lifetime.abort();
+      sends?.stop();
       destroyCollector();
       // Initialization may still be removing legacy v1 data; retire that write before a successor reads.
       retiringWrites = cacheReady.then(() => timestamps.whenPersisted()).catch(() => {});
+      stopAccount();
       stopRoute();
       try {
         removeSettingsListener?.();
@@ -166,7 +186,9 @@ export function startMessageTimestampPageService(): StopNativeFeature {
         ? historyTimestampStore.getTurns(cid)?.find((turn) => turn.turnId === canonical)
             ?.timestampMs
         : undefined;
-      const timestamp = serverTimestamp ?? getLocalMessageTimestamp(timestamps, url, aliases, text);
+      const timestamp =
+        serverTimestamp ??
+        getLocalMessageTimestamp(timestamps, buildTimestampConversationId(url), aliases, text);
       return timestamp == null ? null : timestamps.formatAbsoluteTime(timestamp);
     },
   };

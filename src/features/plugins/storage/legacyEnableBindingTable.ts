@@ -10,7 +10,6 @@ import { isSafari } from '@/core/utils/browser';
 import { isChatWidthSwitchOn, isEditInputWidthSwitchOn } from '@/core/utils/chatAppearanceValues';
 import { isSidebarWidthSwitchOn } from '@/core/utils/sidebarWidthValues';
 import { resolveVisualEffect } from '@/core/utils/visualEffectValues';
-import { WATERMARK_STORAGE_KEYS, resolveWatermarkSettings } from '@/core/utils/watermarkSettings';
 
 import { OFFICIAL_PLUGIN_IDS } from '../sites/featureOwners';
 
@@ -62,20 +61,6 @@ function batchDeleteBinding(pluginId: string): LegacyEnableBinding {
 }
 
 export const LEGACY_ENABLE_BINDINGS: Readonly<Record<string, LegacyEnableBinding>> = {
-  // legacyEnableWrite writes one split key, and a missing sibling resolves to on: a popup row for
-  // either switch writes both split keys and clears the legacy key (popup watermarkWrite).
-  [OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload]: {
-    ...binding(
-      OFFICIAL_PLUGIN_IDS.geminiWatermarkDownload,
-      WATERMARK_STORAGE_KEYS[0],
-      onOnlyIfTrue,
-    ),
-    derive: (snapshot) => resolveWatermarkSettings(snapshot).download,
-  },
-  [OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview]: {
-    ...binding(OFFICIAL_PLUGIN_IDS.geminiWatermarkPreview, WATERMARK_STORAGE_KEYS[1], onOnlyIfTrue),
-    derive: (snapshot) => resolveWatermarkSettings(snapshot).preview,
-  },
   [OFFICIAL_PLUGIN_IDS.geminiMessageTimestamps]: binding(
     OFFICIAL_PLUGIN_IDS.geminiMessageTimestamps,
     StorageKeys.GV_SHOW_MESSAGE_TIMESTAMPS,
@@ -158,6 +143,11 @@ export const LEGACY_ENABLE_BINDINGS: Readonly<Record<string, LegacyEnableBinding
     StorageKeys.GV_SIDEBAR_FULL_HIDE,
     onOnlyIfTrue,
   ),
+  [OFFICIAL_PLUGIN_IDS.geminiSidebarSwipe]: binding(
+    OFFICIAL_PLUGIN_IDS.geminiSidebarSwipe,
+    StorageKeys.GV_SIDEBAR_SWIPE,
+    onOnlyIfTrue,
+  ),
   [OFFICIAL_PLUGIN_IDS.geminiTimeline]: binding(
     OFFICIAL_PLUGIN_IDS.geminiTimeline,
     StorageKeys.GV_TIMELINE_ENABLED,
@@ -238,6 +228,12 @@ export const LEGACY_ENABLE_BINDINGS: Readonly<Record<string, LegacyEnableBinding
   [OFFICIAL_PLUGIN_IDS.geminiHideInputHalo]: binding(
     OFFICIAL_PLUGIN_IDS.geminiHideInputHalo,
     StorageKeys.INPUT_HALO_HIDDEN,
+    onOnlyIfTrue,
+  ),
+  // `true` hides Gemini's native text-selection menu. Missing stays off.
+  [OFFICIAL_PLUGIN_IDS.geminiHideAskGeminiBubble]: binding(
+    OFFICIAL_PLUGIN_IDS.geminiHideAskGeminiBubble,
+    StorageKeys.HIDE_ASK_GEMINI_BUBBLE,
     onOnlyIfTrue,
   ),
   [OFFICIAL_PLUGIN_IDS.geminiChatFontSize]: binding(

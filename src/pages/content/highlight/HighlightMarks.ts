@@ -15,12 +15,12 @@ import {
 import { type EnterpriseAnswerDom, allowsEnterpriseRange } from '../enterpriseAnswerDom';
 import { resolveHighlightAnchorInRoots } from './anchor';
 import {
-  type HighlightTurnDom,
   collectHighlightTurns,
   findHighlightTurn,
   isVisibleHighlightMark,
   resolveMountedHighlightTurnId,
   resolveStoredHighlightTurnId,
+  type HighlightTurnDom,
 } from './dom';
 import { translateWith } from './messages';
 
@@ -222,10 +222,10 @@ export class HighlightMarks {
   }
 
   render(records: ReadonlyMap<string, HighlightRecordV1>) {
-    const turns = this.collectTurns(records);
+    let turns = isEnterpriseDocument(document) ? this.collectTurns(records) : undefined;
     for (const [id, record] of records) {
       const normalizedTurnId = resolveStoredHighlightTurnId(record.turnId);
-      const turn = normalizedTurnId ? turns.get(normalizedTurnId) : undefined;
+      const turn = normalizedTurnId ? turns?.get(normalizedTurnId) : undefined;
       const tracked = this.marks.get(id) ?? [];
       // Unwrap marks the host detached before forgetting them: the turn may come back later,
       // and nothing would remove its marks then.
@@ -240,7 +240,9 @@ export class HighlightMarks {
       existing.reverse().forEach(unwrapMark);
 
       this.marks.delete(id);
-      const range = resolveRecord(record, turn);
+      if (!normalizedTurnId) continue;
+      turns ??= this.collectTurns(records);
+      const range = resolveRecord(record, turns.get(normalizedTurnId));
       if (!range) continue;
       const label = translateWith('highlightAriaLabel', 'Highlight: {text}', {
         text: record.anchor.quote.exact.slice(0, 120),

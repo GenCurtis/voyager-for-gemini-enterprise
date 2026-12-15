@@ -7,37 +7,20 @@ import {
   wouldLoop,
 } from '@/core/services/enterpriseForkLinks';
 import { StorageKeys } from '@/core/types/common';
-import type { ForkNode, ForkNodesData } from '@/pages/content/fork/forkTypes';
+import {
+  type ForkNode,
+  type ForkNodesData,
+  isForkNode,
+  isForkNodesContainer,
+  isForkMessageRequest,
+} from '@/core/types/fork';
+import { isRecord } from '@/core/utils/record';
 
 import { enterpriseSenderPage } from './enterpriseSender';
 
 interface StorageArea {
   get(keys: string[]): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isForkNodesContainer(value: unknown): value is {
-  nodes: Record<string, unknown>;
-  groups: Record<string, unknown>;
-} {
-  return isRecord(value) && isRecord(value.nodes) && isRecord(value.groups);
-}
-
-function isForkNode(value: unknown): value is ForkNode {
-  if (typeof value !== 'object' || value === null) return false;
-  const node = value as Record<string, unknown>;
-  return (
-    typeof node.turnId === 'string' &&
-    typeof node.conversationId === 'string' &&
-    typeof node.conversationUrl === 'string' &&
-    typeof node.forkGroupId === 'string' &&
-    typeof node.forkIndex === 'number' &&
-    typeof node.createdAt === 'number'
-  );
 }
 
 /** Preserve valid records while refusing an unreadable base for every fork operation. */
@@ -264,15 +247,6 @@ class ForkNodesManager {
   }
 }
 
-type ForkMessageRequest =
-  | { type: typeof ENTERPRISE_FORK_MESSAGE; payload: unknown }
-  | { type: 'gv.fork.add'; payload: ForkNode }
-  | { type: 'gv.fork.remove'; payload: Pick<ForkNode, 'conversationId' | 'turnId' | 'forkGroupId'> }
-  | { type: 'gv.fork.getAll' }
-  | { type: 'gv.fork.mergeCloud'; payload: unknown }
-  | { type: 'gv.fork.getForConversation'; payload: Pick<ForkNode, 'conversationId'> }
-  | { type: 'gv.fork.getGroup'; payload: Pick<ForkNode, 'forkGroupId'> };
-
 export interface ForkMessagesOwner {
   handle(
     message: unknown,
@@ -287,10 +261,11 @@ export function createForkMessagesOwner(area: StorageArea): ForkMessagesOwner {
   return {
     getAllForkNodes: () => manager.getAllForkNodes(),
     handle(message, sender) {
-      const request = message as ForkMessageRequest | null;
-      switch (request?.type) {
-        case ENTERPRISE_FORK_MESSAGE:
-          return manager.enterprise(request.payload, sender);
+      if (isRecord(message) && message.type === ENTERPRISE_FORK_MESSAGE)
+        return manager.enterprise(message.payload, sender);
+      if (!isForkMessageRequest(message)) return null;
+      const request = message;
+      switch (request.type) {
         case 'gv.fork.add':
           return manager.addForkNode(request.payload).then((added) => ({ ok: true, added }));
         case 'gv.fork.remove':
@@ -313,8 +288,6 @@ export function createForkMessagesOwner(area: StorageArea): ForkMessagesOwner {
           return manager
             .getGroup(request.payload.forkGroupId)
             .then((nodes) => ({ ok: true, nodes }));
-        default:
-          return null;
       }
     },
   };
