@@ -1,3 +1,4 @@
+import { resolveGeminiConversationRoot } from '@/core/gemini/content/conversation';
 import { resolveGeminiTurnOperation, type GeminiTurnView } from '@/core/gemini/selectors';
 import {
   readGeminiTurnCollection,
@@ -5,6 +6,7 @@ import {
   stripGeminiTurnNonContent,
 } from '@/core/gemini/turnIntegrity';
 import { filterTopLevel } from '@/core/utils/array';
+import { isDisplayedNode, renderedCheck } from '@/core/utils/renderedElements';
 import { getAssistantTurnSelectors } from '@/core/utils/selectors';
 import composerPackaged from '@/features/plugins/catalog/sites/gemini/selector-data/composer-draft-packaged.json';
 
@@ -146,7 +148,7 @@ function hasVisuallyHiddenClass(element: Element): boolean {
   );
 }
 
-function getVisibleElementText(element: HTMLElement, remoteFallback = false): string {
+export function getVisibleElementText(element: HTMLElement, remoteFallback = false): string {
   try {
     const clone = element.cloneNode(true) as HTMLElement;
     if (remoteFallback) stripGeminiTurnNonContent(clone);
@@ -180,6 +182,17 @@ function resolveUserPrompts() {
 }
 
 function readUserPromptElements(view: GeminiTurnView): NotificationPrompt[] {
+  const remoteHosts = view.remoteKeys.has('turn.userWithHosts');
+  // Gemini keeps earlier chats mounted in hidden mains, in any order; only the visible one counts.
+  // The root is found with the selectors this read matches, so it holds the prompts it reads.
+  const visible = renderedCheck(isDisplayedNode);
+  const transcript = resolveGeminiConversationRoot(
+    remoteHosts
+      ? [...USER_PROMPT_SELECTORS, ...view.profiles['turn.userWithHosts']]
+      : USER_PROMPT_SELECTORS,
+    document,
+    visible,
+  );
   const selector = USER_PROMPT_SELECTORS.join(', ');
   const bundled = view.remoteKeys.has('turn.userWithHosts')
     ? readGeminiTurnMatches(document.body, USER_PROMPT_SELECTORS, true)
@@ -195,6 +208,8 @@ function readUserPromptElements(view: GeminiTurnView): NotificationPrompt[] {
     : bundled.map((element) => ({ element, remoteFallback: false }));
   return candidates.filter(
     ({ element }) =>
+      transcript.contains(element) &&
+      visible(element) &&
       !isInsideAssistantResponse(element, view) &&
       !isPromptInteractionTarget(element) &&
       // Gemini's hidden "You said …" label is the last match in every turn; reading it emptied every prompt.
@@ -219,7 +234,12 @@ export function getLatestUserPromptText(): string {
 
 /** Display only: never use the truncated summary as a conversation identity. */
 export function getLatestUserPrompt(): string {
-  return normalizeNotificationText(getLatestUserPromptText(), MAX_NOTIFICATION_PROMPT_LENGTH);
+  return toNotificationPrompt(getLatestUserPromptText());
+}
+
+/** The display form of a prompt in a notification body. */
+export function toNotificationPrompt(text: string): string {
+  return normalizeNotificationText(text, MAX_NOTIFICATION_PROMPT_LENGTH);
 }
 
 export function normalizePromptIdentity(text: string): string {

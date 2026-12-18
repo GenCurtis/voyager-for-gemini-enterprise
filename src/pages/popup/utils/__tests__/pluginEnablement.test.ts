@@ -18,7 +18,7 @@ const { containsMock, requestMock, browserKind, polyfill } = vi.hoisted(() => {
   return {
     containsMock,
     requestMock,
-    browserKind: { firefox: false, dynamicRegistration: true },
+    browserKind: { firefox: false, safari: false, dynamicRegistration: true },
     polyfill: {
       permissions: { contains: containsMock, request: requestMock } as
         | { contains: typeof containsMock; request: typeof requestMock }
@@ -31,7 +31,8 @@ const { containsMock, requestMock, browserKind, polyfill } = vi.hoisted(() => {
 vi.mock('webextension-polyfill', () => ({ default: polyfill }));
 
 vi.mock('@/core/utils/browser', () => ({
-  getVoyagerBuildTarget: () => (browserKind.firefox ? 'firefox' : 'chrome'),
+  getVoyagerBuildTarget: () =>
+    browserKind.firefox ? 'firefox' : browserKind.safari ? 'safari' : 'chrome',
   isFirefox: () => browserKind.firefox,
   browserSupportsDynamicContentScriptRegistration: () => browserKind.dynamicRegistration,
   // A frame without the permissions API lacks scripting too, as Firefox's panel does.
@@ -89,6 +90,7 @@ afterEach(() => {
   containsMock.mockReset();
   requestMock.mockReset();
   browserKind.firefox = false;
+  browserKind.safari = false;
   browserKind.dynamicRegistration = true;
   polyfill.permissions = { contains: containsMock, request: requestMock };
 });
@@ -224,6 +226,30 @@ describe('a site granted from a plugin switch joins cloud sync', () => {
     expect(requestMock).toHaveBeenCalledOnce();
     expect(await claudeIncluded()).toBe(included);
   });
+
+  it.each([
+    ['safari', 'was already there', true],
+    ['firefox', 'was already there', true],
+    ['safari', 'cannot be looked up', false],
+    ['firefox', 'cannot be looked up', false],
+  ] as const)(
+    'leaves what syncs alone in %s when the access it asks for first %s',
+    async (browserName, _, lookedUp) => {
+      browserKind.safari = browserName === 'safari';
+      browserKind.firefox = browserName === 'firefox';
+      await importLocalPlugin(authored('.gv-wide{max-width:none}'));
+      if (lookedUp) containsMock.mockResolvedValue(true);
+      else containsMock.mockRejectedValue(new Error('lookup failed'));
+      // Safari and Firefox answer a request for a grant they hold with true, without a prompt.
+      requestMock.mockResolvedValue(true);
+
+      const outcome = setPluginEnabledWithSiteAccess(await shownManifest(), true, CLAUDE, vi.fn());
+      expect(requestMock).toHaveBeenCalledOnce();
+
+      expect(await outcome).toBe('enabled');
+      expect(await claudeIncluded()).toBe(false);
+    },
+  );
 
   it('leaves what syncs alone when the access was already there', async () => {
     await importLocalPlugin(authored('.gv-wide{max-width:none}'));

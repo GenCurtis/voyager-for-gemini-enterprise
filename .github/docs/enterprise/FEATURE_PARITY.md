@@ -1,5 +1,9 @@
 # 原版 Voyager 与 Gemini Enterprise 功能对照
 
+## 2026-12-18 · Enterprise 2.4.3.1
+
+本版合并[上游 2.4.3](https://github.com/voyager-crew/voyager/releases/tag/v2.4.3)。时间线刷新调度、侧栏刻度与滚动条避让、星标空白预览修复、资料库全文检索、文件夹原生对话框兼容及 Safari 站点授权修复随共享实现合入；Enterprise 站点权限与版本方案保持不变。[逐项清单](CHROMIUM.md)继续记录 Enterprise 的实现范围。上游新增的 `answerOutline`、MCP 审批过滤与 Gemini 会话通道尚未移植到 Enterprise，空白星标修复策略也需在 Enterprise 存储策略中补接。
+
 ## 2026-12-14 · Enterprise 2.4.2.1
 
 本版合并[上游 2.4.2](https://github.com/voyager-crew/voyager/releases/tag/v2.4.2)。[逐项清单](CHROMIUM.md)记录 Enterprise 的实现范围。以下记录保留各轮测试时的版本和实测边界。Firefox 和 Safari 提供测试包。

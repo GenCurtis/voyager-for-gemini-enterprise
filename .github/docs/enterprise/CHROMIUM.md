@@ -1,11 +1,12 @@
 # Chromium 功能移植清单
 
-依据上游 [2.4.2 的功能注册表](../../../src/features/plugins/sites/featureOwners.ts) 核对每个 Gemini 条目。另查 [Gemini 启动顺序](../../../src/pages/content/geminiPageStartup.ts)，补充未单独注册的行为。以下是 2.4.2.1 工作分支的实现范围。已发布包和实机证据见[功能对照](FEATURE_PARITY.md)。
+依据上游 [2.4.3 的功能注册表](../../../src/features/plugins/sites/featureOwners.ts) 核对每个 Gemini 条目。另查 [Gemini 启动顺序](../../../src/pages/content/geminiPageStartup.ts)，补充未单独注册的行为。以下是 2.4.3.1 工作分支的实现范围。已发布包和实机证据见[功能对照](FEATURE_PARITY.md)。
 
 **已接入**表示存在可用的对应入口。**部分**表示已知有重要差异。**待移植**表示仍有可实施的工作。**待核验**表示需要确认宿主能力或产品约束。当前部署未观察到的内容不能据此推断为所有 Enterprise 部署都不支持。
 
 | 标准功能标识           | 状态   | Enterprise 行为与验收边界                                                                                                          |
 | ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `answerOutline`        | 待移植 | 上游 Gemini 回答折叠大纲；Enterprise 回答位于开放 shadow root，需适配样式注入、交互和入口。                                        |
 | `defaultModel`         | 原生   | 新建对话使用收藏的可用模型，按账号路径、区域、组织隔离。                                                                           |
 | `chatWidth`            | 已接入 | 阅读与撰写宽度共用数字输入和滑杆设置。                                                                                             |
 | `chatFontSize`         | 已接入 | 可单独调节正文字号。                                                                                                               |

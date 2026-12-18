@@ -1,3 +1,4 @@
+import { isGeminiPromptLine } from '@/core/gemini/turnOwnership';
 import { getPageSelectorSiteId, getSiteSelectorView } from '@/core/selectors';
 
 import { enterprisePromptBody } from './enterprisePromptBody';
@@ -68,10 +69,12 @@ export function userTurnText(element: HTMLElement, url?: string): string {
     }
     return value;
   };
+  const site = getPageSelectorSiteId(element.ownerDocument);
+  const gemini = site === 'gemini';
   const excluded = (node: Element): boolean =>
     injected(node) ||
     node.hasAttribute('hidden') ||
-    node.getAttribute('aria-hidden') === 'true' ||
+    (node.getAttribute('aria-hidden') === 'true' && !(gemini && isGeminiPromptLine(node))) ||
     style(node).display === 'none';
   const invisible = (node: Element): boolean => style(node).visibility === 'hidden';
 
@@ -128,7 +131,6 @@ export function userTurnText(element: HTMLElement, url?: string): string {
     visit(content, true);
     return syntheticNewline ? text.slice(0, -1) : text;
   };
-  const site = getPageSelectorSiteId(element.ownerDocument);
   const view = site ? getSiteSelectorView(site) : null;
   let sameSite = true;
   if (url) {
@@ -151,10 +153,9 @@ export function userTurnText(element: HTMLElement, url?: string): string {
         ownsTimelineUserText(candidate, site)
       ) {
         // Gemini preview tags are metadata; another site's same-named tag remains authored text.
-        const excludeAttachments = site === 'gemini';
-        const value = extract(candidate, excludeAttachments);
+        const value = extract(candidate, gemini);
         // Attachments precede Gemini's body; only the complete authored text can prove a repair.
-        if (isCompleteUserText(value, extract(bundledContent, excludeAttachments))) return value;
+        if (isCompleteUserText(value, extract(bundledContent, gemini))) return value;
       }
     } catch {
       // Keep the original text preference if this operation cannot prove complete prompt text.

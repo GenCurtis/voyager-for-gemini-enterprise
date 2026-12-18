@@ -114,6 +114,7 @@ describe('packaged host policy', () => {
 
   it('opens on Gemini and AI Studio only the primitives their official plugins now own', () => {
     const geminiOpen = new Set([
+      'answerOutline',
       'formulaCopy',
       'vimInput',
       'userLatex',

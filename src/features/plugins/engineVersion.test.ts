@@ -48,11 +48,12 @@ describe('engine version', () => {
     }
   });
 
-  it('loads every catalog plugin and declares no floor that no released client reports', () => {
+  it('loads every catalog plugin in the release that supplies its engine', () => {
     expect(catalogEngines.length).toBeGreaterThan(0);
     for (const { path, engine, draft } of catalogEngines) {
       expect(engineSatisfied(engine, EFFECTIVE_PLUGIN_ENGINE_VERSION), path).toBe(true);
       expect(engineSatisfied(engine, PLUGIN_ENGINE_VERSION), path).toBe(!draft);
+      expect(engineSatisfied(engine, draft ? nextEngine : PLUGIN_ENGINE_VERSION), path).toBe(true);
       // A floor above engine 1.11.0 but at most 2.3.1 refuses 2.3.1 while naming its version.
       const unreachable =
         engineSatisfied(engine, LAST_SEPARATE_ENGINE.voyager) &&
