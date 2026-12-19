@@ -232,3 +232,134 @@ it('keeps cited external links from the separate grounding reply at UTF-8 segmen
   expect(answer.content.html).toContain('href="https://example.org/ref(a)"');
   expect(answer.text).not.toContain('javascript:');
 });
+
+it('omits injected Voyager answer outline UI during DOM fallback export', () => {
+  const turn = document.createElement('ucs-summary');
+  document.body.append(turn);
+  try {
+    const root = turn.attachShadow({ mode: 'open' });
+    root.innerHTML =
+      '<div class="summary"><p>Main answer</p><div class="gv-answer-outline" data-gv-component="answer-outline"><ul class="gv-answer-outline-list"><li><button type="button">Section 1</button></li><li><button type="button">Section 2</button></li></ul></div></div>';
+    const [answer] = captureCatalogWindow(site, buildCatalogExportAdapter(site));
+    expect(answer.content.text).toBe('Main answer');
+  } finally {
+    turn.remove();
+  }
+});
+
+it('keeps API markdown for normal turns while overriding a keyed banned turn from DOM', async () => {
+  const normalRow = document.createElement('div');
+  normalRow.className = 'turn';
+  normalRow.dataset.turnId = 't-1';
+  const bannedRow = document.createElement('div');
+  bannedRow.className = 'turn';
+  bannedRow.dataset.turnId = 't-banned';
+  const bannedSummary = document.createElement('ucs-summary');
+  const bannedRoot = bannedSummary.attachShadow({ mode: 'open' });
+  bannedRoot.innerHTML =
+    '<div class="summary"><ucs-banned-answer><div class="header-text">Violation</div><div class="content-text">Blocked by policy</div></ucs-banned-answer></div>';
+  bannedRow.append(bannedSummary);
+  document.body.append(normalRow, bannedRow);
+  try {
+    const apiTurns = [
+      {
+        turnId: 't-1',
+        query: { text: 'Compare options' },
+        detailedAssistAnswer: {
+          replies: [
+            {
+              groundedContent: {
+                content: { text: '| A | B |\n| --- | --- |\n| 1 | 2 |' },
+              },
+            },
+          ],
+        },
+      },
+      {
+        turnId: 't-banned',
+        query: { text: 'Sensitive prompt' },
+        detailedAssistAnswer: {
+          state: 'SKIPPED',
+          replies: [{ groundedContent: { content: { text: 'Policy API placeholder' } } }],
+        },
+      },
+    ];
+    vi.mocked(requestEnterpriseSession).mockResolvedValue({
+      ...capture,
+      session: { ...capture.session, turns: apiTurns },
+    });
+    const result = await readCatalogConversation(site, buildCatalogExportAdapter(site), {});
+    expect(result.completeness).toBe('complete');
+    const byId = new Map(result.snapshots.map((snapshot) => [snapshot.id, snapshot.text]));
+    expect(byId.get('data-turn-id:t-1:assistant')).toBe('| A | B |\n| --- | --- |\n| 1 | 2 |');
+    expect(byId.get('data-turn-id:t-banned:assistant')).toBe('Violation Blocked by policy');
+  } finally {
+    normalRow.remove();
+    bannedRow.remove();
+  }
+});
+
+it('falls back to null when a keyed status turn is missing from the captured session', async () => {
+  const bannedRow = document.createElement('div');
+  bannedRow.className = 'turn';
+  bannedRow.dataset.turnId = 't-missing';
+  const bannedSummary = document.createElement('ucs-summary');
+  const bannedRoot = bannedSummary.attachShadow({ mode: 'open' });
+  bannedRoot.innerHTML = '<div class="summary"><ucs-banned-answer></ucs-banned-answer></div>';
+  bannedRow.append(bannedSummary);
+  document.body.append(bannedRow);
+  try {
+    const result = await readEnterpriseSessionSnapshots(
+      site,
+      undefined,
+      createContentExtractorForTest(),
+    );
+    expect(result).toBeNull();
+  } finally {
+    bannedRow.remove();
+  }
+});
+
+it('strips internal [[section:...]] markers outside code fences without shifting citations', async () => {
+  const apiTurn = {
+    turnId: 't-sec',
+    query: { text: 'Plan' },
+    detailedAssistAnswer: {
+      replies: [
+        {
+          groundedContent: {
+            content: {
+              text: 'Intro.\n[[section:Progress]]### Heading\n\n```\n[[section:Literal]]\n```',
+            },
+          },
+        },
+      ],
+    },
+  };
+  const result = await readCapture([apiTurn]);
+  const assistant = result.snapshots.find((snapshot) => snapshot.role === 'assistant');
+  expect(assistant?.text).toBe('Intro.\n\n### Heading\n\n```\n[[section:Literal]]\n```');
+});
+
+function createContentExtractorForTest() {
+  return {
+    extractUserContent: (el: HTMLElement) => ({
+      text: el.textContent ?? '',
+      html: el.innerHTML,
+      attachments: [],
+      hasImages: false,
+      hasFormulas: false,
+      hasTables: false,
+      hasCode: false,
+    }),
+    extractAssistantContent: (el: HTMLElement) => ({
+      text: el.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      html: el.innerHTML,
+      attachments: [],
+      hasImages: false,
+      hasFormulas: false,
+      hasTables: false,
+      hasCode: false,
+    }),
+  };
+}
