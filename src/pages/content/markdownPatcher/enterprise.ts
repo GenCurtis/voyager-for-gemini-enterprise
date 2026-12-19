@@ -33,10 +33,10 @@ function punctuatedBold(text: string): string[] | undefined {
 
 // The site also wraps a plain paragraph in one source-index span. Keep that node
 // and its offset intact, and never cross an inline formatting or control boundary.
-function plainRun(p: HTMLParagraphElement): HTMLElement | null {
-  if (p.childNodes.length !== 1 || p.matches('[tabindex], [role]')) return null;
-  const child = p.firstChild;
-  if (child instanceof Text) return p;
+function plainRun(block: HTMLElement): HTMLElement | null {
+  if (block.childNodes.length !== 1 || block.matches('[tabindex], [role]')) return null;
+  const child = block.firstChild;
+  if (child instanceof Text) return block;
   if (
     child instanceof HTMLSpanElement &&
     child.attributes.length === 1 &&
@@ -100,13 +100,13 @@ export function activateEnterpriseMarkdownFix(scope: PluginScope): void {
     for (const response of summary.shadowRoot.querySelectorAll('ucs-response-markdown')) {
       const fast = response.shadowRoot?.querySelector('ucs-fast-markdown');
       if (!fast?.shadowRoot) continue;
-      for (const p of fast.shadowRoot.querySelectorAll<HTMLParagraphElement>(
-        '.markdown-document > p',
+      for (const block of fast.shadowRoot.querySelectorAll<HTMLElement>(
+        '.markdown-document > p, ucs-markdown-table td, ucs-markdown-table th',
       )) {
-        const run = plainRun(p);
+        const run = plainRun(block);
         if (!run) continue;
         const parts = punctuatedBold(run.textContent);
-        if (parts && !p.closest(exclude)) {
+        if (parts && !block.closest(exclude)) {
           repaired.set(run, render(run, parts));
         }
       }

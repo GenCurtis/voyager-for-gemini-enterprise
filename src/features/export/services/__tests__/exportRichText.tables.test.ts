@@ -23,6 +23,44 @@ describe('exportRichText.tables', () => {
     expect(extracted.html).toContain('A | B');
   });
 
+  it('extracts rows placed directly under <table> without thead or tbody wrappers', () => {
+    const assistant = document.createElement('div');
+    const table = document.createElement('table');
+    const headerRow = document.createElement('tr');
+    const th1 = document.createElement('th');
+    th1.textContent = 'Dimension';
+    const th2 = document.createElement('th');
+    th2.textContent = 'Detail';
+    headerRow.append(th1, th2);
+
+    const bodyRow = document.createElement('tr');
+    const td1 = document.createElement('td');
+    td1.textContent = 'Key';
+    const td2 = document.createElement('td');
+    const nested = document.createElement('table');
+    const nestedRow = document.createElement('tr');
+    const nestedCell = document.createElement('td');
+    nestedCell.textContent = 'Inner';
+    nestedRow.append(nestedCell);
+    nested.append(nestedRow);
+    td2.append(document.createTextNode('Outer '), nested);
+    bodyRow.append(td1, td2);
+
+    // Append <tr> directly (matching Gemini Enterprise's ucs-markdown-table DOM).
+    table.append(headerRow, bodyRow);
+    const md = document.createElement('div');
+    md.className = 'markdown';
+    md.append(table);
+    assistant.append(md);
+
+    const extracted = extractor.extractAssistantContent(assistant);
+
+    expect(extracted.hasTables).toBe(true);
+    expect(extracted.text).toBe(
+      ['| Dimension | Detail |', '| --- | --- |', '| Key | Outer Inner |'].join('\n'),
+    );
+  });
+
   describe('Gemini Notebook table exports', () => {
     it('ends the table block before a following paragraph', () => {
       const assistant = document.createElement('div');

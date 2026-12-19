@@ -17,6 +17,7 @@ export const outlineText = (key: OutlineMessageKey) => getTranslationSync(key);
 export function createOutlineView(doc: Document, jump: (entry: OutlineEntry) => void) {
   const root = doc.createElement('div');
   root.className = 'gv-answer-outline';
+  root.setAttribute('data-gv-component', 'answer-outline');
   const list = doc.createElement('ul');
   list.id = `gv-answer-outline-${crypto.randomUUID()}`;
   list.className = 'gv-answer-outline-list';

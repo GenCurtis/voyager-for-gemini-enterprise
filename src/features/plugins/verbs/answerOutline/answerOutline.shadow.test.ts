@@ -78,6 +78,7 @@ describe('answerOutline in Enterprise shadow roots', () => {
 
     const outline = summaryRoot.querySelector<HTMLElement>('.gv-answer-outline');
     expect(outline).not.toBeNull();
+    expect(outline?.getAttribute('data-gv-component')).toBe('answer-outline');
     expect(outline?.nextElementSibling).toBe(footer);
     expect([...outline!.querySelectorAll('li button')].map((button) => button.textContent)).toEqual(
       ['First section', 'Second section'],

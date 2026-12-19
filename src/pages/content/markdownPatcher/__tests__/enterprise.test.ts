@@ -208,3 +208,29 @@ it.each(['direct', 'indexed'])(
     expect(run.innerHTML).toBe('新内容按时完成。**随后跟进。');
   },
 );
+
+it('repairs punctuated bold markers inside ucs-markdown-table cells', async () => {
+  const { markdown, finish } = answer('plain');
+  const root = markdown.querySelector('.markdown-document')!;
+  const tableHost = document.createElement('ucs-markdown-table');
+  tableHost.innerHTML =
+    '<table><tr><th>采用**方案（甲）**时</th></tr><tr><td>是**“承诺未来的废墟”**，继续。</td></tr><tr><td><code>**“保留”**</code></td></tr><tr><td><a href="/a">**“链接”**</a></td></tr></table>';
+  root.append(tableHost);
+  finish();
+  await flip(true);
+
+  const th = tableHost.querySelector('th')!;
+  const td = tableHost.querySelector('td')!;
+  expect(
+    Array.from(th.querySelectorAll<HTMLElement>('.gv-enterprise-markdown-fix'))
+      .filter((el) => el.style.fontWeight === '700')
+      .map((el) => el.textContent),
+  ).toEqual(['方案（甲）']);
+  expect(
+    Array.from(td.querySelectorAll<HTMLElement>('.gv-enterprise-markdown-fix'))
+      .filter((el) => el.style.fontWeight === '700')
+      .map((el) => el.textContent),
+  ).toEqual(['“承诺未来的废墟”']);
+  expect(tableHost.querySelector('code')?.textContent).toBe('**“保留”**');
+  expect(tableHost.querySelector('a')?.childElementCount).toBe(0);
+});

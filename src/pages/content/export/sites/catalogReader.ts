@@ -72,8 +72,9 @@ export async function readCatalogConversation(
   const routeChanged = () => routeKey(location.href) !== expectedRoute;
   throwIfExportCancelled(options.signal);
   if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
+  const extractor = createContentExtractor(adapter);
   // Prefer the captured Enterprise session, retaining any unsupported-content warning.
-  const session = await readEnterpriseSessionSnapshots(site, options.signal);
+  const session = await readEnterpriseSessionSnapshots(site, options.signal, extractor);
   throwIfExportCancelled(options.signal);
   if (routeChanged()) return { snapshots: [], completeness: 'unknown', reason: 'route' };
   if (session && !(site.export?.generating && document.querySelector(site.export.generating)))
@@ -94,7 +95,6 @@ export async function readCatalogConversation(
     // A scroll wait can outlive the DOM proof; never continue in a reused or newly foreign root.
     return !!currentSelector && scroller.isConnected && catalogRoot(site, doc) === scroller;
   };
-  const extractor = createContentExtractor(adapter);
   if (descriptor.read === 'mounted') {
     throwIfExportCancelled(options.signal);
     const reason = routeChanged()

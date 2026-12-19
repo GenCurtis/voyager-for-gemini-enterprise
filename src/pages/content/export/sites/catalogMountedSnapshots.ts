@@ -239,6 +239,59 @@ export function rewriteEnterpriseCitationChips(root: HTMLElement): void {
     .forEach((content) => content.prepend(document.createTextNode(' ')));
 }
 
+export interface MountedTurnExtraction {
+  element: HTMLElement;
+  content: ExtractedContent;
+  hasLiveDiagrams: boolean;
+}
+
+/**
+ * Clone and extract one mounted turn's content using the same stripping and
+ * Shadow DOM flattening rules for both full DOM reads and per-turn overrides.
+ */
+export function extractMountedTurnContent(
+  site: SiteAdapter,
+  hostElement: HTMLElement,
+  role: 'user' | 'assistant',
+  extractor: ContentExtractor,
+): MountedTurnExtraction {
+  const element = cloneMountedTurn(
+    hostElement,
+    role === 'user' && site.export?.userBlockBreaks === true,
+  );
+  if (site.id === enterpriseSite.id && role === 'assistant') formatEnterpriseStopIndicator(element);
+  rewriteEnterpriseCitationChips(element);
+  const liveRoot =
+    site.id === enterpriseSite.id ? (hostElement.shadowRoot ?? hostElement) : hostElement;
+  const liveBlocks = Array.from(liveRoot.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
+  const clonedBlocks = Array.from(element.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
+  stripExportArtifacts(element);
+  element
+    .querySelectorAll('.gv-export-msg-selector, [data-gv-component], [data-gv-layer]')
+    .forEach((control) => control.remove());
+  for (const node of [element, ...Array.from(element.querySelectorAll('*'))]) {
+    node.classList.remove('gv-export-msg-host', 'gv-export-msg-selected', 'gv-export-msg-room');
+  }
+  element.querySelectorAll('[role="button"]').forEach((control) => control.remove());
+  if (site.selectors.thinkingBlock) {
+    element.querySelectorAll(site.selectors.thinkingBlock).forEach((thought) => thought.remove());
+  }
+  const withdraw = clonedBlocks.map((block, index) => {
+    const drawn = liveBlocks[index] ? readDiagramExport(liveBlocks[index]) : null;
+    return drawn && element.contains(block) ? provideDiagramExport(block, () => drawn) : () => {};
+  });
+  let content: ExtractedContent;
+  try {
+    content =
+      role === 'user'
+        ? extractor.extractUserContent(element)
+        : extractor.extractAssistantContent(element);
+  } finally {
+    withdraw.forEach((release) => release());
+  }
+  return { element, content, hasLiveDiagrams: liveBlocks.length > 0 };
+}
+
 /** Capture rich content while mounted; later recycling cannot change the exported body. */
 export function mountedSnapshots(
   site: SiteAdapter,
@@ -287,45 +340,12 @@ export function mountedSnapshots(
       const prior = cache?.get(hostElement);
       if (nativeId && prior?.nativeId === nativeId && prior.role === role)
         return prior.id === id ? prior : { ...prior, id };
-      const element = cloneMountedTurn(
+      const { element, content, hasLiveDiagrams } = extractMountedTurnContent(
+        site,
         hostElement,
-        role === 'user' && site.export?.userBlockBreaks === true,
+        role,
+        extractor,
       );
-      if (site.id === enterpriseSite.id && role === 'assistant')
-        formatEnterpriseStopIndicator(element);
-      rewriteEnterpriseCitationChips(element);
-      const liveRoot =
-        site.id === enterpriseSite.id ? (hostElement.shadowRoot ?? hostElement) : hostElement;
-      const liveBlocks = Array.from(liveRoot.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
-      const clonedBlocks = Array.from(element.querySelectorAll(`[${DIAGRAM_OWNER_ATTR}]`));
-      stripExportArtifacts(element);
-      element
-        .querySelectorAll('.gv-export-msg-selector, [data-gv-component], [data-gv-layer]')
-        .forEach((control) => control.remove());
-      for (const node of [element, ...Array.from(element.querySelectorAll('*'))]) {
-        node.classList.remove('gv-export-msg-host', 'gv-export-msg-selected', 'gv-export-msg-room');
-      }
-      element.querySelectorAll('[role="button"]').forEach((control) => control.remove());
-      if (site.selectors.thinkingBlock) {
-        element
-          .querySelectorAll(site.selectors.thinkingBlock)
-          .forEach((thought) => thought.remove());
-      }
-      const withdraw = clonedBlocks.map((block, index) => {
-        const drawn = liveBlocks[index] ? readDiagramExport(liveBlocks[index]) : null;
-        return drawn && element.contains(block)
-          ? provideDiagramExport(block, () => drawn)
-          : () => {};
-      });
-      let content: ExtractedContent;
-      try {
-        content =
-          role === 'user'
-            ? extractor.extractUserContent(element)
-            : extractor.extractAssistantContent(element);
-      } finally {
-        withdraw.forEach((release) => release());
-      }
 
       const snapshot = createCatalogSnapshot({
         id,
@@ -335,7 +355,7 @@ export function mountedSnapshots(
         element,
         host: hostElement,
       });
-      if (nativeId && !liveBlocks.length) cache?.set(hostElement, snapshot);
+      if (nativeId && !hasLiveDiagrams) cache?.set(hostElement, snapshot);
       return snapshot;
     });
 }

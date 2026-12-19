@@ -7,7 +7,10 @@
  * DOM turns are still mapped in as selection hosts, keyed by the same
  * `data-turn-id` identity the DOM reader uses.
  */
-import type { ExtractedContent } from '@/features/export/services/DOMContentExtractor';
+import type {
+  ContentExtractor,
+  ExtractedContent,
+} from '@/features/export/services/DOMContentExtractor';
 import { escapeHtml } from '@/features/export/services/exportDomPolicy';
 import type { ExportAttachment } from '@/features/export/types/export';
 import enterpriseSite from '@/features/plugins/catalog/sites/gemini-enterprise/site.json';
@@ -16,6 +19,7 @@ import { escapeInlineMarkdown } from '@/features/researchPack/services/markdown'
 import { renderPromptMarkdown } from '@/pages/content/prompt/promptMarkdownLoader';
 
 import { throwIfExportCancelled } from '../exportCancellation';
+import { extractMountedTurnContent } from './catalogMountedSnapshots';
 import { createCatalogSnapshotAccumulator } from './catalogReaderMerge';
 import {
   type CatalogSnapshot,
@@ -23,7 +27,7 @@ import {
   createCatalogSnapshot,
 } from './catalogSnapshot';
 import { withEnterpriseCitations } from './enterpriseGroundedAnswer';
-import { hasMountedEnterpriseStatus } from './enterpriseResponseStatus';
+import { hasEnterpriseResponseStatus } from './enterpriseResponseStatus';
 import { requestEnterpriseSession } from './enterpriseSessionBridgeClient';
 
 interface ApiQuery {
@@ -78,6 +82,21 @@ function readQuery(value: unknown): ApiQuery | null {
   return { text, attachments, partial };
 }
 
+/** Enterprise occasionally embeds internal `[[section:...]]` markers inside reply text. */
+function stripEnterpriseSectionMarkers(text: string): string {
+  if (!text.includes('[[section:')) return text;
+  let inFence = false;
+  const lines = text.split('\n').map((line) => {
+    if (/^\s*```/.test(line)) {
+      inFence = !inFence;
+      return line;
+    }
+    if (inFence) return line;
+    return line.replace(/\[\[section:[^\]\r\n]*\]\]/g, '\n\n');
+  });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
 /** The visible answer is the last non-thought model text. */
 function answerText(rawReplies: unknown): string | null {
   if (rawReplies == null) return '';
@@ -94,7 +113,7 @@ function answerText(rawReplies: unknown): string | null {
     if (!content?.thought && typeof content?.text === 'string')
       answer = content.text.trim() ? content.text : answer;
   }
-  return withEnterpriseCitations(answer, metadata);
+  return stripEnterpriseSectionMarkers(withEnterpriseCitations(answer, metadata));
 }
 
 function readTurns(raw: unknown): ApiTurn[] | null {
@@ -213,18 +232,39 @@ function hostTurnMap(): Map<string, HTMLElement> {
 }
 
 /**
+ * Map mounted stopped/banned assistant hosts by `data-turn-id`. Returns `null`
+ * when any status turn lacks a unique turn key, signaling full DOM fallback.
+ */
+function mountedStatusHosts(site: SiteAdapter): Map<string, HTMLElement> | null {
+  const hosts = new Map<string, HTMLElement>();
+  for (const summary of Array.from(
+    document.querySelectorAll<HTMLElement>(site.selectors.assistantTurn),
+  )) {
+    if (!hasEnterpriseResponseStatus(summary)) continue;
+    const turnId = summary.closest('div.turn[data-turn-id]')?.getAttribute('data-turn-id')?.trim();
+    if (!turnId || hosts.has(turnId)) return null;
+    hosts.set(turnId, summary);
+  }
+  return hosts;
+}
+
+/**
  * Read the current session through the app's own API response.
  *
- * Null means "not available / stale / wrong conversation"; the caller then
- * keeps the existing DOM virtual read as a fallback.
+ * When a mounted turn carries a host stopped/policy-violation banner, only
+ * that turn is overridden from the DOM so unaffected turns keep their raw
+ * API Markdown. Null means "not available / stale / wrong conversation" or an
+ * unkeyed status banner; the caller then keeps the DOM virtual read fallback.
  */
 export async function readEnterpriseSessionSnapshots(
   site: SiteAdapter,
   signal?: AbortSignal,
+  extractor?: ContentExtractor,
 ): Promise<{ snapshots: CatalogSnapshot[]; partial: boolean } | null> {
   if (site.id !== enterpriseSite.id) return null;
-  // The host's final stopped/withdrawn presentation takes precedence over a session snapshot.
-  if (hasMountedEnterpriseStatus(site.id)) return null;
+  const initialStatusHosts = mountedStatusHosts(site);
+  // Cannot map a status banner to a single API turn (or no DOM extractor provided).
+  if (initialStatusHosts === null || (initialStatusHosts.size > 0 && !extractor)) return null;
 
   const pathname = location.pathname;
   const currentId = site.conversationIdPattern
@@ -234,6 +274,8 @@ export async function readEnterpriseSessionSnapshots(
   const payload = await requestEnterpriseSession(signal);
   throwIfExportCancelled(signal);
   if (payload?.pathname !== pathname || location.pathname !== pathname) return null;
+  const statusHosts = mountedStatusHosts(site);
+  if (statusHosts === null || (statusHosts.size > 0 && !extractor)) return null;
   const session = asRecord(payload.session);
   const requestId = payload.sessionId?.split('/').at(-1);
   const responseId = typeof session?.name === 'string' ? session.name.split('/').at(-1) : undefined;
@@ -243,24 +285,36 @@ export async function readEnterpriseSessionSnapshots(
   if (!turns?.length) return null;
 
   const pairs = pairTurns(turns);
+  const pairIds = new Set(pairs.map((pair) => pair.turnId));
+  for (const turnId of statusHosts.keys()) {
+    if (!pairIds.has(turnId)) return null;
+  }
 
   const messageKey = site.export?.messageKey ?? 'data-turn-id';
   const hostMap = hostTurnMap();
+  const overridden = new Set<string>();
   const snapshots: CatalogSnapshot[] = [];
 
   for (const pair of pairs) {
     const turnHost = hostMap.get(pair.turnId);
+    const statusHost = statusHosts.get(pair.turnId);
     const userHost =
       turnHost?.querySelector<HTMLElement>('.question-wrapper') ??
       turnHost ??
       document.createElement('div');
     const assistantHost =
+      statusHost ??
       turnHost?.querySelector<HTMLElement>('ucs-summary') ??
       turnHost ??
       document.createElement('div');
+    const statusOverride =
+      statusHost && extractor
+        ? extractMountedTurnContent(site, statusHost, 'assistant', extractor)
+        : undefined;
+    if (statusOverride) overridden.add(pair.turnId);
     const [userContent, assistantContent] = await Promise.all([
       contentFor(normalizeUserMarkdown(pair.query.text), pair.query.attachments),
-      contentFor(pair.assistantText),
+      statusOverride ? Promise.resolve(statusOverride.content) : contentFor(pair.assistantText),
     ]);
     throwIfExportCancelled(signal);
     if (location.pathname !== pathname) return null;
@@ -274,7 +328,11 @@ export async function readEnterpriseSessionSnapshots(
     }
   }
 
-  if (!snapshots.length || hasMountedEnterpriseStatus(site.id)) return null;
+  const finalStatusHosts = mountedStatusHosts(site);
+  if (!snapshots.length || finalStatusHosts === null) return null;
+  for (const turnId of finalStatusHosts.keys()) {
+    if (!overridden.has(turnId)) return null;
+  }
   // A session is one ordered window. Apply the same conflicting-key policy as virtual reads.
   const accumulator = createCatalogSnapshotAccumulator();
   accumulator.collect(snapshots);

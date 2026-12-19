@@ -320,6 +320,15 @@ export function collectTableRows(table: HTMLTableElement): Element[][] {
   table.querySelectorAll('tbody tr').forEach((row) => {
     rowCells.push(Array.from(row.querySelectorAll('td, th')));
   });
+
+  // Some hosts (e.g. Gemini Enterprise's ucs-markdown-table) append <tr>
+  // directly under <table> without <thead> or <tbody> wrappers.
+  if (rowCells.length === 0) {
+    table.querySelectorAll(':scope > tr').forEach((row) => {
+      const cells = Array.from(row.querySelectorAll(':scope > td, :scope > th'));
+      if (cells.length > 0) rowCells.push(cells);
+    });
+  }
   return rowCells;
 }
 
