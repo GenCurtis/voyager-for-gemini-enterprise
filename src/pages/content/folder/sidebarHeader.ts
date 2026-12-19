@@ -92,7 +92,7 @@ export function applyViewModeState(panel: HTMLElement, activityMode: boolean): v
   setFolderHeaderAction(panel, 'gv-folder-activity-toggle', {
     pressed: activityMode,
     label: t(activityMode ? 'folder_activity_turn_off' : 'folder_activity_turn_on'),
-  })?.classList.toggle('is-active', activityMode);
+  })?.classList.toggle('gv-is-active', activityMode);
 }
 
 export function applyUserFilterButtonState(

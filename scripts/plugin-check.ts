@@ -17,6 +17,7 @@ export type { PluginCheckResult } from './lib/pluginCheck';
 export const {
   DEFAULT_CATALOG_SITES_DIR,
   REQUIRED_PLUGIN_LOCALES,
+  checkMarketplaceIndex,
   checkPluginDir,
   displayPath,
   findPluginDirs,

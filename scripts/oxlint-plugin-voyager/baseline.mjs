@@ -14,6 +14,9 @@ export const RULE_IDS = [
   'voyager/no-default-export',
   'voyager/gv-class-prefix',
   'voyager/no-html-sink',
+  'voyager/no-raw-enterprise-sender-url',
+  'voyager/no-raw-compare-document-position',
+  'voyager/no-raw-folder-debug',
 ];
 const pluginDirectory = path.dirname(fileURLToPath(import.meta.url));
 export const REPOSITORY_ROOT = realpathSync(path.resolve(pluginDirectory, '../..'));

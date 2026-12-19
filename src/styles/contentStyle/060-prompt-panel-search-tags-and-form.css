@@ -71,7 +71,7 @@
 
 /* Selected is a neutral raised face, like the folder settings segments; the
    accent is kept for what the user acts on. */
-.gv-pm-saved-filter.active {
+.gv-pm-saved-filter.gv-active {
   background: var(--gv-pm-segment-selected, oklch(0.995 0.002 250));
   color: var(--gv-theme-text, var(--gv-ui-text));
   box-shadow: 0 1px 2px oklch(0 0 0 / 0.16);
@@ -172,7 +172,7 @@
   color: var(--gv-theme-text, var(--gv-ui-text));
 }
 
-.gv-pm-tag.active {
+.gv-pm-tag.gv-active {
   background: var(--gv-pm-brand-soft);
   color: var(--gv-pm-brand-ink, var(--gv-pm-brand, var(--gv-pm-brand-default)));
 }
@@ -254,7 +254,7 @@ html[data-gv-scheme='light'] .gv-pm-input-name {
   color: var(--gv-ui-danger);
 }
 
-.gv-pm-inline-hint.ok {
+.gv-pm-inline-hint.gv-ok {
   color: var(--gv-pm-brand-ink, var(--gv-pm-brand, var(--gv-pm-brand-default)));
 }
 

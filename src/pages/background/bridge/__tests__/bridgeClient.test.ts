@@ -40,7 +40,7 @@ describe('bridge client', () => {
     const { seen, client } = stalledBody(true);
     const stop = new AbortController();
     const reply = client.poll(CONNECTION, POLL as never, stop.signal);
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     stop.abort();
 
     const result = await settledWithin(reply, 500);

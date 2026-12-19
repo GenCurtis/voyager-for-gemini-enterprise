@@ -138,9 +138,9 @@ function createMenuButtonFallback({
   button.setAttribute('aria-label', tooltip);
   button.title = tooltip;
 
-  // Create icon
   const icon = document.createElement('mat-icon');
   icon.className =
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Angular Material/Gemini owns mat-icon and google-symbols classes
     'mat-icon notranslate menu-icon google-symbols mat-ligature-font mat-icon-no-color';
   icon.setAttribute('role', 'img');
   icon.setAttribute('fonticon', iconName);
@@ -149,11 +149,13 @@ function createMenuButtonFallback({
 
   // Create text span
   const span = document.createElement('span');
+  // oxlint-disable-next-line voyager/gv-class-prefix -- Angular Material owns mat-mdc-menu-item-text class
   span.className = 'mat-mdc-menu-item-text';
   span.textContent = text;
 
   // Create ripple effect
   const ripple = document.createElement('div');
+  // oxlint-disable-next-line voyager/gv-class-prefix -- Angular Material owns mat-ripple menu ripple classes
   ripple.className = 'mat-ripple mat-mdc-menu-ripple';
   ripple.setAttribute('matripple', '');
 

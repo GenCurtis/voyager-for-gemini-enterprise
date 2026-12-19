@@ -353,8 +353,8 @@ describe('DefaultStars', () => {
 
     parent.dispatchEvent(new MouseEvent('mouseenter'));
 
-    expect(parentStar?.classList.contains('is-owner-hovered')).toBe(true);
-    expect(childStar?.classList.contains('is-owner-hovered')).toBe(false);
+    expect(parentStar?.classList.contains('gv-is-owner-hovered')).toBe(true);
+    expect(childStar?.classList.contains('gv-is-owner-hovered')).toBe(false);
   });
 
   it('injects star buttons when the CDK position wrapper is the added node', async () => {

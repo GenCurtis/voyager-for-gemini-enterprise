@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runClassicScript } from '@/tests/runClassicScript';
+
 const observerScript = readFileSync(resolve(process.cwd(), 'public/usage-observer.js'), 'utf-8');
 const NativeXMLHttpRequest = window.XMLHttpRequest;
 
@@ -17,8 +19,7 @@ const networkScript = readFileSync(
 );
 
 function installObserver(): void {
-  // oxlint-disable-next-line no-eval -- evaluating the observer under test is what this suite exercises
-  (0, eval)(observerScript + '\n' + networkScript);
+  runClassicScript(observerScript + '\n' + networkScript);
 }
 
 function dispatchReplay(sourcePath: string): void {

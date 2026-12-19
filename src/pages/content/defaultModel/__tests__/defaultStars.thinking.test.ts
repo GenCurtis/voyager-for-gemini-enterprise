@@ -82,8 +82,8 @@ describe('DefaultStars thinking level', () => {
     const extendedStar = extended.querySelector<HTMLElement>('.gv-default-star-btn');
     expect(standardStar).not.toBeNull();
     expect(extendedStar).not.toBeNull();
-    expect(extendedStar?.classList.contains('is-default')).toBe(true);
-    expect(standardStar?.classList.contains('is-default')).toBe(false);
+    expect(extendedStar?.classList.contains('gv-is-default')).toBe(true);
+    expect(standardStar?.classList.contains('gv-is-default')).toBe(false);
   });
 
   it('falls back to the stored index when the stored thinking label matches no row', async () => {
@@ -103,8 +103,8 @@ describe('DefaultStars thinking level', () => {
 
     const standardStar = standard.querySelector<HTMLElement>('.gv-default-star-btn');
     const extendedStar = extended.querySelector<HTMLElement>('.gv-default-star-btn');
-    expect(extendedStar?.classList.contains('is-default')).toBe(true);
-    expect(standardStar?.classList.contains('is-default')).toBe(false);
+    expect(extendedStar?.classList.contains('gv-is-default')).toBe(true);
+    expect(standardStar?.classList.contains('gv-is-default')).toBe(false);
   });
 
   it('treats inline Thinking level choices as thinking stars, not model stars', async () => {
@@ -176,8 +176,8 @@ describe('DefaultStars thinking level', () => {
     expect(modelStar?.title).toBe('cancelDefaultModel');
     expect(standardStar?.title).toBe('cancelDefaultThinkingLevel');
     expect(extendedStar?.title).toBe('setAsDefaultThinkingLevel');
-    expect(standardStar?.classList.contains('is-default')).toBe(true);
-    expect(extendedStar?.classList.contains('is-default')).toBe(false);
+    expect(standardStar?.classList.contains('gv-is-default')).toBe(true);
+    expect(extendedStar?.classList.contains('gv-is-default')).toBe(false);
   });
 
   it('treats the inline Extended thinking toggle as a thinking preference (#808)', async () => {
@@ -221,7 +221,7 @@ describe('DefaultStars thinking level', () => {
     expect(proStar?.title).toBe('cancelDefaultModel');
     expect(extendedStar?.title).toBe('setAsDefaultThinkingLevel');
     expect(extendedStar?.dataset.gvDefaultKind).toBe('thinking');
-    expect(extendedStar?.classList.contains('is-default')).toBe(false);
+    expect(extendedStar?.classList.contains('gv-is-default')).toBe(false);
 
     extendedStar?.click();
     await Promise.resolve();

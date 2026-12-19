@@ -107,7 +107,7 @@ export function createPromptListView({
     tagsWrap.innerHTML = '';
     const allBtn = createEl('button', 'gv-pm-tag');
     allBtn.textContent = t('pm_all_tags') || 'All';
-    allBtn.classList.toggle('active', selectedTags.size === 0);
+    allBtn.classList.toggle('gv-active', selectedTags.size === 0);
     allBtn.addEventListener('click', () => {
       selectedTags = new Set();
       persistSelectedTags();
@@ -118,7 +118,7 @@ export function createPromptListView({
     for (const tag of all) {
       const btn = createEl('button', 'gv-pm-tag');
       btn.textContent = tag;
-      btn.classList.toggle('active', selectedTags.has(tag));
+      btn.classList.toggle('gv-active', selectedTags.has(tag));
       btn.addEventListener('click', () => {
         if (selectedTags.has(tag)) selectedTags.delete(tag);
         else selectedTags.add(tag);

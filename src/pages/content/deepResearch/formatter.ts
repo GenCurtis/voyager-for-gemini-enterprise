@@ -121,7 +121,6 @@ function formatTimestamp(isoString: string): string {
 export async function formatToMarkdown(content: ThinkingContent): Promise<string> {
   const parts: string[] = [];
 
-  // Get current language and translations
   const currentLang = await getCurrentLanguage();
   const exportedAtLabel = await getTranslation('deepResearch_exportedAt');
   const totalPhasesLabel = await getTranslation('deepResearch_totalPhases');

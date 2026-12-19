@@ -247,8 +247,13 @@ describe('research pack on Gemini', () => {
     expect(document.querySelector('.gv-rp-root')).toBeNull();
     expect(stored()!.items).toHaveLength(1);
 
-    turn('<p>Later answer.</p>');
-    await new Promise((resolve) => setTimeout(resolve, 350));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      turn('<p>Later answer.</p>');
+      await vi.advanceTimersByTimeAsync(350);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(document.querySelector(`.${ADD_BUTTON_CLASS}`)).toBeNull();
   });
 
@@ -327,7 +332,6 @@ describe('research pack on Gemini', () => {
 
     const host = turn('<p>Late.</p>');
     expect(host.querySelector(`.${ADD_BUTTON_CLASS}`)).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    expect(host.querySelectorAll(`.${ADD_BUTTON_CLASS}`)).toHaveLength(1);
+    await vi.waitFor(() => expect(host.querySelectorAll(`.${ADD_BUTTON_CLASS}`)).toHaveLength(1));
   });
 });

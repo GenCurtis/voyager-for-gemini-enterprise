@@ -148,10 +148,9 @@ export class FolderFeedback {
       this.tooltipElement.style.left = `${left}px`;
       this.tooltipElement.style.top = `${top}px`;
 
-      // Trigger reflow for animation
-      // oxlint-disable-next-line no-unused-expressions -- reading offsetHeight flushes layout; the value is intentionally discarded
-      this.tooltipElement.offsetHeight;
-      this.tooltipElement.classList.add('show');
+      // Force layout flush so the subsequent transition starts from the new coordinates.
+      this.tooltipElement.getBoundingClientRect();
+      this.tooltipElement.classList.add('gv-show');
     }, 200);
   }
 
@@ -162,7 +161,7 @@ export class FolderFeedback {
       this.tooltipTimeout = null;
     }
     if (this.tooltipElement) {
-      this.tooltipElement.classList.remove('show');
+      this.tooltipElement.classList.remove('gv-show');
     }
   }
 }

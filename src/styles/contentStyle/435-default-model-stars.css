@@ -23,9 +23,9 @@
 }
 
 /* Show only for the row that owns this star, or if it's the default model. */
-.gv-default-star-btn.is-owner-hovered,
+.gv-default-star-btn.gv-is-owner-hovered,
 .gv-default-star-btn:focus-visible,
-.gv-default-star-btn.is-default {
+.gv-default-star-btn.gv-is-default {
   opacity: 1;
 }
 
@@ -33,7 +33,7 @@
   background-color: rgba(60, 64, 67, 0.08);
 }
 
-.gv-default-star-btn.is-default {
+.gv-default-star-btn.gv-is-default {
   color: #fbbc04;
   /* Google Yellow / Star color */
 }
@@ -73,7 +73,7 @@
   }
 }
 
-.gv-default-star-btn[data-gv-react-star]:not(.is-default) {
+.gv-default-star-btn[data-gv-react-star]:not(.gv-is-default) {
   color: inherit;
 }
 

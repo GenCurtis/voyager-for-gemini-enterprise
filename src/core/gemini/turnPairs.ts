@@ -1,3 +1,5 @@
+import { compareComposedOrder, followsInComposedTree } from '@/core/utils/composedOrder';
+
 import {
   GEMINI_EXCHANGE_OWNER,
   GEMINI_REACT_EXCHANGE_OWNER,
@@ -14,14 +16,12 @@ export function findFirstElementBetweenTurns(
   next: HTMLElement | undefined,
   candidates: readonly HTMLElement[],
 ): HTMLElement | null {
-  const before = (a: Node, b: Node) => {
-    const position = a.compareDocumentPosition(b);
-    return (
-      !(position & Node.DOCUMENT_POSITION_DISCONNECTED) &&
-      Boolean(position & Node.DOCUMENT_POSITION_FOLLOWING)
-    );
-  };
-  return candidates.find((item) => before(current, item) && (!next || before(item, next))) ?? null;
+  return (
+    candidates.find(
+      (item) =>
+        followsInComposedTree(current, item) && (!next || followsInComposedTree(item, next)),
+    ) ?? null
+  );
 }
 
 /** A React article may contain a whole conversation. Index the original host
@@ -106,9 +106,7 @@ export function createReactReplyLookup(assistants: readonly HTMLElement[]) {
 }
 
 function compareHosts(left: HTMLElement, right: HTMLElement): number {
-  const position = left.compareDocumentPosition(right);
-  if (left === right || position & Node.DOCUMENT_POSITION_DISCONNECTED) return 0;
-  return position & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+  return compareComposedOrder(left, right);
 }
 
 /** Merge the two DOM scans without sorting. A switch of sides already proves

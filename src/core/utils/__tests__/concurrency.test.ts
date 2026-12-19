@@ -5,6 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AsyncLock, AsyncLockTimeoutError, LOCK_KEYS, OperationQueue } from '../concurrency';
 
+function createGate() {
+  let open!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
+}
+
 describe('Concurrency Control', () => {
   describe('AsyncLock', () => {
     let lock: AsyncLock;
@@ -22,19 +30,25 @@ describe('Concurrency Control', () => {
 
     it('should prevent concurrent access to same resource', async () => {
       const results: number[] = [];
+      const gates = [createGate(), createGate(), createGate()];
 
       const task = async (id: number) => {
         const release = await lock.acquire('resource');
         try {
           results.push(id);
-          await new Promise((resolve) => setTimeout(resolve, 10));
+          await gates[id - 1].promise;
           results.push(id);
         } finally {
           release();
         }
       };
 
-      await Promise.all([task(1), task(2), task(3)]);
+      const done = Promise.all([task(1), task(2), task(3)]);
+      for (const gate of gates) {
+        gate.open();
+        await Promise.resolve();
+      }
+      await done;
 
       // Results should be paired (1,1,2,2,3,3 or similar)
       // Not interleaved like (1,2,1,3,2,3)
@@ -117,17 +131,23 @@ describe('Concurrency Control', () => {
 
     it('should execute function with lock protection', async () => {
       let counter = 0;
+      const gates = [createGate(), createGate(), createGate()];
 
-      const increment = async () => {
+      const increment = async (index: number) => {
         return await lock.withLock('counter', async () => {
           const current = counter;
-          await new Promise((resolve) => setTimeout(resolve, 10));
+          await gates[index].promise;
           counter = current + 1;
           return counter;
         });
       };
 
-      const results = await Promise.all([increment(), increment(), increment()]);
+      const done = Promise.all([increment(0), increment(1), increment(2)]);
+      for (const gate of gates) {
+        gate.open();
+        await Promise.resolve();
+      }
+      const results = await done;
 
       expect(counter).toBe(3);
       expect(results).toEqual([1, 2, 3]);
@@ -180,14 +200,16 @@ describe('Concurrency Control', () => {
 
     it('should execute operations in order', async () => {
       const results: number[] = [];
+      const first = createGate();
+      const second = createGate();
 
       const promises = [
         queue.enqueue(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 30));
+          await first.promise;
           results.push(1);
         }),
         queue.enqueue(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 10));
+          await second.promise;
           results.push(2);
         }),
         queue.enqueue(async () => {
@@ -195,6 +217,10 @@ describe('Concurrency Control', () => {
         }),
       ];
 
+      second.open();
+      await Promise.resolve();
+      expect(results).toEqual([]);
+      first.open();
       await Promise.all(promises);
 
       expect(results).toEqual([1, 2, 3]);
@@ -222,9 +248,10 @@ describe('Concurrency Control', () => {
 
     it('should track queue length', async () => {
       expect(queue.length).toBe(0);
+      const first = createGate();
 
       const promise1 = queue.enqueue(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await first.promise;
       });
 
       // Queue might be processing already
@@ -234,29 +261,34 @@ describe('Concurrency Control', () => {
       // Length should be at least 1 (might be 2 if first is still processing)
       expect(queue.length).toBeGreaterThanOrEqual(0);
 
+      first.open();
       await Promise.all([promise1, promise2, promise3]);
 
       expect(queue.length).toBe(0);
     });
 
     it('should indicate when processing', async () => {
+      const started = createGate();
+      const finish = createGate();
       const longOperation = queue.enqueue(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        started.open();
+        await finish.promise;
       });
 
-      // Give it a moment to start processing
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await started.promise;
 
       expect(queue.isProcessing).toBe(true);
 
+      finish.open();
       await longOperation;
 
       expect(queue.isProcessing).toBe(false);
     });
 
     it('should clear queue', async () => {
-      queue.enqueue(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 100));
+      const first = createGate();
+      const firstDone = queue.enqueue(async () => {
+        await first.promise;
       });
       queue.enqueue(async () => {});
       queue.enqueue(async () => {});
@@ -264,6 +296,8 @@ describe('Concurrency Control', () => {
       queue.clear();
 
       expect(queue.length).toBe(0);
+      first.open();
+      await firstDone;
     });
 
     it('should handle multiple concurrent enqueues', async () => {
@@ -300,21 +334,27 @@ describe('Concurrency Control', () => {
     it('should prevent concurrent imports', async () => {
       const lock = new AsyncLock();
       const importResults: string[] = [];
+      const gates = [createGate(), createGate(), createGate()];
 
-      const simulateImport = async (id: string) => {
+      const simulateImport = async (id: string, index: number) => {
         return await lock.withLock(LOCK_KEYS.FOLDER_IMPORT, async () => {
           importResults.push(`start-${id}`);
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await gates[index].promise;
           importResults.push(`end-${id}`);
           return `imported-${id}`;
         });
       };
 
-      const results = await Promise.all([
-        simulateImport('A'),
-        simulateImport('B'),
-        simulateImport('C'),
+      const done = Promise.all([
+        simulateImport('A', 0),
+        simulateImport('B', 1),
+        simulateImport('C', 2),
       ]);
+      for (const gate of gates) {
+        gate.open();
+        await Promise.resolve();
+      }
+      const results = await done;
 
       // Imports should not interleave
       expect(importResults).toEqual(['start-A', 'end-A', 'start-B', 'end-B', 'start-C', 'end-C']);
@@ -325,44 +365,52 @@ describe('Concurrency Control', () => {
     it('should handle storage operations sequentially', async () => {
       const queue = new OperationQueue();
       let storageValue = 0;
+      const gates = [createGate(), createGate(), createGate()];
 
-      const writeOperation = async (value: number) => {
+      const writeOperation = async (value: number, index: number) => {
         return await queue.enqueue(async () => {
           // Simulate read-modify-write
           const current = storageValue;
-          await new Promise((resolve) => setTimeout(resolve, 10));
+          await gates[index].promise;
           storageValue = current + value;
           return storageValue;
         });
       };
 
-      const results = await Promise.all([writeOperation(1), writeOperation(2), writeOperation(3)]);
+      const done = Promise.all([writeOperation(1, 0), writeOperation(2, 1), writeOperation(3, 2)]);
+      for (const gate of gates) {
+        gate.open();
+        await Promise.resolve();
+      }
+      const results = await done;
 
       expect(storageValue).toBe(6); // 1 + 2 + 3
       expect(results).toEqual([1, 3, 6]);
     });
 
     it('should allow read operations while preventing writes', async () => {
-      const lock = new AsyncLock();
-      const data = { value: 100 };
+      vi.useFakeTimers();
+      try {
+        const lock = new AsyncLock();
+        const data = { value: 100 };
 
-      // Simulate concurrent reads (should be fast)
-      const readPromises = Array.from({ length: 5 }, () =>
-        lock.withLock(LOCK_KEYS.FOLDER_DATA_READ, async () => {
-          await new Promise((resolve) => setTimeout(resolve, 10));
-          return data.value;
-        }),
-      );
+        const readPromises = Array.from({ length: 5 }, () =>
+          lock.withLock(LOCK_KEYS.FOLDER_DATA_READ, async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            return data.value;
+          }),
+        );
 
-      const startTime = Date.now();
-      const results = await Promise.all(readPromises);
-      const duration = Date.now() - startTime;
+        const startTime = Date.now();
+        await vi.advanceTimersByTimeAsync(50);
+        const results = await Promise.all(readPromises);
+        const duration = Date.now() - startTime;
 
-      // All reads should return same value
-      expect(results).toEqual([100, 100, 100, 100, 100]);
-
-      // Should take at least ~50ms (5 * 10ms) since they're sequential, but allow slight timer inaccuracies (e.g. 49ms)
-      expect(duration).toBeGreaterThanOrEqual(45);
+        expect(results).toEqual([100, 100, 100, 100, 100]);
+        expect(duration).toBeGreaterThanOrEqual(50);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

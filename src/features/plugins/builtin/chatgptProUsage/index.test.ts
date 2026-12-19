@@ -287,8 +287,7 @@ describe('ChatGPT Pro usage', () => {
     const body = document.createElement('body');
     document.documentElement.append(body);
     mountComposer('Pro');
-    await new Promise((r) => setTimeout(r, 150));
-    expect(badgeText()).toBe('Pro messages used this week: 0');
+    await vi.waitFor(() => expect(badgeText()).toBe('Pro messages used this week: 0'));
   });
 
   it('measures a Pro Lite account against 50 and names the plan', async () => {
@@ -394,12 +393,10 @@ describe('ChatGPT Pro usage', () => {
     await start();
     setStep(trigger, '高');
     await settle();
-    await new Promise((r) => setTimeout(r, 150));
-    expect(badgeText()).toBeNull();
+    await vi.waitFor(() => expect(badgeText()).toBeNull());
 
     setStep(trigger, 'Pro');
-    await new Promise((r) => setTimeout(r, 150));
-    expect(badgeText()).toBe('Pro messages used this week: 0');
+    await vi.waitFor(() => expect(badgeText()).toBe('Pro messages used this week: 0'));
   });
 
   it('shows nothing until the page observer answers', async () => {

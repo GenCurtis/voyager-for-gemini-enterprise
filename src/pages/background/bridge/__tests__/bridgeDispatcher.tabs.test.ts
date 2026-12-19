@@ -235,7 +235,7 @@ describe('bridge dispatcher: conversation tabs and their mode', () => {
 
     const close = { ...task('conversation.close', 'T2'), params: { tabId } } as ValidatedBridgeTask;
     const closing = dispatcher.onTask(close);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
     expect(t.page.tabs.has(tabId)).toBe(true);
     expect(t.resultOf('T2')).toBeUndefined();
 

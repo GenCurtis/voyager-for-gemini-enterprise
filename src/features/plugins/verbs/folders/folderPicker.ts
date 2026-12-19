@@ -70,26 +70,26 @@ export function openFolderPicker(
   const previousFocus = document.activeElement;
 
   const overlay = document.createElement('div');
-  overlay.className = 'overlay';
+  overlay.className = 'gv-overlay';
   const dialog = document.createElement('div');
-  dialog.className = 'dialog';
+  dialog.className = 'gv-dialog';
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-labelledby', 'gv-chatgpt-folder-picker-title');
   const title = document.createElement('div');
-  title.className = 'title';
+  title.className = 'gv-title';
   title.id = 'gv-chatgpt-folder-picker-title';
   title.textContent = heading;
   const search = document.createElement('input');
   search.type = 'search';
-  search.className = 'search';
+  search.className = 'gv-search';
   search.placeholder = t('timelinePreviewSearch');
   search.setAttribute('aria-label', t('timelinePreviewSearch'));
   const list = document.createElement('div');
-  list.className = 'list';
+  list.className = 'gv-list';
   const cancel = document.createElement('button');
   cancel.type = 'button';
-  cancel.className = 'cancel';
+  cancel.className = 'gv-cancel';
   cancel.textContent = t('pm_cancel');
 
   let closed = false;
@@ -115,17 +115,17 @@ export function openFolderPicker(
         const { folder, level, path } = option;
         const item = document.createElement('button');
         item.type = 'button';
-        item.className = 'item';
+        item.className = 'gv-item';
         item.style.paddingInlineStart = `${level * 16 + 12}px`;
         item.dataset.folderId = folder.id;
         item.setAttribute('aria-label', path);
         const name = document.createElement('span');
-        name.className = 'name';
+        name.className = 'gv-name';
         name.textContent = folder.name;
         item.append(name);
         if (level > 0) {
           const location = document.createElement('span');
-          location.className = 'path';
+          location.className = 'gv-path';
           location.textContent = path;
           item.append(location);
         }
@@ -140,7 +140,7 @@ export function openFolderPicker(
     );
     if (visible.length === 0) {
       const empty = document.createElement('div');
-      empty.className = 'empty';
+      empty.className = 'gv-empty';
       empty.textContent = t('timelinePreviewNoResults');
       list.append(empty);
     }

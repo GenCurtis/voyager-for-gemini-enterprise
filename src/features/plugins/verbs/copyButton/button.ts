@@ -34,7 +34,7 @@ const ICON_SIZE = 16;
 
 const SHADOW_CSS = `
 :host { display: block; }
-.row { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.gv-row { display: flex; justify-content: flex-end; margin-bottom: 4px; }
 ${iconButtonCss('button')}`;
 
 export interface CopyButton {
@@ -54,7 +54,7 @@ export function createCopyButton(
   const style = doc.createElement('style');
   style.textContent = SHADOW_CSS;
   const row = doc.createElement('div');
-  row.className = 'row';
+  row.className = 'gv-row';
   const button = doc.createElement('button');
   button.type = 'button';
   button.append(createCopyIcon(ICON_SIZE));

@@ -136,8 +136,7 @@ export function Welcome() {
     document.title = t('welcomeTitle');
     document.documentElement.dir = isRTLLanguage(language) ? 'rtl' : 'ltr';
     document.documentElement.lang = language.replace('_', '-');
-    // `t` is derived from `language`; re-running on it alone is sufficient.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `t` is derived from `language`; re-running on `language` alone is sufficient
   }, [language]);
 
   const pinBrowser = pin.browser;

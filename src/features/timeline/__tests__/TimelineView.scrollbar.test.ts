@@ -29,7 +29,7 @@ describe('TimelineView scrollbar placement', () => {
     const { bar } = fixture();
     bar.style.setProperty('--gv-timeline-scrollbar-inset', '25px');
     bar.style.left = '100px';
-    const guide = mountTimelineStylePreview('is-ruler', bar);
+    const guide = mountTimelineStylePreview('gv-is-ruler', bar);
     try {
       guide.element.dir = 'rtl';
       expect(guide.element.style.left).toBe('100px');

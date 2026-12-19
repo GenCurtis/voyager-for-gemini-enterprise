@@ -44,7 +44,7 @@ function mermaidDiagram(exportImage: boolean): CodeBlockDiagram {
     name: 'mermaid',
     kind: 'mermaid',
     // The syntax-error card reads Gemini's colour token; give it the panel's.
-    css: '.diagram { --gemini-on-surface-variant: var(--gv-diagram-fg); }',
+    css: '.gv-diagram { --gemini-on-surface-variant: var(--gv-diagram-fg); }',
     matches: shouldRenderMermaid,
     prepare(next) {
       scheme = next;

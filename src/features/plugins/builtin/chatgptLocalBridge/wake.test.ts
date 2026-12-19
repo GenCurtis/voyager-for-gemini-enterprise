@@ -152,7 +152,7 @@ describe('op waits', () => {
     const cancel = defer(() => ran.push('cancelled'));
     defer(() => ran.push('second'));
     cancel();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(ran).toEqual(['first', 'second']);
   });

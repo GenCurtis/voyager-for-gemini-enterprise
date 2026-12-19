@@ -25,8 +25,10 @@ interface ActionUserSettingsApi {
 }
 
 function getActionApi(): ActionUserSettingsApi | undefined {
-  const polyfilled = (browser as unknown as { action?: ActionUserSettingsApi }).action;
-  if (polyfilled?.getUserSettings) return polyfilled;
+  if ('action' in browser && browser.action && typeof browser.action === 'object') {
+    const polyfilled = browser.action as ActionUserSettingsApi;
+    if (polyfilled.getUserSettings) return polyfilled;
+  }
   return (globalThis as { chrome?: { action?: ActionUserSettingsApi } }).chrome?.action;
 }
 

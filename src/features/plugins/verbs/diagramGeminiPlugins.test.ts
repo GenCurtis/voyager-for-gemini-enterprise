@@ -145,7 +145,7 @@ function activate(kind: Kind): PluginScope {
 
 const panelOf = (reply: Element) => reply.querySelector<HTMLElement>('.gv-diagram-panel');
 const targetOf = (reply: Element) =>
-  panelOf(reply)?.shadowRoot?.querySelector<HTMLElement>('.diagram') ?? null;
+  panelOf(reply)?.shadowRoot?.querySelector<HTMLElement>('.gv-diagram') ?? null;
 const whenDrawn = (kind: Kind, reply: Element) =>
   vi.waitFor(
     () => {

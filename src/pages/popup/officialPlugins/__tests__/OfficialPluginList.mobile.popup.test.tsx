@@ -8,7 +8,7 @@ import { StorageKeys } from '@/core/types/common';
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
 import { loadTranslations } from '@/utils/translations';
 
-import Popup from '../../Popup';
+import { Popup } from '../../Popup';
 import { extensionApi, popupRows, resetPopupBrowser } from './popupHarness';
 
 const en = await loadTranslations('en');

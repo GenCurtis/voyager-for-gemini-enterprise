@@ -57,9 +57,9 @@ let session: GeminiFolderSession | null;
 let folderReads: number;
 
 async function pass(): Promise<void> {
-  await settle(20);
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
-  await settle(20);
+  await settle(0);
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  for (let i = 0; i < 6; i += 1) await settle(0);
 }
 
 async function keyOf(account: string): Promise<string> {
@@ -141,10 +141,15 @@ it.each([
   const { handOffNewChatFolder, pendingNewChatFolder } = await import('../pendingFolder');
   handOffNewChatFolder('gone');
   await openNewChat();
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  const settled = folderReads;
-
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  let settled: number;
+  try {
+    await vi.advanceTimersByTimeAsync(300);
+    settled = folderReads;
+    await vi.advanceTimersByTimeAsync(300);
+  } finally {
+    vi.useRealTimers();
+  }
   await pass();
 
   // Each load announced the folders ready, which must not start another load.
@@ -174,8 +179,13 @@ it("never puts one account's folder instructions into another account's chat", a
   memory.writes.length = 0;
   input.textContent = 'hello';
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  window.history.pushState({}, '', '/u/1/app/abcdef0123456789');
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    window.history.pushState({}, '', '/u/1/app/abcdef0123456789');
+    await vi.advanceTimersByTimeAsync(700);
+  } finally {
+    vi.useRealTimers();
+  }
   await pass();
 
   expect(input.textContent).toBe('hello');
@@ -196,10 +206,15 @@ const option = (name: string) =>
   );
 
 async function send(input: HTMLElement, text: string): Promise<void> {
-  input.textContent = text;
-  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  window.history.pushState({}, '', '/u/1/app/abcdef0123456789');
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    input.textContent = text;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    window.history.pushState({}, '', '/u/1/app/abcdef0123456789');
+    await vi.advanceTimersByTimeAsync(700);
+  } finally {
+    vi.useRealTimers();
+  }
   await pass();
 }
 
@@ -214,10 +229,12 @@ it("keeps a folder chosen before Gemini's account control appears, with isolatio
   await send(input, 'hello');
 
   expect(input.textContent).toContain('Be brief.');
-  const stored = memory.values.local.get(KEY) as FolderData;
-  expect(stored.folderContents.work.map((entry) => entry.conversationId)).toEqual([
-    'abcdef0123456789',
-  ]);
+  await vi.waitFor(() => {
+    const stored = memory.values.local.get(KEY) as FolderData;
+    expect(stored.folderContents.work.map((entry) => entry.conversationId)).toEqual([
+      'abcdef0123456789',
+    ]);
+  });
 });
 
 it("never files another account's chat from options listed before the account switched", async () => {
@@ -267,7 +284,10 @@ it("never owns one account's options by the account that took the page while the
   // The new account can still load and choose its own options after the old load was dropped.
   vi.mocked(session!.getFolders).mockRestore();
   chip()!.click();
-  await pick('Home');
+  await pass();
+  chip()!.click();
+  await vi.waitFor(() => expect(option('Home')).toBeDefined());
+  option('Home')!.click();
   expect(chip()?.dataset.selected).toBe('home');
   await send(input, 'hello');
 

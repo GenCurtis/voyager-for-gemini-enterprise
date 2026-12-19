@@ -1,5 +1,7 @@
 import { getTranslationSyncUnsafe } from '@/utils/i18n';
 
+import { folderDebugLevel } from './folderManagerDebug';
+
 export { extractMenuItemVisibleText } from '@/features/folder/nativeMenuLabels';
 
 /** Timing and polling shared by the native menu, item and confirm steps. */
@@ -27,13 +29,7 @@ export type PollOutcome = 'clicked' | 'stale' | 'timeout' | 'lost';
 export type FindResult = FoundButton | null | 'lost';
 
 export function menuDebug(level: 'log' | 'warn', ...args: unknown[]): void {
-  try {
-    if (localStorage.getItem('gvFolderDebug') === '1') {
-      console[level]('[FolderManager]', ...args);
-    }
-  } catch {
-    // localStorage may be unavailable in private browsing.
-  }
+  folderDebugLevel(level, ...args);
 }
 
 /** Delete/confirm labels from i18n, so no locale's wording is hardcoded. */

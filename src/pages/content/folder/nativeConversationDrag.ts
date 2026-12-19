@@ -1,3 +1,4 @@
+import { folderDebugLevel as debug } from './folderManagerDebug';
 import { extractConversationData, extractConversationId } from './nativeConversationIds';
 import { extractNativeDragTitle } from './nativeConversationTitles';
 import {
@@ -34,14 +35,6 @@ export type NativeRowSelection = {
   findConversationElement: (conversationId: string) => HTMLElement | null;
   setDragImage: (event: DragEvent, label: string) => void;
 };
-
-function debug(level: 'log' | 'warn', ...args: unknown[]): void {
-  try {
-    if (localStorage.getItem('gvFolderDebug') === '1') console[level]('[FolderManager]', ...args);
-  } catch {
-    /* Debugging must not affect dragging. */
-  }
-}
 
 /** A selected chat's row: in the folder panel, else in Gemini's own list. */
 export function findConversationElement(

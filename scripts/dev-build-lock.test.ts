@@ -174,5 +174,5 @@ describe('dev build lock', () => {
     const next = await acquireDevBuildLock('test', { port, foreignProbeLimit: 1 });
     await next.release();
     client.destroy();
-  }, 5000);
+  });
 });

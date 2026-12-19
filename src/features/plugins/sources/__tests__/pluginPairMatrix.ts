@@ -67,20 +67,6 @@ const report = console.warn.bind(console);
 
 const SEND_SITES: ReadonlySet<string> = new Set<SendSiteId>(['gemini', 'aistudio']);
 
-export interface PairSkip {
-  /** Short plugin ids, in either order. */
-  readonly pair: readonly [string, string];
-  /** Which of the pair's checks to skip. */
-  readonly check: 'dom' | 'keys-order' | 'keys-owner';
-  /** What fails, and where the fix belongs. */
-  readonly todo: string;
-}
-
-export interface PairMatrixOptions {
-  /** Known bugs owned elsewhere: their cases are skipped and named, the rest stay asserted. */
-  readonly skip?: readonly PairSkip[];
-}
-
 interface PluginCase {
   readonly manifest: PluginManifest;
   /** The id without its `voyager.<site>-` prefix, for test names. */
@@ -173,27 +159,13 @@ function sharedResource(a: PluginManifest, b: PluginManifest): string | undefine
   return claimedResources(b).find((resource) => held.has(resource));
 }
 
-function skipFor(
-  skips: readonly PairSkip[],
-  check: PairSkip['check'],
-  a: string,
-  b: string,
-): PairSkip | undefined {
-  return skips.find(
-    (skip) =>
-      skip.check === check &&
-      ((skip.pair[0] === a && skip.pair[1] === b) || (skip.pair[0] === b && skip.pair[1] === a)),
-  );
-}
-
 function ownsComposerKeys(plugin: PluginCase): boolean {
   return handlers(plugin.manifest).some((handler) => COMPOSER_KEY_OWNERS.has(handler));
 }
 
-export function definePluginPairMatrix(siteId: string, options: PairMatrixOptions = {}): void {
+export function definePluginPairMatrix(siteId: string): void {
   const page = sitePage(siteId);
   const adapter = requireBundledSiteAdapter(siteId);
-  const skips = options.skip ?? [];
 
   describe(`${siteId} plugin pairs`, async () => {
     const manifests = (await new BundledCatalogPluginSource().list()).filter(
@@ -360,12 +332,7 @@ export function definePluginPairMatrix(siteId: string, options: PairMatrixOption
     );
 
     for (const [a, b] of pairs) {
-      const skip = skipFor(skips, 'dom', a.short, b.short);
       const title = `${siteId}: ${a.short} + ${b.short} toggle in every enable and disable order on one page and tear down clean`;
-      if (skip) {
-        it.skip(`${title} — TODO: ${skip.todo}`, () => {});
-        continue;
-      }
       it(title, async () => {
         const onlyA = await aloneReference(a);
         const onlyB = await aloneReference(b);
@@ -457,29 +424,20 @@ export function definePluginPairMatrix(siteId: string, options: PairMatrixOption
       if (owners.length <= 1) {
         const reference = owners[0]?.short ?? 'the host page';
         const title = `${siteId}: ${a.short} + ${b.short} end Enter, Shift+Enter and Ctrl+Enter as ${reference} alone does`;
-        const skip = skipFor(skips, 'keys-owner', a.short, b.short);
-        if (!skip) {
-          it(title, async () => {
-            const alone = await probeKeys(owners);
-            expect(await probeKeys([a, b]), `${a.short} first`).toEqual(alone);
-            expect(await probeKeys([b, a]), `${b.short} first`).toEqual(alone);
-          });
-          continue;
-        }
-        it.skip(`${title} — TODO: ${skip.todo}`, () => {});
+        it(title, async () => {
+          const alone = await probeKeys(owners);
+          expect(await probeKeys([a, b]), `${a.short} first`).toEqual(alone);
+          expect(await probeKeys([b, a]), `${b.short} first`).toEqual(alone);
+        });
+        continue;
       }
 
-      // Two owners, or a skipped reference check, still need a direct comparison.
-      const orderSkip = skipFor(skips, 'keys-order', a.short, b.short);
+      // Two owners need a direct comparison of both mount orders.
       const orderTitle = `${siteId}: ${a.short} + ${b.short} handle Enter, Shift+Enter and Ctrl+Enter the same in both mount orders`;
-      if (orderSkip) it.skip(`${orderTitle} — TODO: ${orderSkip.todo}`, () => {});
-      else
-        it(orderTitle, async () => {
-          const ab = await probeKeys([a, b]);
-          expect(await probeKeys([b, a]), `${b.short} first ends like ${a.short} first`).toEqual(
-            ab,
-          );
-        });
+      it(orderTitle, async () => {
+        const ab = await probeKeys([a, b]);
+        expect(await probeKeys([b, a]), `${b.short} first ends like ${a.short} first`).toEqual(ab);
+      });
     }
   });
 }

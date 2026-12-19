@@ -14,17 +14,17 @@ function root(): ShadowRoot {
 }
 
 function renderedRows(): Row[] {
-  return [...root().querySelectorAll<HTMLButtonElement>('.item')].map((item) => ({
+  return [...root().querySelectorAll<HTMLButtonElement>('.gv-item')].map((item) => ({
     id: item.dataset.folderId ?? '',
     padding: item.style.paddingInlineStart,
     label: item.getAttribute('aria-label') ?? '',
-    path: item.querySelector('.path')?.textContent ?? null,
-    name: item.querySelector('.name')?.textContent ?? '',
+    path: item.querySelector('.gv-path')?.textContent ?? null,
+    name: item.querySelector('.gv-name')?.textContent ?? '',
   }));
 }
 
 function type(query: string): void {
-  const search = root().querySelector<HTMLInputElement>('.search')!;
+  const search = root().querySelector<HTMLInputElement>('.gv-search')!;
   search.value = query;
   search.dispatchEvent(new Event('input'));
 }
@@ -149,20 +149,20 @@ describe('site folder picker listing', () => {
     expect(renderedRows().map((row) => row.id)).toEqual(['f']);
     type('zzz');
     expect(renderedRows()).toEqual([]);
-    expect(root().querySelector('.empty')).not.toBeNull();
+    expect(root().querySelector('.gv-empty')).not.toBeNull();
     type('');
     expect(renderedRows().map((row) => row.id)).toEqual(['h', 'w', 'f']);
-    expect(root().querySelector('.empty')).toBeNull();
+    expect(root().querySelector('.gv-empty')).toBeNull();
   });
 
   it('selects the folder of a row reused across searches', () => {
     const onSelect = vi.fn();
     const folders = randomFolders(5, 12);
     openFolderPicker({ folders, folderContents: {} }, onSelect);
-    const first = root().querySelector<HTMLButtonElement>('.item')!;
+    const first = root().querySelector<HTMLButtonElement>('.gv-item')!;
     type('zzz');
     type('');
-    expect(root().querySelector('.item')).toBe(first);
+    expect(root().querySelector('.gv-item')).toBe(first);
     first.click();
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(first.dataset.folderId);

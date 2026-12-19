@@ -8,6 +8,7 @@ import type { FolderNavigation } from './FolderNavigation';
 import type { FolderSidebarRuntime } from './FolderSidebarRuntime';
 import type { FolderStore } from './FolderStore';
 import type { TreeActions } from './floatingTree/shared';
+import { folderDebugLevel as debug } from './folderManagerDebug';
 import {
   type NativeRowSelection,
   bindNativeConversationRow,
@@ -41,14 +42,6 @@ export interface FolderSelectionOptions {
   };
   /** Folder chats joined or left the selection: the tree shows them again. */
   onFolderSelectionChange(): void;
-}
-
-function debug(level: 'log' | 'warn', ...args: unknown[]): void {
-  try {
-    if (localStorage.getItem('gvFolderDebug') === '1') console[level]('[FolderManager]', ...args);
-  } catch {
-    /* Debugging must not affect interaction. */
-  }
 }
 
 /** Shares selection, drag state and batch actions across native and folder rows. */

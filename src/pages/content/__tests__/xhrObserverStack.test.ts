@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runClassicScript } from '@/tests/runClassicScript';
+
 // The response flag may arrive before the shared hook or later via the page loader.
 const OBSERVERS = [
   'response-complete-observer.js',
@@ -34,8 +36,7 @@ function resetPage(): void {
 
 const stream = 'https://gemini.google.com/_/BardChatUi/data/StreamGenerate';
 function install(source: string): void {
-  // oxlint-disable-next-line no-eval -- these are the packaged classic page scripts
-  (0, eval)(source);
+  runClassicScript(source);
 }
 describe('shared Gemini network observer', () => {
   beforeEach(() => {

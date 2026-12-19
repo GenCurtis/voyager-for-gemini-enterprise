@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runClassicScript } from '@/tests/runClassicScript';
+
 const scriptPath = resolve(process.cwd(), 'public/response-complete-observer.js');
 const observerScript = readFileSync(scriptPath, 'utf-8');
 const SOURCE = 'gemini-voyager-response-complete-observer';
@@ -13,8 +15,7 @@ const networkScript = readFileSync(
 );
 
 function installObserver(): void {
-  // oxlint-disable-next-line no-eval -- evaluating the observer under test is what this suite exercises
-  (0, eval)(observerScript + '\n' + networkScript);
+  runClassicScript(observerScript + '\n' + networkScript);
 }
 
 function createResponseWithCloneSpy(): Response & { cloneSpy: ReturnType<typeof vi.fn> } {

@@ -50,7 +50,7 @@ function activate(): void {
 const blockOf = (reply: Element) => reply.querySelector<HTMLElement>(CODE_BLOCK)!;
 const panelOf = (reply: Element) => reply.querySelector<HTMLElement>('.gv-diagram-panel');
 const diagramOf = (reply: Element) =>
-  panelOf(reply)?.shadowRoot?.querySelector<HTMLElement>('.diagram') ?? null;
+  panelOf(reply)?.shadowRoot?.querySelector<HTMLElement>('.gv-diagram') ?? null;
 const timingDiagram = (reply: Element) => diagramOf(reply)?.querySelector('svg') ?? null;
 
 beforeEach(() => {

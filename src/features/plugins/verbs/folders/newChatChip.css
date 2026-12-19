@@ -34,7 +34,7 @@
   box-sizing: border-box;
 }
 
-.chip {
+.gv-chip {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -60,7 +60,7 @@
   overflow: hidden;
 }
 
-.chip[data-empty] {
+.gv-chip[data-empty] {
   border-style: dashed;
   background: transparent;
   color: var(--gv-chip-muted);
@@ -97,7 +97,7 @@ button:disabled {
   padding-inline: 10px;
 }
 
-.chip:not([data-empty]) .pick {
+.gv-chip:not([data-empty]) .pick {
   padding-inline-end: 6px;
 }
 
@@ -106,7 +106,7 @@ button:disabled {
   flex: none;
 }
 
-.label {
+.gv-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,6 +133,6 @@ button:disabled {
   display: none;
 }
 
-:host([data-gv-rtl]) .chip {
+:host([data-gv-rtl]) .gv-chip {
   direction: rtl;
 }

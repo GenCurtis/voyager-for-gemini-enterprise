@@ -130,48 +130,63 @@ describe('TimelinePreviewPanel', () => {
 
   describe('search filtering', () => {
     it('filters by substring (case-insensitive)', async () => {
-      panel.updateMarkers(makeMarkers(10));
-      panel.open();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        panel.updateMarkers(makeMarkers(10));
+        panel.open();
 
-      const input = document.querySelector('.timeline-preview-search input') as HTMLInputElement;
-      input.value = 'number 3';
-      input.dispatchEvent(new Event('input'));
+        const input = document.querySelector('.timeline-preview-search input') as HTMLInputElement;
+        input.value = 'number 3';
+        input.dispatchEvent(new Event('input'));
 
-      // Wait for debounce
-      await new Promise((resolve) => setTimeout(resolve, 250));
+        // Advance past search debounce
+        await vi.advanceTimersByTimeAsync(250);
 
-      const items = document.querySelectorAll('.timeline-preview-item');
-      expect(items.length).toBe(1);
-      expect(items[0]?.querySelector('.timeline-preview-text')?.textContent).toContain('3');
+        const items = document.querySelectorAll('.timeline-preview-item');
+        expect(items.length).toBe(1);
+        expect(items[0]?.querySelector('.timeline-preview-text')?.textContent).toContain('3');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('shows all items when search is cleared', async () => {
-      panel.updateMarkers(makeMarkers(5));
-      panel.open();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        panel.updateMarkers(makeMarkers(5));
+        panel.open();
 
-      const input = document.querySelector('.timeline-preview-search input') as HTMLInputElement;
-      input.value = 'number 1';
-      input.dispatchEvent(new Event('input'));
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      expect(document.querySelectorAll('.timeline-preview-item').length).toBe(1);
+        const input = document.querySelector('.timeline-preview-search input') as HTMLInputElement;
+        input.value = 'number 1';
+        input.dispatchEvent(new Event('input'));
+        await vi.advanceTimersByTimeAsync(250);
+        expect(document.querySelectorAll('.timeline-preview-item').length).toBe(1);
 
-      input.value = '';
-      input.dispatchEvent(new Event('input'));
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      expect(document.querySelectorAll('.timeline-preview-item').length).toBe(5);
+        input.value = '';
+        input.dispatchEvent(new Event('input'));
+        await vi.advanceTimersByTimeAsync(250);
+        expect(document.querySelectorAll('.timeline-preview-item').length).toBe(5);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('shows "No results" when search has no match', async () => {
-      panel.updateMarkers(makeMarkers(3));
-      panel.open();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        panel.updateMarkers(makeMarkers(3));
+        panel.open();
 
-      const input = document.querySelector('.timeline-preview-search input') as HTMLInputElement;
-      input.value = 'zzzznonexistent';
-      input.dispatchEvent(new Event('input'));
-      await new Promise((resolve) => setTimeout(resolve, 250));
+        const input = document.querySelector('.timeline-preview-search input') as HTMLInputElement;
+        input.value = 'zzzznonexistent';
+        input.dispatchEvent(new Event('input'));
+        await vi.advanceTimersByTimeAsync(250);
 
-      const empty = document.querySelector('.timeline-preview-empty');
-      expect(empty?.textContent).toBe('No results');
+        const empty = document.querySelector('.timeline-preview-empty');
+        expect(empty?.textContent).toBe('No results');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

@@ -171,6 +171,7 @@ export class SidebarActivityList {
     text.className = 'gv-folder-activity-text';
 
     const title = document.createElement('span');
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Gemini Design System owns gds-label-l typography class
     title.className = 'gv-conversation-title gds-label-l';
     title.textContent = conversation.title;
 

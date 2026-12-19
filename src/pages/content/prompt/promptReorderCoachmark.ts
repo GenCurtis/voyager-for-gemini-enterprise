@@ -96,8 +96,7 @@ const showDebugPromptReorderCoachmark = () => void maybeShowPromptReorderCoachma
 // Debug from the page console:
 // document.dispatchEvent(new Event('gv:debug:promptReorderCoachmark'))
 try {
-  (window as unknown as Record<string, unknown>).__gvPromptReorderCoachmark =
-    showDebugPromptReorderCoachmark;
+  window.__gvPromptReorderCoachmark = showDebugPromptReorderCoachmark;
   document.addEventListener(PROMPT_REORDER_COACHMARK_DEBUG_EVENT, showDebugPromptReorderCoachmark);
 } catch {
   /* ignore */

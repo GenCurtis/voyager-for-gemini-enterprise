@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runClassicScript } from '@/tests/runClassicScript';
+
 import {
   ACCOUNT_CONTENT_SOURCE,
   ACCOUNT_OBSERVER_SOURCE,
@@ -91,8 +93,7 @@ let installedListeners: EventListenerOrEventListenerObject[] = [];
 
 function install(): void {
   const add = vi.spyOn(window, 'addEventListener');
-  // oxlint-disable-next-line no-eval -- evaluating the page script under test is what this suite exercises
-  (0, eval)(observerScript);
+  runClassicScript(observerScript);
   installedListeners = add.mock.calls.map((call) => call[1]);
   add.mockRestore();
 }

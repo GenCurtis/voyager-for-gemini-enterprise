@@ -421,7 +421,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Structural check shared by load, migration and backup recovery; legacy metadata stays optional. */
-export function validateFolderData(data: unknown): boolean {
+export function validateFolderData(data: unknown): data is FolderData {
   if (!isRecord(data) || !Array.isArray(data.folders) || !isRecord(data.folderContents))
     return false;
   const contents = data.folderContents;

@@ -2,7 +2,7 @@
  * Reusable feature coachmark (src/pages/content/coachmark)
  * Scrim + anchored bubble + optional inline switch. Colours come from the page
  * ui tokens (005-ui-tokens.css), which follow `html[data-gv-scheme]`, so one
- * rule set serves every site. Entrance via the `--show` class (added on rAF).
+ * rule set serves every site. Entrance via the `gv-coach-show` class (added on rAF).
  * ========================================================================== */
 .gv-coach-scrim {
   position: fixed;
@@ -13,7 +13,7 @@
   pointer-events: none;
   transition: opacity 180ms ease;
 }
-.gv-coach-scrim.--show {
+.gv-coach-scrim.gv-coach-show {
   opacity: 1;
 }
 
@@ -29,12 +29,12 @@
 .gv-coach-reveal.gv-coach-reveal-interactive {
   pointer-events: auto;
 }
-.gv-coach-reveal.--show {
+.gv-coach-reveal.gv-coach-show {
   opacity: 1;
 }
 /* A quiet accent ring on the previewed usage pill, held still: the bubble
    already points at it, so it needs no pulse. */
-.gv-usage-pill.gv-usage-preview.gv-coach-reveal.--show {
+.gv-usage-pill.gv-usage-preview.gv-coach-reveal.gv-coach-show {
   box-shadow:
     0 6px 22px oklch(0 0 0 / 0.28),
     0 0 0 2px color-mix(in srgb, var(--gv-pm-brand, var(--gv-pm-brand-default)) 45%, transparent);
@@ -71,7 +71,7 @@
     transform 180ms ease,
     border-color 180ms ease;
 }
-.gv-coach.--show {
+.gv-coach.gv-coach-show {
   opacity: 1;
   transform: translateY(0);
 }

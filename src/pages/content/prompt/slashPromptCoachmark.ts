@@ -116,8 +116,7 @@ const showDebugSlashPromptCoachmark = () => void maybeShowSlashPromptCoachmark({
 // Debug from the page console:
 // document.dispatchEvent(new Event('gv:debug:slashPromptCoachmark'))
 try {
-  (window as unknown as Record<string, unknown>).__gvSlashPromptCoachmark =
-    showDebugSlashPromptCoachmark;
+  window.__gvSlashPromptCoachmark = showDebugSlashPromptCoachmark;
   document.addEventListener(SLASH_PROMPT_COACHMARK_DEBUG_EVENT, showDebugSlashPromptCoachmark);
 } catch {
   /* ignore */

@@ -318,7 +318,12 @@ describe('research pack templates in the panel', () => {
       chooseFile(templateFile([{ name: 'A', text: 'B', tags: [TAG] }]));
       stop?.();
       stop = null;
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        await vi.advanceTimersByTimeAsync(50);
+      } finally {
+        vi.useRealTimers();
+      }
 
       expect(abort).toHaveBeenCalled();
       expect(load).not.toHaveBeenCalled();

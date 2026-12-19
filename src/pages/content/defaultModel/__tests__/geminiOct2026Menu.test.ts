@@ -97,8 +97,8 @@ describe("Gemini's October 2026 model menu", () => {
     expect(storageWrites()).toContainEqual({
       gvDefaultThinkingLevel: { index: 2, label: 'High', mode: 'extended' },
     });
-    expect(star(rows.high)?.classList.contains('is-default')).toBe(true);
-    expect(star(rows.medium)?.classList.contains('is-default')).toBe(false);
+    expect(star(rows.high)?.classList.contains('gv-is-default')).toBe(true);
+    expect(star(rows.medium)?.classList.contains('gv-is-default')).toBe(false);
     expect(storageWrites().some((payload) => 'gvDefaultModel' in payload)).toBe(false);
   });
 
@@ -114,7 +114,7 @@ describe("Gemini's October 2026 model menu", () => {
     await vi.advanceTimersByTimeAsync(500);
 
     const isDefault = (row: HTMLElement) =>
-      row.querySelector('.gv-default-star-btn')?.classList.contains('is-default');
+      row.querySelector('.gv-default-star-btn')?.classList.contains('gv-is-default');
     expect(isDefault(rows.high)).toBe(true);
     expect(isDefault(rows.medium)).toBe(false);
     expect(isDefault(rows.low)).toBe(false);

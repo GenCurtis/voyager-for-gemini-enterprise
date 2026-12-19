@@ -61,7 +61,7 @@ export abstract class FolderRepositoryLoads extends FolderRepositoryUndo {
     let applied = false; // a valid read or recovery applied
     let recovering = false; // recovery's own write supersedes this read; it is not discarded
     try {
-      let loadedData: FolderData | null;
+      let loadedData: FolderData | string | null;
       try {
         loadedData = await this.storage.loadData(session.storageKey);
         if (!(await this.fence.check()) || !isCurrent()) return;

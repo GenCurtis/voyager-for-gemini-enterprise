@@ -281,7 +281,7 @@ describe('PluginScope', () => {
     it('concurrent remover and dispose() share one settlement', async () => {
       scope = new PluginScope();
       const once = vi.fn(async () => {
-        await new Promise((r) => setTimeout(r, 5));
+        await new Promise((r) => setTimeout(r, 0));
       });
       const remove = scope.effect(() => once);
       await Promise.all([remove(), scope.dispose()]);
@@ -327,7 +327,7 @@ describe('PluginScope', () => {
       expect(() =>
         scope.effect(function* () {
           yield async () => {
-            await new Promise((r) => setTimeout(r, 5));
+            await new Promise((r) => setTimeout(r, 0));
             rolledBack = true;
           };
           throw new Error('mid-way');

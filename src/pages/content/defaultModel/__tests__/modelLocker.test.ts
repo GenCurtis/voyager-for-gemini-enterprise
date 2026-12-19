@@ -138,7 +138,7 @@ describe('default model plugin lifecycle', () => {
       item.setAttribute('role', 'menuitemradio');
       item.innerHTML = `<div class="title-and-description"><div class="mode-title">Pro</div></div>`;
       const staleStar = document.createElement('button');
-      staleStar.className = 'gv-default-star-btn is-default';
+      staleStar.className = 'gv-default-star-btn gv-is-default';
       item.appendChild(staleStar);
       stalePane.appendChild(item);
       document.body.appendChild(stalePane);

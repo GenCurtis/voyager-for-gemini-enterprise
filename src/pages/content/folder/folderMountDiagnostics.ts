@@ -1,3 +1,9 @@
+import {
+  type DiagnosticRow,
+  describeIdShape,
+  formatHistogram,
+  registerSiteCheckDiagnostics,
+} from '@/core/services/siteCheckDiagnostics';
 /**
  * The site check's evidence for where the Gemini folders mount (#1113). The
  * rebuilt sidebar cannot be reproduced here, so each check reports what the
@@ -5,12 +11,7 @@
  * ids' shapes, and the rows' ancestry up to the sidenav without classes.
  * Counts, closed words and shapes only: no title, text, id value or URL.
  */
-import {
-  type DiagnosticRow,
-  describeIdShape,
-  formatHistogram,
-  registerSiteCheckDiagnostics,
-} from '@/core/services/siteCheckDiagnostics';
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 import { buildSkeleton, describeElement } from '@/features/plugins/verbs/siteCheck/skeleton';
 
 import type { FolderMountStatus } from './FolderSidebarRuntime';
@@ -87,9 +88,7 @@ function chainStructure(row: HTMLElement, top: HTMLElement | null): string[] {
 function headingsAbove(list: HTMLElement | null, sidenav: HTMLElement | null): number | null {
   if (!list || !sidenav) return null;
   return Array.from(sidenav.querySelectorAll(HEADING)).filter(
-    (heading) =>
-      !list.contains(heading) &&
-      (heading.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    (heading) => !list.contains(heading) && followsInComposedTree(heading, list),
   ).length;
 }
 

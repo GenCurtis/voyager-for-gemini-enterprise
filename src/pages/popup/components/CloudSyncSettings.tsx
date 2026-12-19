@@ -414,7 +414,7 @@ export function CloudSyncSettings({ sourceTabId }: CloudSyncSettingsProps = {}) 
             variant="ghost"
             size="sm"
             className="text-muted-foreground hover:text-destructive w-full text-xs"
-            onClick={handleDeleteICloudBackup}
+            onClick={(event) => void handleDeleteICloudBackup(event.currentTarget)}
             disabled={busy || isDeletingICloudBackup}
           >
             {isDeletingICloudBackup ? t('syncDeletingICloudBackup') : t('syncDeleteICloudBackup')}

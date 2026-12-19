@@ -154,7 +154,7 @@ describe('folder Activity view', () => {
     const container = harness.runtime.panel;
     const bell = container?.querySelector<HTMLButtonElement>('.gv-folder-activity-toggle');
     expect(bell?.getAttribute('aria-pressed')).toBe('true');
-    expect(bell?.classList.contains('is-active')).toBe(true);
+    expect(bell?.classList.contains('gv-is-active')).toBe(true);
     expect(bell?.title).toBe('folder_activity_turn_off');
     const bellIcon = bell?.querySelector<SVGSVGElement>('.lucide-bell');
     expect(bellIcon?.getAttribute('viewBox')).toBe('0 0 24 24');

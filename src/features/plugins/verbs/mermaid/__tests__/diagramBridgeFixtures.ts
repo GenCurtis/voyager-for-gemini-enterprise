@@ -23,7 +23,7 @@ export const panelOf = (root: Element) => root.querySelector<HTMLElement>('.gv-d
 export const toolbarButtons = (root: Element) =>
   Array.from(panelOf(root)?.shadowRoot?.querySelectorAll('button') ?? []);
 export const drawn = (root: Element) =>
-  panelOf(root)?.shadowRoot?.querySelector('.diagram')?.textContent ?? null;
+  panelOf(root)?.shadowRoot?.querySelector('.gv-diagram')?.textContent ?? null;
 /** A ChatGPT reply with a `pre` code block, as the mermaid primitive's own tests model it. */
 export function chatgptReply(source: string, { inList = false } = {}): HTMLElement {
   const reply = document.createElement('div');

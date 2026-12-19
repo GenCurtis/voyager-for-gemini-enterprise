@@ -144,7 +144,7 @@
   color: var(--gv-theme-text, var(--gv-ui-text));
 }
 
-.gv-pm-panel[data-gv-theme] .gv-pm-lock.active {
+.gv-pm-panel[data-gv-theme] .gv-pm-lock.gv-active {
   background: var(--gv-pm-brand-soft);
   border-color: var(--gv-pm-brand, var(--gv-pm-brand-default));
   color: var(--gv-pm-brand-ink);
@@ -179,7 +179,7 @@
   color: var(--gv-theme-text, var(--gv-ui-text));
 }
 
-.gv-pm-panel[data-gv-theme] .gv-pm-tag.active {
+.gv-pm-panel[data-gv-theme] .gv-pm-tag.gv-active {
   background: var(--gv-pm-brand-soft);
   color: var(--gv-pm-brand-ink);
 }

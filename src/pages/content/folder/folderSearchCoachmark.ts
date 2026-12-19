@@ -107,8 +107,7 @@ const showDebugFolderSearchCoachmark = () => void maybeShowFolderSearchCoachmark
 // Debug: from the normal page console, run:
 // document.dispatchEvent(new Event('gv:debug:folderSearchCoachmark'))
 try {
-  (window as unknown as Record<string, unknown>).__gvFolderSearchCoachmark =
-    showDebugFolderSearchCoachmark;
+  window.__gvFolderSearchCoachmark = showDebugFolderSearchCoachmark;
   document.addEventListener(FOLDER_SEARCH_COACHMARK_DEBUG_EVENT, showDebugFolderSearchCoachmark);
 } catch {
   /* ignore */

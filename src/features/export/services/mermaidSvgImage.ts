@@ -86,10 +86,9 @@ export async function rasterizeMermaidSvgImages(container: ParentNode): Promise<
   for (const svg of svgs) {
     const stage = document.createElement('div');
     const wrapper = svg.closest<HTMLElement>(MERMAID_EXPORT_SELECTOR);
-    const renderTarget = (wrapper?.cloneNode(true) ?? svg.cloneNode(true)) as HTMLElement;
-    const renderSvg = renderTarget.matches('svg')
-      ? (renderTarget as unknown as SVGSVGElement)
-      : renderTarget.querySelector<SVGSVGElement>('svg');
+    const renderTarget = wrapper?.cloneNode(true);
+    if (!(renderTarget instanceof HTMLElement)) continue;
+    const renderSvg = renderTarget.querySelector<SVGSVGElement>('svg');
     if (!renderSvg) continue;
 
     const renderWidth = getSvgRenderWidth(svg);

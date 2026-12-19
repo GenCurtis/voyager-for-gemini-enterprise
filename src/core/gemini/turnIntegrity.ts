@@ -1,4 +1,5 @@
 import { filterTopLevel, sameItems } from '@/core/utils/array';
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 import { shouldSkipElement } from '@/core/utils/messageContent';
 
 import { preservesGeminiContentFrames } from './content/frameProof';
@@ -41,11 +42,7 @@ export function stripGeminiTurnNonContent(root: HTMLElement): void {
 }
 
 function before(left: Node, right: Node): boolean {
-  const position = left.compareDocumentPosition(right);
-  return (
-    !(position & Node.DOCUMENT_POSITION_DISCONNECTED) &&
-    !!(position & Node.DOCUMENT_POSITION_FOLLOWING)
-  );
+  return followsInComposedTree(left, right);
 }
 
 function ordered(nodes: readonly HTMLElement[]): boolean {

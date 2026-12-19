@@ -191,18 +191,7 @@ export interface VersionMigration {
  * Registry of data migrations for version upgrades
  * Add new migrations here when data structure changes
  */
-export const VERSION_MIGRATIONS: VersionMigration[] = [
-  // Example migration (add real migrations as needed):
-  // {
-  //   fromVersion: '0.7.0',
-  //   toVersion: '0.8.0',
-  //   migrate: (data) => {
-  //     // Transform data structure
-  //     return data;
-  //   },
-  //   description: 'Add new field to folder structure'
-  // }
-];
+export const VERSION_MIGRATIONS: VersionMigration[] = [];
 
 /**
  * Apply necessary migrations to bring data up to current version

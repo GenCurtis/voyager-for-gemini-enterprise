@@ -84,7 +84,7 @@ export const createStyles = () => {
       transition: opacity 0.3s ease;
     }
 
-    .gv-mermaid-modal.visible {
+    .gv-mermaid-modal.gv-visible {
       opacity: 1;
     }
 
@@ -123,7 +123,7 @@ export const createStyles = () => {
       user-select: none;
     }
 
-    .gv-mermaid-modal-content.dragging {
+    .gv-mermaid-modal-content.gv-dragging {
       cursor: grabbing;
     }
 

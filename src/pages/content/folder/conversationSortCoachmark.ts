@@ -135,8 +135,7 @@ const showDebugConversationSortCoachmark = () =>
   void maybeShowConversationSortCoachmark({ force: true });
 
 try {
-  (window as unknown as Record<string, unknown>).__gvConversationSortCoachmark =
-    showDebugConversationSortCoachmark;
+  window.__gvConversationSortCoachmark = showDebugConversationSortCoachmark;
   document.addEventListener(
     CONVERSATION_SORT_COACHMARK_DEBUG_EVENT,
     showDebugConversationSortCoachmark,

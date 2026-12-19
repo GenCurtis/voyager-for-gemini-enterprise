@@ -13,7 +13,7 @@
  * consumer that mounts a preview and calls {@link showCoachmark}.
  *
  * Visual style mirrors the existing `gv-pm-*` body-appended popover (anchored,
- * arrow, explicit close / Escape to exit) and the nudge cards' rAF `--show`
+ * arrow, explicit close / Escape to exit) and the nudge cards' rAF `gv-coach-show`
  * entrance, so it feels native to the rest of the extension.
  */
 import browser from 'webextension-polyfill';
@@ -244,7 +244,7 @@ export async function showCoachmark(cfg: CoachmarkConfig): Promise<CoachmarkResu
       revealEl = cfg.reveal.mount();
       revealEl.classList.add('gv-coach-reveal');
       if (cfg.reveal.interactive) revealEl.classList.add('gv-coach-reveal-interactive');
-      requestAnimationFrame(() => revealEl?.classList.add('--show'));
+      requestAnimationFrame(() => revealEl?.classList.add('gv-coach-show'));
     } catch {
       revealMountFailed = true;
       try {
@@ -328,8 +328,8 @@ export async function showCoachmark(cfg: CoachmarkConfig): Promise<CoachmarkResu
   document.body.appendChild(bubble);
   positionBubble(bubble, anchor, placement);
   requestAnimationFrame(() => {
-    if (scrim) scrim.classList.add('--show');
-    bubble.classList.add('--show');
+    if (scrim) scrim.classList.add('gv-coach-show');
+    bubble.classList.add('gv-coach-show');
   });
   // Re-place once the reveal + bubble entrance animations settle.
   window.setTimeout(() => {
@@ -350,9 +350,9 @@ export async function showCoachmark(cfg: CoachmarkConfig): Promise<CoachmarkResu
       window.removeEventListener('click', onOutside, true);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', onReflow);
-      bubble.classList.remove('--show');
-      scrim?.classList.remove('--show');
-      revealEl?.classList.remove('--show');
+      bubble.classList.remove('gv-coach-show');
+      scrim?.classList.remove('gv-coach-show');
+      revealEl?.classList.remove('gv-coach-show');
       window.setTimeout(() => {
         try {
           bubble.remove();

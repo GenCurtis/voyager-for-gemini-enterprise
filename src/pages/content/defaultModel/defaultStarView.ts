@@ -98,13 +98,13 @@ export class DefaultStarView {
       btn.addEventListener('click', (e) => e.stopPropagation());
     }
     if (isDefault) {
-      btn.classList.add('is-default');
+      btn.classList.add('gv-is-default');
       btn.innerHTML = this.getStarIcon(true);
       btn.title = chrome.i18n.getMessage(
         kind === 'model' ? 'cancelDefaultModel' : 'cancelDefaultThinkingLevel',
       );
     } else {
-      btn.classList.remove('is-default');
+      btn.classList.remove('gv-is-default');
       btn.innerHTML = this.getStarIcon(false);
       btn.title = chrome.i18n.getMessage(
         kind === 'model' ? 'setAsDefaultModel' : 'setAsDefaultThinkingLevel',
@@ -186,21 +186,21 @@ export class DefaultStarView {
     item.addEventListener(
       'mouseenter',
       () => {
-        btn.classList.add('is-owner-hovered');
+        btn.classList.add('gv-is-owner-hovered');
       },
       { signal },
     );
     item.addEventListener(
       'mouseleave',
       () => {
-        btn.classList.remove('is-owner-hovered');
+        btn.classList.remove('gv-is-owner-hovered');
       },
       { signal },
     );
     item.addEventListener(
       'focusin',
       () => {
-        btn.classList.add('is-owner-hovered');
+        btn.classList.add('gv-is-owner-hovered');
       },
       { signal },
     );
@@ -209,7 +209,7 @@ export class DefaultStarView {
       (event) => {
         const nextTarget = event.relatedTarget;
         if (!(nextTarget instanceof Node) || !item.contains(nextTarget)) {
-          btn.classList.remove('is-owner-hovered');
+          btn.classList.remove('gv-is-owner-hovered');
         }
       },
       { signal },

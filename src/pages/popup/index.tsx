@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 
-import Popup from '@pages/popup/Popup';
+import { Popup } from '@pages/popup/Popup';
 
 import { applyInitialDarkMode } from '@/hooks/useDarkMode';
 import { prepareExtensionPageLanguage } from '@/utils/extensionPageLanguage';

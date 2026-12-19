@@ -2,23 +2,15 @@
  * Shadow-root helpers for the answer-outline primitive. Standard Gemini uses
  * the light DOM; Gemini Enterprise renders answers in nested open shadow roots.
  */
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 
 /**
  * Is `bar` after `body` in composed document order? Enterprise nests the
  * answer body and its action bar in different open shadow roots, where
- * `compareDocumentPosition` reports them as disconnected. Walk the body up to
- * the bar's root, then compare the two siblings that actually share a tree.
+ * `compareDocumentPosition` reports them as disconnected.
  */
 export function follows(body: Element, bar: Element): boolean {
-  const barRoot = bar.getRootNode();
-  let node: Element = body;
-  while (true) {
-    const root = node.getRootNode();
-    if (root === barRoot)
-      return !!(node.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING);
-    if (!(root instanceof ShadowRoot)) return false;
-    node = root.host;
-  }
+  return followsInComposedTree(body, bar);
 }
 
 /**

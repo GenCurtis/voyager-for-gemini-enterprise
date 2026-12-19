@@ -137,7 +137,12 @@ async function expectEntryPoints(present: boolean): Promise<void> {
 
 /** Give a mount that should not happen time to show itself. */
 async function settleQuietly(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await vi.advanceTimersByTimeAsync(300);
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 function storePendingRun(attempt: number): string {

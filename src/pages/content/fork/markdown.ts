@@ -1,3 +1,5 @@
+import { replaceIllegalFilenameChars } from '@/core/utils/controlChars';
+
 export interface ForkExtractedTurn {
   user: string;
   assistant?: string;
@@ -37,10 +39,7 @@ export function buildForkMarkdown(
 }
 
 function sanitizeFilenamePart(value: string): string {
-  const cleaned = value
-    .trim()
-    // oxlint-disable-next-line no-control-regex -- control characters are illegal in filenames and must be matched to be stripped
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
+  const cleaned = replaceIllegalFilenameChars(value.trim(), '-')
     .replace(/\s+/g, ' ')
     .slice(0, 80)
     .replace(/^\.+$/, '');

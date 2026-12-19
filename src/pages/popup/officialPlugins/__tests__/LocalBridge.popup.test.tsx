@@ -16,7 +16,7 @@ import {
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
 import { loadAllTranslations } from '@/utils/translations';
 
-import Popup from '../../Popup';
+import { Popup } from '../../Popup';
 import { AI_STUDIO, extensionApi, popupRows, resetPopupBrowser } from './popupHarness';
 
 vi.mock('webextension-polyfill', async () => ({

@@ -7,6 +7,7 @@ import {
 } from '@/features/folder/model/folderConversationIdentity';
 
 import { handOffNewChatFolder } from '../folderProject/pendingFolder';
+import { folderDebug as debug } from './folderManagerDebug';
 import {
   buildConversationUrlFromId,
   getCurrentConversationId,
@@ -34,15 +35,6 @@ interface FolderNavigationOptions {
   onGemDetected(conversationId: string, gemId: string): void;
   /** The open conversation may have changed: rows drawn elsewhere mark it again. */
   onActiveChange?(): void;
-}
-
-function debug(...args: unknown[]): void {
-  try {
-    // oxlint-disable-next-line no-console -- opt-in diagnostics behind gvFolderDebug, shown in production too
-    if (localStorage.getItem('gvFolderDebug') === '1') console.log('[FolderManager]', ...args);
-  } catch {
-    /* Debugging must not affect navigation. */
-  }
 }
 
 /** Owns native-first navigation and the listeners that track its active folder row. */

@@ -81,7 +81,6 @@ export async function migrateFromLocalStorage(
         continue;
       }
 
-      // Write to target storage
       const writeResult = await targetStorage.set(key, parsedValue);
       if (!writeResult.success) {
         migrationLogger.error(`Failed to write to target storage for key "${key}"`, {

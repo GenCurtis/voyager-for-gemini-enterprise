@@ -188,7 +188,7 @@ describe('Gemini diagram export', () => {
     await vi.waitFor(() =>
       expect(
         Array.from(reply.querySelectorAll('.gv-diagram-panel')).map(
-          (panel) => panel.shadowRoot?.querySelector('.diagram')?.textContent,
+          (panel) => panel.shadowRoot?.querySelector('.gv-diagram')?.textContent,
         ),
       ).toEqual(['Diagram', 'Other']),
     );
@@ -258,7 +258,7 @@ describe('Gemini diagram export', () => {
     activate(mermaidPrimitive, gemini, geminiMermaidParams);
     await vi.waitFor(() => expect(drawn(broken)).toContain('Parse error'));
     expect(isSource(broken, 'flowchart TD\n  A -->')).toBe(true);
-  }, 10_000);
+  });
 
   it('exports an ECharts chart as a PNG and falls back to source while it is fullscreen', async () => {
     const reply = geminiReply(geminiCodeBlock(BAR_OPTION, 'ECharts'));
@@ -292,7 +292,7 @@ describe('Gemini diagram export', () => {
     const reply = geminiReply(geminiCodeBlock(source, 'WaveDrom'));
     activate(wavedromPrimitive, gemini, geminiWaveDromParams);
     await vi.waitFor(
-      () => expect(panelOf(reply)?.shadowRoot?.querySelector('.diagram svg')).toBeTruthy(),
+      () => expect(panelOf(reply)?.shadowRoot?.querySelector('.gv-diagram svg')).toBeTruthy(),
       { timeout: 5000 },
     );
 

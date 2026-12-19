@@ -1,6 +1,18 @@
 import { baselinedRule, isProductionFile, isTestCode } from './baseline.mjs';
 import { collectDoubleCasts } from './double-cast.mjs';
 import {
+  collectRawCompareDocumentPosition,
+  collectRawEnterpriseSenderUrl,
+  isCompareDocumentPositionTarget,
+  isEnterpriseSenderTarget,
+} from './enterprise-rules.mjs';
+import {
+  collectRawFolderDebug,
+  isRawFolderDebugTarget,
+  noLegacyDisableCommentRule,
+  requireDisableReasonRule,
+} from './hygiene-rules.mjs';
+import {
   collectDefaultExports,
   collectFullPageReloads,
   collectHtmlSinks,
@@ -85,5 +97,25 @@ export default {
       collectHtmlSinks,
       { targetsFile: isPluginEngineFile, nodeTypes: ['CallExpression', 'AssignmentExpression'] },
     ),
+    'no-raw-enterprise-sender-url': baselinedRule(
+      'voyager/no-raw-enterprise-sender-url',
+      "Chromium keeps sender.url pinned to the initial document after pushState. Use enterpriseSenderPage(sender) from './enterpriseSender' so the live top-level tab selects the session and both URLs prove the workspace.",
+      collectRawEnterpriseSenderUrl,
+      { targetsFile: isEnterpriseSenderTarget, nodeTypes: ['MemberExpression'] },
+    ),
+    'no-raw-compare-document-position': baselinedRule(
+      'voyager/no-raw-compare-document-position',
+      "compareDocumentPosition returns DOCUMENT_POSITION_DISCONNECTED across open shadow roots. Use compareComposedOrder(a, b) or followsInComposedTree(a, b) from '@/core/utils/composedOrder'.",
+      collectRawCompareDocumentPosition,
+      { targetsFile: isCompareDocumentPositionTarget, nodeTypes: ['CallExpression'] },
+    ),
+    'no-raw-folder-debug': baselinedRule(
+      'voyager/no-raw-folder-debug',
+      "Use folderDebug, folderDebugWarn, folderDebugLog, or folderDebugLevel from '@/pages/content/folder/folderManagerDebug' instead of reading localStorage.getItem('gvFolderDebug') directly.",
+      collectRawFolderDebug,
+      { targetsFile: isRawFolderDebugTarget, nodeTypes: ['CallExpression'] },
+    ),
+    'no-legacy-disable-comment': noLegacyDisableCommentRule,
+    'require-disable-reason': requireDisableReasonRule,
   },
 };

@@ -68,7 +68,7 @@ export function openFolderSettingsPopover(
       container.classList.add(FOLDER_SETTINGS_CLASS);
       container.setAttribute('aria-label', t('folder_settings'));
       renderFolderSettings(container, options);
-      return container.querySelector<HTMLButtonElement>('.gv-folder-sort-option.is-active');
+      return container.querySelector<HTMLButtonElement>('.gv-folder-sort-option.gv-is-active');
     },
   });
 }
@@ -160,7 +160,7 @@ function createSegmentedSettingsRow<T extends string>(
   const render = () => {
     buttons.forEach((button, value) => {
       const active = current === value;
-      button.classList.toggle('is-active', active);
+      button.classList.toggle('gv-is-active', active);
       button.setAttribute('aria-pressed', String(active));
     });
   };
@@ -251,7 +251,7 @@ function createSidebarWidthSettingsRow(): HTMLElement {
     slider.setAttribute('aria-valuetext', `${current}px`);
     slider.style.setProperty('--gv-folder-width-progress', `${progress}%`);
     toggle.setAttribute('aria-checked', String(enabled));
-    row.classList.toggle('is-disabled', !enabled);
+    row.classList.toggle('gv-is-disabled', !enabled);
   };
 
   toggle.addEventListener('click', (event) => {
@@ -315,6 +315,7 @@ function stepIcon(step: 'remove' | 'add', symbolFont: boolean): Node {
   if (!symbolFont) return step === 'add' ? createPlusIcon(16) : createMinusIcon(16);
   const icon = document.createElement('mat-icon');
   icon.setAttribute('role', 'img');
+  // oxlint-disable-next-line voyager/gv-class-prefix -- Angular Material/Google owns mat-icon and google-symbols classes
   icon.className = 'mat-icon notranslate google-symbols mat-ligature-font mat-icon-no-color';
   icon.setAttribute('aria-hidden', 'true');
   icon.textContent = step;

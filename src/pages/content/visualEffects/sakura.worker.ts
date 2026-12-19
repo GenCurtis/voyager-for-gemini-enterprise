@@ -18,7 +18,7 @@ type ScheduledFrame = {
   handle: number;
 };
 
-const workerScope = globalThis as unknown as WorkerScope;
+const workerScope: WorkerScope = self;
 
 let sessionId = 0;
 let scene: SakuraScene | null = null;

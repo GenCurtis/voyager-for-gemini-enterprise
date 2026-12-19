@@ -16,7 +16,7 @@ import type { StorageBudget } from '@/features/storage/storageBudget';
 import { storedItemBytes, storedItemsBytes } from '@/features/storage/storageBudget';
 
 import type { FolderAuthority } from './authority';
-import { INTERRUPTED, type OpOutcome, type StoredOutcome } from './folderOps';
+import { INTERRUPTED, type OpOutcome } from './folderOps';
 import { type FolderSite, siteOfFolderKey } from './folderOwnerPolicy';
 import type { FolderOwnerMeta, FolderOwnerStorageArea } from './folderOwnerState';
 
@@ -121,21 +121,22 @@ export function settleBundleOutcome(
   meta: unknown,
   intent: Pick<OpenBundle, 'txId' | 'seq' | 'clientId'>,
   outcome: OpOutcome,
-): FolderOwnerMeta | null {
+): Record<string, unknown> | null {
   if (!isRecord(meta) || !isRecord(meta.clients) || typeof meta.rev !== 'number') return null;
   const client = meta.clients[intent.clientId];
   if (!isRecord(client) || !isRecord(client.outcomes)) return null;
-  const stored = client.outcomes[intent.seq] as StoredOutcome | undefined;
-  if (stored?.kind !== 'bundle_pending' || stored.txId !== intent.txId) return null;
-  const typed = meta as unknown as FolderOwnerMeta;
+  const stored = client.outcomes[intent.seq];
+  if (!isRecord(stored) || stored.kind !== 'bundle_pending' || stored.txId !== intent.txId) {
+    return null;
+  }
   return {
-    ...typed,
-    rev: typed.rev + 1,
+    ...meta,
+    rev: meta.rev + 1,
     clients: {
-      ...typed.clients,
+      ...meta.clients,
       [intent.clientId]: {
-        ...typed.clients[intent.clientId],
-        outcomes: { ...typed.clients[intent.clientId].outcomes, [intent.seq]: outcome },
+        ...client,
+        outcomes: { ...client.outcomes, [intent.seq]: outcome },
       },
     },
   };

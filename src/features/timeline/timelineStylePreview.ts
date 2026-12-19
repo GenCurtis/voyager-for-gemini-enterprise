@@ -20,7 +20,7 @@ function createTimelineStylePreview(
   const last = PREVIEW_MARKER_COUNT - 1;
   const { offsets } = denseMarkerLayout(
     PREVIEW_MARKER_COUNT,
-    styleClass === 'is-ruler' ? 'ruler' : 'compact',
+    styleClass === 'gv-is-ruler' ? 'ruler' : 'compact',
   );
   for (let index = 0; index < PREVIEW_MARKER_COUNT; index += 1) {
     const marker = document.createElement('span');

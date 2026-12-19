@@ -91,8 +91,10 @@ function focusMenuItem(items: HTMLElement[], target: HTMLElement): void {
   for (const item of items) {
     const active = item === target;
     item.tabIndex = active ? 0 : -1;
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Gemini owns gem-menu-item active state
     item.classList.toggle('active', active);
     item.setAttribute('data-active', String(active));
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Gemini owns gem-menu-item-content active state
     item.querySelector('gem-menu-item-content')?.classList.toggle('active', active);
   }
   target.focus();

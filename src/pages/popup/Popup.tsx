@@ -69,7 +69,7 @@ interface PopupProps {
   sourceTabId?: number;
 }
 
-export default function Popup({ sourceTabId }: PopupProps = {}) {
+export function Popup({ sourceTabId }: PopupProps = {}) {
   const { t, language } = useLanguage();
   const [showStarredHistory, setShowStarredHistory] = useState(false);
   const [showStorageManager, setShowStorageManager] = useState(false);

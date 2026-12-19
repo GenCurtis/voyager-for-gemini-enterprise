@@ -32,13 +32,13 @@ describe('FolderFeedback', () => {
 
     feedback.showTooltip(title, 'A complete title');
     vi.advanceTimersByTime(200);
-    expect(document.querySelector('.gv-tooltip.show')).toBeNull();
+    expect(document.querySelector('.gv-tooltip.gv-show')).toBeNull();
 
     feedback.showTooltip(title, 'Folder / Nested', true);
     vi.advanceTimersByTime(199);
-    expect(document.querySelector('.gv-tooltip.show')).toBeNull();
+    expect(document.querySelector('.gv-tooltip.gv-show')).toBeNull();
     vi.advanceTimersByTime(1);
-    expect(document.querySelector('.gv-tooltip.show')?.textContent).toBe('Folder / Nested');
+    expect(document.querySelector('.gv-tooltip.gv-show')?.textContent).toBe('Folder / Nested');
   });
 
   it('cancels a pending tooltip when its anchor loses hover', () => {
@@ -46,7 +46,7 @@ describe('FolderFeedback', () => {
     feedback.showTooltip(title, 'Hidden title', true);
     feedback.hideTooltip();
     vi.advanceTimersByTime(1000);
-    expect(document.querySelector('.gv-tooltip.show')).toBeNull();
+    expect(document.querySelector('.gv-tooltip.gv-show')).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
 

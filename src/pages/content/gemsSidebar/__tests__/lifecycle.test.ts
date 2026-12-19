@@ -53,8 +53,17 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+async function tick(): Promise<void> {
+  for (let i = 0; i < 3; i += 1) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+async function advanceSettle(ms: number): Promise<void> {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await vi.advanceTimersByTimeAsync(ms);
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 function mountGemsList(): void {
@@ -206,14 +215,14 @@ describe('gems sidebar lifecycle', () => {
     window.history.pushState({}, '', '/app');
     const entry = mountSidebar();
     const stopSidebar = await start();
-    await wait(20);
+    await tick();
     expect(entry.nextElementSibling?.classList.contains('gv-gems-inline-list')).toBe(true);
 
     window.history.pushState({}, '', '/app/next');
     window.dispatchEvent(new PopStateEvent('popstate'));
     stopSidebar();
     stop = null;
-    await wait(300);
+    await advanceSettle(300);
 
     expect(document.querySelector('.gv-gems-inline-list')).toBeNull();
   });
@@ -225,7 +234,7 @@ describe('gems sidebar lifecycle', () => {
 
     await start();
     firstStop();
-    await wait(20);
+    await tick();
 
     expect(entry.nextElementSibling?.classList.contains('gv-gems-inline-list')).toBe(true);
   });
@@ -245,7 +254,7 @@ describe('gems sidebar lifecycle', () => {
 
     stopSidebar();
     stop = null;
-    await wait(350);
+    await advanceSettle(350);
 
     expect(browser.storage.local.remove).not.toHaveBeenCalled();
     expect(browser.storage.sync.remove).not.toHaveBeenCalled();
@@ -269,15 +278,17 @@ describe('gems sidebar lifecycle', () => {
       </div>`,
     );
     await start(0);
-    await wait(350);
+    await advanceSettle(350);
 
     expect(document.querySelector('.gv-gems-inline-list')).toBeNull();
     expect(pinButtons()).toHaveLength(1);
-    expect(browser.storage.local.set).toHaveBeenCalledWith({
-      [StorageKeys.GV_GEMS_LIST_CACHE]: expect.objectContaining({
-        items: [expect.objectContaining({ id: 'g1', name: 'Writer' })],
+    await vi.waitFor(() =>
+      expect(browser.storage.local.set).toHaveBeenCalledWith({
+        [StorageKeys.GV_GEMS_LIST_CACHE]: expect.objectContaining({
+          items: [expect.objectContaining({ id: 'g1', name: 'Writer' })],
+        }),
       }),
-    });
+    );
   });
 
   it('updates count live without restarting storage reads and hides pinned gems at zero', async () => {
@@ -309,7 +320,7 @@ describe('gems sidebar lifecycle', () => {
     stopSidebar();
     loaded.resolve({ [StorageKeys.GV_GEMS_PINNED]: ['g1'] });
     await flush();
-    await wait(350);
+    await advanceSettle(350);
 
     expect(browser.storage.onChanged.addListener).not.toHaveBeenCalled();
     expect(chrome.storage.onChanged.addListener).not.toHaveBeenCalled();

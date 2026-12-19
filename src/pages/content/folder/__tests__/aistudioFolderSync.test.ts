@@ -208,7 +208,7 @@ describe('AI Studio folder sync across contexts', () => {
     await mount();
     const read = mockBrowser.storage.local.get.getMockImplementation()!;
     mockBrowser.storage.local.get.mockImplementation(async (keys: unknown) => {
-      await new Promise((tick) => setTimeout(tick, 10)); // a reload loop shows up as a count
+      await new Promise((tick) => setTimeout(tick, 0)); // a reload loop shows up as a count
       return read(keys);
     });
     const writes = () =>

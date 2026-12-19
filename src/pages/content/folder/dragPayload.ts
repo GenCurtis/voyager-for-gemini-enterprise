@@ -1,4 +1,5 @@
 import type { ConversationReference } from '@/core/types/folder';
+import { stripControlCharsAndSpaces } from '@/core/utils/controlChars';
 
 import type { DragData } from './types';
 
@@ -53,8 +54,7 @@ export function isAllowedConversationUrl(url: string): boolean {
     const { protocol } = new URL(url, URL_CHECK_BASE);
     return protocol === 'http:' || protocol === 'https:';
   } catch {
-    // eslint-disable-next-line no-control-regex
-    const compact = url.replace(/[\u0000- ]/g, '');
+    const compact = stripControlCharsAndSpaces(url);
     const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(compact);
     return !scheme || /^https?$/i.test(scheme[1]);
   }
@@ -69,12 +69,15 @@ function parseConversationReference(value: unknown): ConversationReference | nul
   if (!isRecord(value) || !isNonEmptyString(value.conversationId)) return null;
   if (typeof value.url === 'string' && !isAllowedConversationUrl(value.url)) return null;
 
-  const reference: UnknownRecord = {};
+  const reference: Partial<ConversationReference> & UnknownRecord = {
+    conversationId: value.conversationId,
+    title: typeof value.title === 'string' ? value.title : '',
+  };
   for (const [key, field] of Object.entries(value)) {
-    if (!UNSAFE_KEYS.has(key)) reference[key] = field;
+    if (key === 'conversationId' || key === 'title' || UNSAFE_KEYS.has(key)) continue;
+    reference[key] = field;
   }
-  if (typeof reference.title !== 'string') reference.title = '';
-  return reference as unknown as ConversationReference;
+  return reference as ConversationReference;
 }
 
 /** Validate an already-decoded payload object. */

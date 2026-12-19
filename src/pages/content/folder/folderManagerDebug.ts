@@ -10,10 +10,21 @@ function isDebugEnabled(): boolean {
   }
 }
 
+/** Opt-in folder diagnostics, silent unless `gvFolderDebug` is set. */
+export function folderDebugLog(tag: string, ...args: unknown[]): void {
+  // oxlint-disable-next-line no-console -- opt-in diagnostics behind gvFolderDebug, shown in production too
+  if (isDebugEnabled()) console.log(`[${tag}]`, ...args);
+}
+
+/** Gemini folder manager diagnostics by level, silent unless `gvFolderDebug` is set. */
+export function folderDebugLevel(level: 'log' | 'warn', ...args: unknown[]): void {
+  if (level === 'warn') folderDebugWarn(...args);
+  else folderDebug(...args);
+}
+
 /** Gemini folder manager diagnostics, silent unless `gvFolderDebug` is set. */
 export function folderDebug(...args: unknown[]): void {
-  // oxlint-disable-next-line no-console -- opt-in diagnostics behind gvFolderDebug, shown in production too
-  if (isDebugEnabled()) console.log('[FolderManager]', ...args);
+  folderDebugLog('FolderManager', ...args);
 }
 
 export function folderDebugWarn(...args: unknown[]): void {

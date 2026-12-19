@@ -1,6 +1,7 @@
 import { hasVoyagerOwner } from '@/core/gemini/composer/ownedInput';
 import { getBundledSiteSelectorView, getSiteSelectorView } from '@/core/selectors';
 import { hasForeignPageOwner } from '@/core/selectors/pageProofBoundary';
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 
 const TURN_IDS = '[data-turn-key], [data-turn-id-container]';
 const FOREIGN = 'form, dialog, [role="dialog"], [role="alertdialog"]';
@@ -67,7 +68,7 @@ export function chatgptThreadListSelector(root: ParentNode = document): string {
 }
 
 function precedesTurn(status: Element, first: Element | null): boolean {
-  return !first || !!(status.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return !first || followsInComposedTree(status, first);
 }
 
 /** A history marker belongs before the turn list, never to a reply or another page operation. */

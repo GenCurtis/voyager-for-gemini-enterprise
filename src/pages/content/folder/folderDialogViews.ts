@@ -64,7 +64,7 @@ function createCustomColorButton(
     'position: absolute; opacity: 0; width: 100%; height: 100%; top: 0; left: 0; cursor: pointer;';
   if (currentColor?.startsWith('#')) {
     input.value = currentColor;
-    custom.classList.add('selected');
+    custom.classList.add('gv-selected');
     custom.style.background = currentColor;
   } else {
     custom.style.background =
@@ -115,7 +115,7 @@ export function openColorPicker(
     button.setAttribute('aria-label', t(color.nameKey));
     button.style.backgroundColor = getFolderColor(color.id, dark);
     if (currentColor === color.id || (!currentColor && color.id === 'default')) {
-      button.classList.add('selected');
+      button.classList.add('gv-selected');
     }
     button.addEventListener('click', () => select(color.id), { signal: view.signal });
     dialog.appendChild(button);
@@ -182,6 +182,7 @@ function createMoveItem(
   item.dataset.folderPath = path;
   item.setAttribute('aria-label', path);
   const icon = document.createElement('mat-icon');
+  // oxlint-disable-next-line voyager/gv-class-prefix -- Angular Material/Google owns mat-icon and google-symbols classes
   icon.className = 'mat-icon notranslate google-symbols mat-ligature-font mat-icon-no-color';
   icon.setAttribute('role', 'img');
   icon.setAttribute('aria-hidden', 'true');

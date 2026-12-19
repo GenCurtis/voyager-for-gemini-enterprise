@@ -78,7 +78,7 @@ export function createWaveDromView() {
       transition: opacity 0.3s ease;
     }
 
-    .gv-wavedrom-modal.visible {
+    .gv-wavedrom-modal.gv-visible {
       opacity: 1;
     }
 
@@ -122,7 +122,7 @@ export function createWaveDromView() {
       max-height: calc(100vh - 80px);
     }
 
-    .gv-wavedrom-modal-content.dragging {
+    .gv-wavedrom-modal-content.gv-dragging {
       cursor: grabbing;
     }
 

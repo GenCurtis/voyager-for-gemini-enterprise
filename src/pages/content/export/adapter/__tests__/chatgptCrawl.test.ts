@@ -414,7 +414,12 @@ describe('crawlChatGptThread', () => {
     fixture.setOffset(fixture.range() - fromEnd);
 
     await crawlChatGptThread({ extractor, timing: FAST });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(fixture.range() - fixture.offset()).toBe(fromEnd);
   });
@@ -432,7 +437,12 @@ describe('crawlChatGptThread', () => {
     await expect(
       crawlChatGptThread({ extractor, timing: FAST, history: new ChatGptHistoryReader() }),
     ).rejects.toThrow();
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(fromEnd).toBeGreaterThan(0);
     expect(fixture.range() - fixture.offset()).toBe(fromEnd);
@@ -490,7 +500,12 @@ describe('crawlChatGptThread', () => {
     await expect(
       crawlChatGptThread({ extractor, signal: controller.signal, timing: FAST, onProgress }),
     ).rejects.toMatchObject({ name: 'AbortError' });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(fixture.offset()).toBe(fixture.range());
   });
 });

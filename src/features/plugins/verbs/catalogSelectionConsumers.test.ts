@@ -142,8 +142,13 @@ it('a later dialog user alias is never rendered by the next LaTeX scan', async (
   preview.className = 'prompt';
   preview.setAttribute('data-message-role', 'user');
   preview.textContent = 'Preview $y$';
-  moveToDialog(preview);
-  await new Promise((resolve) => setTimeout(resolve, 350));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    moveToDialog(preview);
+    await vi.advanceTimersByTimeAsync(350);
+  } finally {
+    vi.useRealTimers();
+  }
   expect(preview.textContent).toBe('Preview $y$');
   expect(preview.innerHTML).toBe('Preview $y$');
 });

@@ -101,15 +101,15 @@
 }
 
 /* Active filter tag + active lock: brand text on a faint brand pill. */
-:root.gv-platform-themed .gv-pm-tag.active,
-:root.gv-platform-themed .gv-pm-lock.active {
+:root.gv-platform-themed .gv-pm-tag.gv-active,
+:root.gv-platform-themed .gv-pm-lock.gv-active {
   background: var(--gv-pm-brand-soft) !important;
   border-color: var(--gv-pm-brand, var(--gv-pm-brand-default)) !important;
   color: var(--gv-pm-brand, var(--gv-pm-brand-default)) !important;
 }
 
 /* Active lock's focus-ring glow follows the brand too. */
-:root.gv-platform-themed .gv-pm-lock.active {
+:root.gv-platform-themed .gv-pm-lock.gv-active {
   box-shadow: 0 0 0 3px var(--gv-pm-brand-soft) !important;
 }
 

@@ -6,6 +6,7 @@ import {
   HISTORY_OBSERVER_ATTR,
   HISTORY_OBSERVER_SCHEMA,
 } from '@/core/gemini/historyObserverMarker';
+import { runClassicScript } from '@/tests/runClassicScript';
 
 import {
   latestHistoryRpcStats,
@@ -63,8 +64,7 @@ describe('history observer rpc totals', () => {
     postMessageSpy = vi
       .spyOn(window, 'postMessage')
       .mockImplementation(() => {}) as unknown as ReturnType<typeof vi.fn>;
-    // oxlint-disable-next-line no-eval -- evaluating the observer under test is what this suite exercises
-    (0, eval)(observerScript);
+    runClassicScript(observerScript);
   });
 
   afterEach(() => {

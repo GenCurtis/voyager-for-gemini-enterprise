@@ -201,7 +201,7 @@ export const createWaveDromRenderer = () => {
 
   /** Apply the fill remap to the bundled dark-skin OnmlTree. */
   const remapWaveSkinDark = (rawSkin: WaveSkin): WaveSkin => {
-    const original = rawSkin.dark as unknown as OnmlTree | undefined;
+    const original = Array.isArray(rawSkin.dark) ? rawSkin.dark : undefined;
     if (!original) return rawSkin;
     const styleElement = original[2];
     if (
@@ -211,7 +211,7 @@ export const createWaveDromRenderer = () => {
     ) {
       const tree = [...original] as OnmlTree;
       tree[2] = [styleElement[0], styleElement[1], remapDarkSkinStyle(styleElement[2])];
-      return { dark: tree as unknown as Record<string, unknown> };
+      return { dark: tree };
     }
     return rawSkin;
   };

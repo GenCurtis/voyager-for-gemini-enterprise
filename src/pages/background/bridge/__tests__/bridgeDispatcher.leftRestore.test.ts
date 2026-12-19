@@ -27,7 +27,9 @@ async function switchingBack() {
   return { t, dispatcher, finishSwitchBack };
 }
 
-const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+const pause = async () => {
+  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 describe("bridge dispatcher: a timed-out job's mode switch-back", () => {
   it("lets another job's send wait out the switch-back instead of answering busy", async () => {

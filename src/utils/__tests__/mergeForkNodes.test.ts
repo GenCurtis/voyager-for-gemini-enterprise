@@ -136,17 +136,13 @@ describe('mergeForkNodes', () => {
   });
 
   it('should handle undefined/null inputs gracefully', () => {
-    // @ts-expect-error Testing null input
-    const result1 = mergeForkNodes(null, createForkData({}));
-    expect(result1).toEqual({ nodes: {}, groups: {} });
-
-    // @ts-expect-error Testing undefined input
-    const result2 = mergeForkNodes(undefined, createForkData({}));
-    expect(result2).toEqual({ nodes: {}, groups: {} });
-
-    // @ts-expect-error Testing both undefined
-    const result3 = mergeForkNodes(undefined, undefined);
-    expect(result3).toEqual({ nodes: {}, groups: {} });
+    const mergeUnsafe = mergeForkNodes as (
+      a: unknown,
+      b: unknown,
+    ) => ReturnType<typeof mergeForkNodes>;
+    expect(mergeUnsafe(null, createForkData({}))).toEqual({ nodes: {}, groups: {} });
+    expect(mergeUnsafe(undefined, createForkData({}))).toEqual({ nodes: {}, groups: {} });
+    expect(mergeUnsafe(undefined, undefined)).toEqual({ nodes: {}, groups: {} });
   });
 
   it('should not create duplicate group entries', () => {

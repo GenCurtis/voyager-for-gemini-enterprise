@@ -113,9 +113,9 @@ afterEach(async () => {
 });
 
 async function nextPass(): Promise<void> {
-  await settle(5);
+  await settle(0);
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  await settle(20);
+  for (let i = 0; i < 6; i += 1) await settle(0);
 }
 
 function shadow(): ShadowRoot {
@@ -167,8 +167,13 @@ function searchBox(): HTMLInputElement {
 async function search(query: string): Promise<void> {
   const input = searchBox();
   input.value = query;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  await new Promise((resolve) => setTimeout(resolve, SEARCH_PAUSE_MS));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(SEARCH_PAUSE_MS);
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 function collapseToggle(): HTMLButtonElement {

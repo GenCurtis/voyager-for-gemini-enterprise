@@ -564,5 +564,3 @@ export async function startPromptManager(
     return { destroy: () => {} };
   }
 }
-
-export default { startPromptManager };

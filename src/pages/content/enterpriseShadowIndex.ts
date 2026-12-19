@@ -1,3 +1,5 @@
+import { compareComposedOrder, followsInComposedTree } from '@/core/utils/composedOrder';
+
 /**
  * Live index of the page's open shadow roots, for the Gemini Enterprise
  * isolated-world widening (`enterpriseShadowDom.ts`).
@@ -56,8 +58,7 @@ interface Subscription {
 type ScanMode = 'added' | 'rescan';
 
 function compareHosts(a: ShadowRoot, b: ShadowRoot): number {
-  if (a.host === b.host) return 0;
-  return a.host.compareDocumentPosition(b.host) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+  return compareComposedOrder(a.host, b.host);
 }
 
 /** Composed containment that also counts a node's own shadow tree. */
@@ -190,7 +191,7 @@ export class ShadowRootIndex {
       const middle = (low + high) >> 1;
       const host = siblings[middle].host;
       if (!host.isConnected) return undefined;
-      if (scope.compareDocumentPosition(host) & Node.DOCUMENT_POSITION_FOLLOWING) high = middle;
+      if (followsInComposedTree(scope, host)) high = middle;
       else low = middle + 1;
     }
     let last = low;

@@ -7,6 +7,7 @@
  */
 import { createLibraryIcon } from '@/core/icons/folderIcons';
 import { getBundledSiteSelectorView, getSiteSelectorView } from '@/core/selectors';
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 import { AISTUDIO_ROOT_BUCKET_ID } from '@/features/folder/constants';
 import { isLibraryPath } from '@/pages/content/folder/aistudioLibraryTable';
 import {
@@ -119,9 +120,7 @@ function findPanelAnchor(nav: string): HTMLElement | null {
       : null);
   if (!history) return anchor;
   if (!anchor) return history;
-  return history.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING
-    ? history
-    : anchor;
+  return followsInComposedTree(history, anchor) ? history : anchor;
 }
 
 /**

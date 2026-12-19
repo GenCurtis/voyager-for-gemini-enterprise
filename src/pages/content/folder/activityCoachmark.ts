@@ -132,8 +132,7 @@ const showDebugFolderActivityCoachmark = () =>
 
 // Debug: document.dispatchEvent(new Event('gv:debug:folderActivityCoachmark'))
 try {
-  (window as unknown as Record<string, unknown>).__gvFolderActivityCoachmark =
-    showDebugFolderActivityCoachmark;
+  window.__gvFolderActivityCoachmark = showDebugFolderActivityCoachmark;
   document.addEventListener(
     FOLDER_ACTIVITY_COACHMARK_DEBUG_EVENT,
     showDebugFolderActivityCoachmark,

@@ -1,6 +1,7 @@
 import type { ToastHandle, ToastTone } from '@/core/ui/toast/types';
 
 import type { FolderDataSession } from './FolderDataSession';
+import { folderDebugLog } from './folderManagerDebug';
 import type { FolderWriteReceipt } from './storage/FolderStorageAdapter';
 import type { FolderData } from './types';
 
@@ -33,10 +34,5 @@ export function isCurrentTransfer(host: FolderTransferHost, context: TransferCon
 }
 
 export function debugTransfer(...args: unknown[]): void {
-  try {
-    // oxlint-disable-next-line no-console -- opt-in diagnostics behind gvFolderDebug, shown in production too
-    if (localStorage.getItem('gvFolderDebug') === '1') console.log('[FolderTransfer]', ...args);
-  } catch {
-    // Debug storage may be unavailable in private browsing.
-  }
+  folderDebugLog('FolderTransfer', ...args);
 }

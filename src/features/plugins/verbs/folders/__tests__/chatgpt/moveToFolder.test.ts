@@ -57,8 +57,8 @@ function picker(): ShadowRoot {
 }
 
 function pick(name: string): void {
-  const item = [...picker().querySelectorAll<HTMLButtonElement>('.item')].find(
-    (button) => button.querySelector('.name')?.textContent === name,
+  const item = [...picker().querySelectorAll<HTMLButtonElement>('.gv-item')].find(
+    (button) => button.querySelector('.gv-name')?.textContent === name,
   );
   if (!item) throw new Error(`no folder ${name}`);
   item.click();
@@ -349,7 +349,7 @@ describe('"Move to folder" in a sidebar row menu', () => {
 
       const host = document.querySelector(PICKER);
       expect(document.activeElement).toBe(host);
-      expect(picker().activeElement).toBe(picker().querySelector('.search'));
+      expect(picker().activeElement).toBe(picker().querySelector('.gv-search'));
       expect(document.activeElement).not.toBe(trigger);
     },
   );
@@ -399,7 +399,12 @@ describe('"Move to folder" in a sidebar row menu', () => {
     for (let frame = 0; frame < 12; frame += 1) await nextPass();
 
     const frames = vi.spyOn(window, 'requestAnimationFrame');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await vi.advanceTimersByTimeAsync(50);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(frames).not.toHaveBeenCalled();
     frames.mockRestore();
   });
@@ -412,7 +417,7 @@ describe('"Move to folder" in a sidebar row menu', () => {
     const writes = memory.writes.length;
 
     picker()
-      .querySelector('.dialog')!
+      .querySelector('.gv-dialog')!
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle(20);
 
@@ -426,11 +431,11 @@ describe('"Move to folder" in a sidebar row menu', () => {
     menu.querySelector<HTMLElement>(ENTRY)!.click();
     await nextPass();
 
-    const search = picker().querySelector<HTMLInputElement>('.search')!;
+    const search = picker().querySelector<HTMLInputElement>('.gv-search')!;
     search.value = 'work / tri';
     search.dispatchEvent(new Event('input'));
 
-    const shown = [...picker().querySelectorAll('.item')].map((item) =>
+    const shown = [...picker().querySelectorAll('.gv-item')].map((item) =>
       item.getAttribute('aria-label'),
     );
     expect(shown).toEqual(['Work / Trips']);

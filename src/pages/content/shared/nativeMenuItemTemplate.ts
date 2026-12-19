@@ -146,6 +146,7 @@ function updateMenuItemIcon(button: HTMLElement, iconName: string): void {
   // and renders a wrong glyph (or a Unicode codepoint placeholder).
   if (icon.classList.contains('lumi-symbols')) {
     icon.classList.remove('lumi-symbols');
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Google owns google-symbols icon font class
     icon.classList.add('google-symbols');
   }
   const inlineFamily = icon.style.fontFamily || '';

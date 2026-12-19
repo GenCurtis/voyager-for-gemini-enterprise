@@ -76,15 +76,15 @@ describe('ruler timeline coachmark', () => {
     expect(config.toggle.initial).toBe(true);
 
     const preview = config.reveal.mount();
-    expect(preview.classList.contains('is-ruler')).toBe(true);
+    expect(preview.classList.contains('gv-is-ruler')).toBe(true);
     expect(preview.querySelectorAll('span')).toHaveLength(14);
     expect(preview.querySelectorAll('span.active')).toHaveLength(1);
     expect(liveTimeline.classList.contains('gv-coach-timeline-hidden')).toBe(true);
 
     await config.toggle.onChange(false);
-    expect(preview.classList.contains('is-dots')).toBe(true);
+    expect(preview.classList.contains('gv-is-dots')).toBe(true);
     await config.toggle.onChange(true);
-    expect(preview.classList.contains('is-ruler')).toBe(true);
+    expect(preview.classList.contains('gv-is-ruler')).toBe(true);
 
     await vi.waitFor(() => expect(mocks.storageSet).toHaveBeenCalledTimes(3));
     expect(mocks.storageSet).toHaveBeenNthCalledWith(1, {

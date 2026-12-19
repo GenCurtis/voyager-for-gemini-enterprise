@@ -284,7 +284,7 @@ describe('bridge owner: polling and pairings', () => {
     const get = vi.spyOn(t.session, 'get');
     t.owner.onTabRemoved(5);
     t.owner.onTabRemoved(6);
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
     expect(get).not.toHaveBeenCalled();
   });
 

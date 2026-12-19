@@ -3,6 +3,7 @@
  * single writer of catalog outlines, applies it to whatever storage holds when its turn comes.
  */
 import type { TimelineHierarchyConversationData } from '@/core/types/timelineHierarchy';
+import { hasControlChar } from '@/core/utils/controlChars';
 
 import type { MarkerLevel } from './types';
 
@@ -15,8 +16,6 @@ export type OutlineEdit =
 const MAX_ID_LENGTH = 512;
 const MAX_ALIASES = 32;
 const MAX_URL_LENGTH = 4096;
-// oxlint-disable-next-line no-control-regex -- rejecting control characters is the point
-const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 
 function outlineEntry(
   levels: Record<string, MarkerLevel>,
@@ -50,7 +49,7 @@ function isId(value: unknown): value is string {
     typeof value === 'string' &&
     value.length > 0 &&
     value.length <= MAX_ID_LENGTH &&
-    !CONTROL_CHARACTER.test(value)
+    !hasControlChar(value)
   );
 }
 

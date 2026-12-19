@@ -86,7 +86,7 @@ describe('compact timeline coachmark', () => {
     expect(preview.querySelectorAll('span.active')).toHaveLength(1);
 
     await config.toggle.onChange(false);
-    expect(preview.classList.contains('is-dots')).toBe(true);
+    expect(preview.classList.contains('gv-is-dots')).toBe(true);
     await config.toggle.onChange(true);
     expect(preview.classList.contains('is-compact')).toBe(true);
 

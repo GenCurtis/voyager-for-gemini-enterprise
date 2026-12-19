@@ -1,25 +1,9 @@
 /**
  * Prompt import/export types
  */
+import type { PromptItem } from '@/core/types/sync';
 
-/**
- * Prompt item structure (matches prompt manager schema)
- */
-export interface PromptItem {
-  id: string;
-  text: string;
-  tags: string[];
-  createdAt: number;
-  updatedAt?: number;
-  /**
-   * Optional user-authored label used as the compact-mode headline. Kept in
-   * sync with the content-script PromptItem so import/export preserves the
-   * field on round-trip.
-   */
-  name?: string;
-  /** Pin timestamp, or `null` once unpinned; kept in sync with the content-script PromptItem. */
-  pinnedAt?: number | null;
-}
+export type { PromptItem };
 
 /**
  * Prompt export payload format

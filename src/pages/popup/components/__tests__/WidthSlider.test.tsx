@@ -3,7 +3,7 @@ import { type Root, createRoot } from 'react-dom/client';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import WidthSlider from '../WidthSlider';
+import { WidthSlider } from '../WidthSlider';
 
 describe('WidthSlider', () => {
   let container: HTMLDivElement;

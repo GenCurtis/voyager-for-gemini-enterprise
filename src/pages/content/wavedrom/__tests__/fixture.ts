@@ -104,7 +104,7 @@ export function createWaveDromFixture() {
       return sibling?.matches('.gv-diagram-panel') ? (sibling as HTMLElement) : null;
     },
     diagramOf(code: Element): HTMLElement | null {
-      return this.panelOf(code)?.shadowRoot?.querySelector('.diagram') ?? null;
+      return this.panelOf(code)?.shadowRoot?.querySelector('.gv-diagram') ?? null;
     },
   };
 }

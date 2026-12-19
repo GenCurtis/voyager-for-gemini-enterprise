@@ -36,7 +36,7 @@ function echartsDiagram(): CodeBlockDiagram {
     name: 'echarts',
     kind: 'echarts',
     // The chart paints its own backdrop and takes clicks, so no padding or zoom cursor.
-    css: `.diagram { padding: 0; overflow: hidden; cursor: auto; }
+    css: `.gv-diagram { padding: 0; overflow: hidden; cursor: auto; }
 .${CHART_CLASS} {
   height: ${CHART_HEIGHT}px;
   padding: 16px;

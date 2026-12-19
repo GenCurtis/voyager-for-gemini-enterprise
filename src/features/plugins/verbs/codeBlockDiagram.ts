@@ -68,7 +68,7 @@ export interface CodeBlockDiagram {
   readonly name: string;
   /** Icon of the toggle button that shows the diagram. */
   readonly kind: DiagramKind;
-  /** Extra CSS inside the panel's shadow root; the drawn diagram sits in `.diagram`. */
+  /** Extra CSS inside the panel's shadow root; the drawn diagram sits in `.gv-diagram`. */
   readonly css?: string;
   /** Whether a block with this language id (lowercase; null when untagged or plain text) and source is this diagram. */
   matches(language: string | null, source: string): boolean;
@@ -249,7 +249,7 @@ export function activateCodeBlockDiagram(
     style.classList.add(DARK_READER_SKIP_CLASS);
     style.textContent = SHADOW_CSS + (diagram.css ?? '');
     const toolbar = doc.createElement('div');
-    toolbar.className = 'toolbar';
+    toolbar.className = 'gv-toolbar';
     toolbar.setAttribute('role', 'group');
     const button = (icon: DiagramToolbarIcon, parent: HTMLElement = toolbar) => {
       const element = doc.createElement('button');
@@ -262,13 +262,13 @@ export function activateCodeBlockDiagram(
     if (params.copyButton === true) copySource(block, button('copy'));
     // Diagram and Code are one choice, drawn as a segmented control.
     const segments = doc.createElement('div');
-    segments.className = 'segments';
+    segments.className = 'gv-segments';
     toolbar.append(segments);
     const diagramButton = button(diagram.kind, segments);
     const codeButton = button('code', segments);
     const fullscreenButton = diagram.fullscreenButton ? button('fullscreen') : null;
     const target = doc.createElement('div');
-    target.className = 'diagram';
+    target.className = 'gv-diagram';
     root.append(style, toolbar, target);
 
     const show = (view: 'diagram' | 'code'): void => {

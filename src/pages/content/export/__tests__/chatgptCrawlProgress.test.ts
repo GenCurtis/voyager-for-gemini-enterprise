@@ -75,7 +75,12 @@ describe('ChatGPT source crawl progress', () => {
     await expect(preparer.prepare({ timing: FAST, onProgress })).rejects.toMatchObject({
       name: 'AbortError',
     });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(toastDriver.all()).toEqual([]);
     expect(fixture.range() - fixture.offset()).toBe(fromEnd);

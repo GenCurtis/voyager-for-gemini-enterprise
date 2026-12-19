@@ -4,6 +4,7 @@ import { readHighlightCloudSyncEnabled } from '@/core/services/highlightCloudSyn
 import { StorageKeys } from '@/core/types/common';
 import type { SyncMode, SyncPlatform, SyncProvider, SyncState } from '@/core/types/sync';
 import { DEFAULT_SYNC_STATE } from '@/core/types/sync';
+import { askConfirm } from '@/core/ui/confirm';
 import { getVoyagerBuildTarget, isSafari } from '@/core/utils/browser';
 import { googleDriveUnavailableOn } from '@/core/utils/googleDriveSignIn';
 import { SafariICloudSyncError, deleteSafariICloudBackup } from '@/core/utils/safariICloudSync';
@@ -12,6 +13,7 @@ import type { TranslationKey } from '@/utils/translations';
 
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { usePopupFormFactor } from '../hooks/usePopupFormFactor';
+import { popupConfirmTheme } from '../utils/popupConfirmTheme';
 import { type CloudSyncStatus, useCloudSyncActions } from './useCloudSyncActions';
 import { useCloudSyncTransfer } from './useCloudSyncTransfer';
 
@@ -146,7 +148,6 @@ export function useCloudSyncSettings(sourceTabId?: number) {
     }
   }, []);
 
-  // Handle mode change
   const handleModeChange = useCallback(async (mode: SyncMode) => {
     try {
       const response = await chrome.runtime.sendMessage({
@@ -188,7 +189,6 @@ export function useCloudSyncSettings(sourceTabId?: number) {
     }
   }, []);
 
-  // Handle sign out
   const handleSignOut = useCallback(async () => {
     try {
       const response = await chrome.runtime.sendMessage({ type: 'gv.sync.signOut' });
@@ -200,32 +200,43 @@ export function useCloudSyncSettings(sourceTabId?: number) {
     }
   }, []);
 
-  const handleDeleteICloudBackup = useCallback(async () => {
-    // oxlint-disable-next-line no-alert -- predates the rule; move to askConfirm with a popup check
-    if (!window.confirm(t('syncDeleteICloudConfirm'))) return;
+  const handleDeleteICloudBackup = useCallback(
+    async (anchor?: HTMLElement) => {
+      const answer = await askConfirm({
+        message: t('syncDeleteICloudConfirm'),
+        anchor,
+        align: 'end',
+        ...popupConfirmTheme(language),
+        tone: 'danger',
+        choices: [{ id: 'delete', label: t('syncDeleteICloudBackup') }],
+        cancelLabel: t('pm_cancel'),
+      });
+      if (answer !== 'delete') return;
 
-    setStatusMessage(null);
-    setIsDeletingICloudBackup(true);
-    try {
-      const deleted = await deleteSafariICloudBackup();
-      setStatusMessage({
-        text: t('syncDeleteICloudSuccess').replace('{count}', String(deleted)),
-        kind: 'ok',
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const progress =
-        error instanceof SafariICloudSyncError && error.deleted !== null && error.deleted > 0
-          ? `${t('syncDeleteICloudSuccess').replace('{count}', String(error.deleted))}\n`
-          : '';
-      setStatusMessage({
-        text: progress + t('syncDeleteICloudFailed').replace('{error}', message),
-        kind: 'err',
-      });
-    } finally {
-      setIsDeletingICloudBackup(false);
-    }
-  }, [t]);
+      setStatusMessage(null);
+      setIsDeletingICloudBackup(true);
+      try {
+        const deleted = await deleteSafariICloudBackup();
+        setStatusMessage({
+          text: t('syncDeleteICloudSuccess').replace('{count}', String(deleted)),
+          kind: 'ok',
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const progress =
+          error instanceof SafariICloudSyncError && error.deleted !== null && error.deleted > 0
+            ? `${t('syncDeleteICloudSuccess').replace('{count}', String(error.deleted))}\n`
+            : '';
+        setStatusMessage({
+          text: progress + t('syncDeleteICloudFailed').replace('{error}', message),
+          kind: 'err',
+        });
+      } finally {
+        setIsDeletingICloudBackup(false);
+      }
+    },
+    [language, t],
+  );
 
   // A plain success clears after 3 seconds; reasons, warnings and an Undo stay until the next action.
   const transient = statusMessage?.kind === 'ok' && !statusMessage.lines && !undo.offered;

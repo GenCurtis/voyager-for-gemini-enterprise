@@ -31,11 +31,11 @@ export type FolderWriteReceipt = (items: Record<string, unknown>) => Promise<voi
  * Parses a JSON string bucket. Unparseable text is returned as found, so the
  * caller's validation treats it as corrupt data (backup recovery), not as absent.
  */
-function parseStoredFolderData(stored: string): FolderData {
+function parseStoredFolderData(stored: string): FolderData | string {
   try {
     return JSON.parse(stored) as FolderData;
   } catch {
-    return stored as unknown as FolderData;
+    return stored;
   }
 }
 
@@ -73,7 +73,7 @@ export interface IFolderStorageAdapter {
    * @throws when storage cannot be read. A failed read is not an absent bucket:
    *   treating it as one lets recovery or the next save overwrite real data.
    */
-  loadData(key: string): Promise<FolderData | null>;
+  loadData(key: string): Promise<FolderData | string | null>;
 
   /**
    * Save folder data to storage
@@ -138,7 +138,7 @@ export class LocalStorageFolderAdapter implements IFolderStorageAdapter {
     }
   }
 
-  async loadData(key: string): Promise<FolderData | null> {
+  async loadData(key: string): Promise<FolderData | string | null> {
     // First check chrome.storage.local (for synced data from popup/download)
     const chromeResult = await chrome.storage.local.get(key);
     if (chromeResult[key]) {
@@ -235,7 +235,7 @@ export class SafariFolderAdapter implements IFolderStorageAdapter {
     await this.migrateFromLocalStorage(key);
   }
 
-  async loadData(key: string): Promise<FolderData | null> {
+  async loadData(key: string): Promise<FolderData | string | null> {
     // Before migration completes, the only copy may still be in localStorage: an empty
     // browser.storage answer would read as absent. Reject so the read is retried instead.
     if (!this.migrated.has(key) && !(await this.migrateFromLocalStorage(key))) {

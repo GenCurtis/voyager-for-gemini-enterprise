@@ -136,7 +136,7 @@ function createActionButton(
 
 function createTitle(options: FolderHeaderOptions): HTMLElement {
   const container = document.createElement('div');
-  container.className = 'title-container';
+  container.className = 'gv-title-container';
   const title = document.createElement(options.title.tag);
   title.className = ['title', options.title.className].filter(Boolean).join(' ');
   title.setAttribute(LABEL_KEY_ATTR, options.title.labelKey);

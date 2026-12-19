@@ -66,7 +66,7 @@ interface TimelineStyleCoachmarkOptions {
 function setPreviewStyle(preview: HTMLElement | null, compact: boolean): void {
   if (!preview) return;
   preview.classList.toggle('is-compact', compact);
-  preview.classList.toggle('is-dots', !compact);
+  preview.classList.toggle('gv-is-dots', !compact);
 }
 
 /** Shared compact-timeline intro used by native and plugin timelines. */

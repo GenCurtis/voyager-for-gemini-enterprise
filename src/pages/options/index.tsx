@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
-import Popup from '@pages/popup/Popup';
+import { Popup } from '@pages/popup/Popup';
 import '@pages/options/index.css';
 
 import { applyInitialDarkMode } from '@/hooks/useDarkMode';

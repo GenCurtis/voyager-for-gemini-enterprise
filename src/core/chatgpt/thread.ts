@@ -1,5 +1,6 @@
 import { chatgptSignalSelector } from '@/core/selectors/chatgptSignals';
 import { filterTopLevel } from '@/core/utils/array';
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 import { renderedCheck, isRendered, isRenderedNode, queryAll } from '@/core/utils/renderedElements';
 import { textWithLatexSource } from '@/core/utils/userLatexSource';
 import { normalizeForCompare } from '@/core/utils/visibleText';
@@ -220,10 +221,7 @@ export function hasPendingHistory(root: ParentNode, firstItem: Element | null): 
   for (const status of scope.querySelectorAll(chatgptHistoryPendingSelector(scope, firstItem))) {
     if (status.closest(TURN_ITEM_SELECTOR)) continue;
     if (!isRendered(status)) continue;
-    if (
-      !firstItem ||
-      status.compareDocumentPosition(firstItem) & Node.DOCUMENT_POSITION_FOLLOWING
-    ) {
+    if (!firstItem || followsInComposedTree(status, firstItem)) {
       return true;
     }
   }
@@ -495,9 +493,7 @@ export function replyActions(reply: HTMLElement): Element[] {
   if (!scope) return [];
   return Array.from(scope.querySelectorAll(chatgptPageData.replyActions)).filter(
     (button) =>
-      !reply.contains(button) &&
-      isRendered(button) &&
-      !!(reply.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING),
+      !reply.contains(button) && isRendered(button) && followsInComposedTree(reply, button),
   );
 }
 

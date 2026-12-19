@@ -46,6 +46,7 @@ function libraryDeleteContext(): LibraryDeleteContext {
 
 function createIcon(name: string): HTMLSpanElement {
   const span = document.createElement('span');
+  // oxlint-disable-next-line voyager/gv-class-prefix -- AI Studio/Google owns google-symbols icon font class
   span.className = 'google-symbols';
   span.dataset.icon = name;
   span.textContent = name;

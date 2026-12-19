@@ -81,7 +81,7 @@ function activate(adapter: SiteAdapter, params = { codeBlock: 'pre' }) {
 
 const panelOf = (reply: Element) => reply.querySelector<HTMLElement>('.gv-diagram-panel');
 const drawn = (reply: Element) =>
-  panelOf(reply)?.shadowRoot?.querySelector('.diagram')?.textContent ?? null;
+  panelOf(reply)?.shadowRoot?.querySelector('.gv-diagram')?.textContent ?? null;
 /** Runs the engine's 1 s rescan (`RESCAN_DELAY_MS`) that DOM edits and released blocks queue. */
 const rescan = (periods = 1) => vi.advanceTimersByTimeAsync(periods * 1_000);
 
@@ -162,7 +162,7 @@ describe('mermaid primitive', () => {
     await vi.waitFor(() => expect(drawn(reply)).toBe('Diagram'));
     const added = vi.spyOn(document, 'addEventListener');
     const removed = vi.spyOn(document, 'removeEventListener');
-    panelOf(reply)!.shadowRoot!.querySelector<HTMLElement>('.diagram')!.click();
+    panelOf(reply)!.shadowRoot!.querySelector<HTMLElement>('.gv-diagram')!.click();
     expect(document.querySelector('.gv-mermaid-modal')).not.toBeNull();
 
     await scope.dispose();

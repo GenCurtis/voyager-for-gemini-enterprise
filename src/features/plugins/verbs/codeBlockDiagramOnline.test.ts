@@ -150,7 +150,7 @@ it.each([false, true])(
       expect(originalPanel.dataset.view).toBe('code');
       expect(render).toHaveBeenCalledTimes(2);
       expect(cleanup).toHaveBeenCalledTimes(1);
-      expect(originalPanel.shadowRoot!.querySelector('.diagram')!.textContent).toBe(
+      expect(originalPanel.shadowRoot!.querySelector('.gv-diagram')!.textContent).toBe(
         'flowchart LR\nC-->D',
       );
       buttons[1].click();
@@ -260,9 +260,9 @@ it.each([false, true])(
       await vi.advanceTimersByTimeAsync(1001);
       expect(panel(host)).toBe(originalPanel);
       expect(render).toHaveBeenCalledTimes(3);
-      expect(originalPanel.shadowRoot!.querySelector<HTMLElement>('.diagram')!.dataset.scheme).toBe(
-        'light',
-      );
+      expect(
+        originalPanel.shadowRoot!.querySelector<HTMLElement>('.gv-diagram')!.dataset.scheme,
+      ).toBe('light');
       expect(readDiagramExport(host)?.text).toContain('A-->B');
     } finally {
       vi.useRealTimers();

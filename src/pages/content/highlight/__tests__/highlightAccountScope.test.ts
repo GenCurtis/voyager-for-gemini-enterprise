@@ -125,7 +125,9 @@ function createScopedClient(stored: Record<string, HighlightRecordV1[]>) {
 const resolveScope = () => vi.mocked(accountIsolationService.resolveAccountScope);
 const marksOf = (id: string) =>
   document.querySelectorAll(`.gv-highlight-mark[data-gv-highlight-id="${id}"]`);
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
+const settle = async () => {
+  for (let i = 0; i < 3; i += 1) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+};
 
 /** A route change Gemini makes with pushState: no popstate, only a later DOM change. */
 function navigateWithoutPopstate(path: string): void {
@@ -201,14 +203,19 @@ describe('highlight account and route identity', () => {
     const manager = start(client);
     await manager.init();
 
-    const scopeLookup = holdNext(resolveScope());
-    const saving = manager.createFromRange(selectText(response, 'target'));
-    navigateWithoutPopstate('/u/0/app/a');
-    // Let the manager's debounced route check see the rewritten URL before the save goes on.
-    await new Promise<void>((resolve) => setTimeout(resolve, 150));
-    scopeLookup.release();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const scopeLookup = holdNext(resolveScope());
+      const saving = manager.createFromRange(selectText(response, 'target'));
+      navigateWithoutPopstate('/u/0/app/a');
+      // Let the manager's debounced route check see the rewritten URL before the save goes on.
+      await vi.advanceTimersByTimeAsync(150);
+      scopeLookup.release();
 
-    await expect(saving).resolves.toBe(true);
+      await expect(saving).resolves.toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(client.create).toHaveBeenCalledTimes(1);
     // Without an email the page keeps the scope it loaded with until the next navigation.
     expect(client.create.mock.calls[0][0].accountKey).toBe('default');

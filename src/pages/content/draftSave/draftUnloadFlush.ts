@@ -11,8 +11,7 @@ export function registerDraftFlush(flush: () => void): () => void {
 /** Initiates storage operations only; a closing browser cannot guarantee asynchronous completion. */
 export function flushDraftsBeforeUnload(): void {
   // Snapshot because a flush can unregister another owner during page teardown.
-  // oxlint-disable-next-line unicorn/no-useless-spread
-  for (const flush of [...flushers]) {
+  for (const flush of Array.from(flushers)) {
     try {
       flush();
     } catch {

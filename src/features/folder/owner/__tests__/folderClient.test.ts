@@ -136,7 +136,8 @@ describe('FolderClient', () => {
     // A K-only change (for example another writer) makes the client reconcile.
     await storage.area.set({ [KEY]: folderData([folder('F', 'A')]) });
     await until(() => expect(sent).toContain('gv.folderOwner.snapshot'));
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(shown.every((status) => status === 'delayed')).toBe(true);
     expect(client.status()).toBe('delayed');
@@ -156,7 +157,8 @@ describe('FolderClient', () => {
     await storage.area.set({ [ownerMetaKey(KEY)]: { ...meta, epoch: 'other', rev: meta.rev + 1 } });
     await expect(edit).resolves.toMatchObject({ kind: 'failed', reason: 'reload_required' });
     fireTimers();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(pendingKeys(storage)).toEqual([]);
     expect(client.status()).toBe('reload_required');

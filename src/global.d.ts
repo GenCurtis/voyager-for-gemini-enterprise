@@ -31,7 +31,7 @@ declare module 'wavedrom' {
     [key: string]: unknown;
   };
   /** A WaveDrom skin object: `{ default: {...} }`, `{ dark: {...} }`, … */
-  export type WaveSkin = Record<string, Record<string, unknown>>;
+  export type WaveSkin = Record<string, OnmlTree | Record<string, unknown>>;
   /** onml tree: `[tag, attrs?, ...children]`. */
   export type OnmlTree = [string, Record<string, unknown>?, ...unknown[]];
 

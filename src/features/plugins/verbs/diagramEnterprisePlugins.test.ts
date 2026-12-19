@@ -116,7 +116,7 @@ it('draws each opted-in diagram outside the native slot and exports drawings wit
     expect(image?.text).toBe('```' + kind + '\n' + text + '\n```');
     expect(exported().text).toContain(image!.text);
     expect(exported().html).toContain('gv-export-' + kind);
-    panel!.shadowRoot!.querySelector<HTMLButtonElement>('.segments button:last-child')!.click();
+    panel!.shadowRoot!.querySelector<HTMLButtonElement>('.gv-segments button:last-child')!.click();
     expect(native.hasAttribute('data-gv-diagram-hidden')).toBe(false);
     expect(readDiagramExport(native)).toBeNull();
   }
@@ -146,7 +146,7 @@ it('tracks late answers and theme changes without moving the fold controls or re
   expect(first.previousElementSibling).toBe(panel);
   document.documentElement.setAttribute('data-gv-scheme', 'dark');
   await vi.advanceTimersByTimeAsync(1200);
-  expect(panel!.shadowRoot!.querySelector('.diagram')?.textContent).toBe('dark');
+  expect(panel!.shadowRoot!.querySelector('.gv-diagram')?.textContent).toBe('dark');
   const added = block(markdown(), 'mermaid', source.mermaid);
   await vi.advanceTimersByTimeAsync(1500);
   expect(readDiagramExport(added)?.text).toContain(source.mermaid);

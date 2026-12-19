@@ -15,7 +15,7 @@
  * - release matches the `leaseId`, so a late release cannot drop a newer lease.
  */
 import { logger } from '@/core/services/LoggerService';
-import type { OpName } from '@/features/bridge/protocol';
+import { OP_NAMES, type OpName } from '@/features/bridge/protocol';
 
 import { BRIDGE_SESSION_KEYS, type StorageAreaLike } from './bridgeTaskStore';
 
@@ -112,19 +112,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const OP_NAME_SET: ReadonlySet<string> = new Set(OP_NAMES);
+
+function isOpName(value: unknown): value is OpName {
+  return typeof value === 'string' && OP_NAME_SET.has(value);
+}
+
 function parseLease(raw: unknown): PageLease | null {
   if (!isRecord(raw)) return null;
-  const ok =
-    typeof raw.leaseId === 'string' &&
-    typeof raw.taskId === 'string' &&
-    typeof raw.op === 'string' &&
-    typeof raw.tabId === 'number' &&
-    (raw.documentId === undefined || typeof raw.documentId === 'string') &&
-    typeof raw.docNonce === 'string' &&
-    typeof raw.issuedAt === 'number' &&
-    typeof raw.deadline === 'number' &&
-    (raw.status === 'active' || raw.status === 'stale');
-  return ok ? (raw as unknown as PageLease) : null;
+  if (
+    typeof raw.leaseId !== 'string' ||
+    typeof raw.taskId !== 'string' ||
+    !isOpName(raw.op) ||
+    typeof raw.tabId !== 'number' ||
+    (raw.documentId !== undefined && typeof raw.documentId !== 'string') ||
+    typeof raw.docNonce !== 'string' ||
+    typeof raw.issuedAt !== 'number' ||
+    typeof raw.deadline !== 'number' ||
+    (raw.status !== 'active' && raw.status !== 'stale')
+  ) {
+    return null;
+  }
+  return {
+    leaseId: raw.leaseId,
+    taskId: raw.taskId,
+    op: raw.op,
+    tabId: raw.tabId,
+    ...(raw.documentId !== undefined ? { documentId: raw.documentId } : {}),
+    docNonce: raw.docNonce,
+    issuedAt: raw.issuedAt,
+    deadline: raw.deadline,
+    status: raw.status,
+  };
 }
 
 export interface PageLeaseDeps {

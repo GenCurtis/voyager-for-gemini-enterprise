@@ -321,8 +321,8 @@ export class DeclarativeEngine {
   }
 
   unmountAll(): void {
-    // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot: the loop body mutates the collection
-    for (const id of [...this.active.keys()]) void this.unmount(id);
+    // Snapshot: the loop body mutates the collection.
+    for (const id of Array.from(this.active.keys())) void this.unmount(id);
     this.doc.getElementById(PLUGIN_BASE_STYLE_ID)?.remove();
     this.health.dispose();
   }

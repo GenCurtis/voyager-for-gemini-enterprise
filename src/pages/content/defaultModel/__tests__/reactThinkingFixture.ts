@@ -81,4 +81,4 @@ export function openThinkingSubmenu(
 
 export const starOf = (item: HTMLElement) =>
   item.querySelector<HTMLButtonElement>('.gv-default-star-btn');
-export const isStarred = (item: HTMLElement) => starOf(item)?.classList.contains('is-default');
+export const isStarred = (item: HTMLElement) => starOf(item)?.classList.contains('gv-is-default');

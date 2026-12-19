@@ -97,7 +97,7 @@ export function createEChartsView() {
       transition: opacity 0.3s ease;
     }
 
-    .gv-echarts-modal.visible {
+    .gv-echarts-modal.gv-visible {
       opacity: 1;
     }
 

@@ -3,6 +3,7 @@
  * waits for Lyria track generation / assistant reply + `<audio>` elements or
  * stem download controls to finish and stabilize.
  */
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 import {
   type TurnsWaitReplyParams,
   type TurnsWaitReplyResult,
@@ -72,10 +73,7 @@ function findTurnAfter(afterUserTurnKey: string): {
     const userEl = users[userIdx];
     const nextUser = users[userIdx + 1] ?? null;
     const idx = assistants.findIndex(
-      (a) =>
-        Boolean(userEl.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        (!nextUser ||
-          Boolean(a.compareDocumentPosition(nextUser) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      (a) => followsInComposedTree(userEl, a) && (!nextUser || followsInComposedTree(a, nextUser)),
     );
     return {
       turn: idx >= 0 ? assistants[idx] : null,

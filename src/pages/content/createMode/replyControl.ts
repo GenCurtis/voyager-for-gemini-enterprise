@@ -42,14 +42,14 @@ function controlView(candidate: CreationCandidate): ControlView {
  */
 const SHADOW_CSS = `
 :host { display: block; }
-.bar {
+.gv-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   padding-block: 14px 10px;
   color: var(--gv-ui-text, inherit);
   font: 400 14px/1.4 var(--gv-ui-font, system-ui, sans-serif);
 }
-.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.brand img {
+.gv-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.gv-brand img {
   width: 22px; height: 22px; border-radius: 50%; flex: none;
   object-fit: cover; object-position: left bottom;
   background: var(--gv-ui-primary, oklch(0.601 0.1 140));
@@ -67,7 +67,7 @@ button {
   white-space: nowrap; cursor: pointer;
   transition: transform 150ms ease-out, filter 150ms ease;
 }
-button.quiet { background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; }
+button.gv-quiet { background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; }
 @media (hover: hover) { button:hover { filter: brightness(0.94); } }
 button:active { transform: scale(0.96); }
 button:focus-visible {
@@ -141,11 +141,11 @@ export function createReplyControl(
   const style = doc.createElement('style');
   style.textContent = SHADOW_CSS;
   const bar = doc.createElement('div');
-  bar.className = 'bar';
+  bar.className = 'gv-bar';
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', 'Voyager');
   const brand = doc.createElement('span');
-  brand.className = 'brand';
+  brand.className = 'gv-brand';
   const url = markUrl();
   if (url) {
     const mark = doc.createElement('img');
@@ -181,7 +181,7 @@ export function createReplyControl(
       }
       const button = doc.createElement('button');
       button.type = 'button';
-      if (view.action === 'problems') button.className = 'quiet';
+      if (view.action === 'problems') button.className = 'gv-quiet';
       button.textContent = getTranslationSync(view.label);
       button.addEventListener('click', (event) => {
         // A page script's synthetic click must not open a review or write the composer.

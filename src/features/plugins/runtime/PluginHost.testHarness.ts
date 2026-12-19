@@ -1,4 +1,4 @@
-import { type Mock, afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 import type { PluginManifest, PluginSource } from '../types';
 import { resetNativeHandlersForTests } from './nativeHandlers';
@@ -36,7 +36,7 @@ export class StaticSource implements PluginSource {
 }
 
 export function mockState(state: Record<string, { enabled: boolean; installedAt: number }>): void {
-  (chrome.storage.local.get as unknown as Mock).mockResolvedValue({ gvPluginsState: state });
+  vi.mocked(chrome.storage.local.get).mockResolvedValue({ gvPluginsState: state } as never);
 }
 
 beforeEach(() => {
@@ -45,15 +45,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  (chrome.storage.local.get as unknown as Mock).mockReset?.();
-  (chrome.storage.onChanged.addListener as unknown as Mock).mockClear?.();
-  (chrome.storage.onChanged.removeListener as unknown as Mock).mockClear?.();
+  vi.mocked(chrome.storage.local.get).mockReset?.();
+  vi.mocked(chrome.storage.onChanged.addListener).mockClear?.();
+  vi.mocked(chrome.storage.onChanged.removeListener).mockClear?.();
   resetNativeHandlersForTests();
 });
 
 /** Deliver a plugin-state change to every storage.onChanged subscriber. */
 export function fireStateChange(state: Record<string, unknown>): void {
-  const listeners = (chrome.storage.onChanged.addListener as unknown as Mock).mock.calls;
+  const listeners = vi.mocked(chrome.storage.onChanged.addListener).mock.calls;
   for (const [listener] of listeners) {
     listener({ gvPluginsState: { newValue: state } }, 'local');
   }

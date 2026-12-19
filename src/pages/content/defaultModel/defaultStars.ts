@@ -228,7 +228,6 @@ export class DefaultStars {
 
     // Avoid duplicates
     if (item.querySelector('.gv-default-star-btn')) {
-      // Update state
       this.view.updateStarState(
         item,
         this.isDefaultForItem(currentDefault, item, modelName),
@@ -414,7 +413,7 @@ export class DefaultStars {
     // The star's own class is the source of truth for whether THIS row is the
     // current default — re-deriving it from (index,label) is exactly what let a
     // drifted index treat two rows as default.
-    const isCurrentlyDefault = btn.classList.contains('is-default');
+    const isCurrentlyDefault = btn.classList.contains('gv-is-default');
     const nextDefault: DefaultThinkingLevel | null = isCurrentlyDefault
       ? null
       : { index, label, ...(mode ? { mode } : {}) };

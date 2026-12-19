@@ -437,7 +437,7 @@ export function startCollapseSession(allowNotEmpty: boolean): () => void {
   }
   const container = getInputContainer();
   if (container) {
-    // trigger logic manually just in case
+    // Clear the marker so re-enabling on an already-mounted composer triggers a fresh pass.
     container.classList.remove(PROCESSED_CLASS);
   }
 

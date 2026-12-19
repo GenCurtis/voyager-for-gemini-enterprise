@@ -1,3 +1,5 @@
+import { stripXmlIllegalControlChars } from '@/core/utils/controlChars';
+
 const TRANSPARENT_IMAGE_PLACEHOLDER =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 const DEFAULT_OFFSCREEN_LEFT = '-100000px';
@@ -13,14 +15,6 @@ const FONT_FACE_RULE_TYPE = 5;
 const WOFF2_SOURCE_RE = /url\((["']?)([^"')]+)\1\)\s*format\((["']?)woff2\3\)/i;
 const fontDataUrlCache = new Map<string, Promise<string>>();
 
-/**
- * XML 1.0 §2.2 legal chars: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]
- * html-to-image serializes DOM into SVG (XML 1.0). Control characters outside the legal set
- * cause the serialization to fail silently (img error Event).
- */
-// oxlint-disable-next-line no-control-regex -- matching control characters is the point; see the XML 1.0 reference above
-const XML_ILLEGAL_CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F]/g;
-
 function setStyle(element: HTMLElement | SVGElement, property: string, value: string): void {
   element.style.setProperty(property, value, 'important');
 }
@@ -29,9 +23,8 @@ function stripXmlIllegalChars(root: HTMLElement): void {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Text | null;
   while ((node = walker.nextNode() as Text | null)) {
-    if (XML_ILLEGAL_CONTROL_CHAR_RE.test(node.data)) {
-      node.data = node.data.replace(XML_ILLEGAL_CONTROL_CHAR_RE, '');
-    }
+    const cleaned = stripXmlIllegalControlChars(node.data);
+    if (cleaned !== node.data) node.data = cleaned;
   }
 }
 

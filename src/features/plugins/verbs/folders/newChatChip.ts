@@ -68,10 +68,10 @@ export function mountNewChatChip(port: NewChatPort, machine: ChipMachine): () =>
   document.head.append(anchorStyle);
 
   const chip = document.createElement('div');
-  chip.className = 'chip';
+  chip.className = 'gv-chip';
   const pick = button('pick');
   const label = document.createElement('span');
-  label.className = 'label';
+  label.className = 'gv-label';
   pick.append(createFolderIcon(14), label);
   const clear = button('clear');
   clear.append(createXIcon(14));

@@ -12,7 +12,7 @@ import {
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
 import { loadAllTranslations, loadTranslations } from '@/utils/translations';
 
-import Popup from '../../Popup';
+import { Popup } from '../../Popup';
 import {
   MOVED_SWITCHES,
   RETIRED_LAYOUT_LABELS,

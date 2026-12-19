@@ -108,11 +108,12 @@ describe('mergeTimelineHierarchy', () => {
   });
 
   it('handles nullish inputs gracefully', () => {
-    // @ts-expect-error testing null input
-    expect(mergeTimelineHierarchy(null, createHierarchy({}))).toEqual({ conversations: {} });
-    // @ts-expect-error testing undefined input
-    expect(mergeTimelineHierarchy(undefined, createHierarchy({}))).toEqual({ conversations: {} });
-    // @ts-expect-error testing both undefined
-    expect(mergeTimelineHierarchy(undefined, undefined)).toEqual({ conversations: {} });
+    const mergeUnsafe = mergeTimelineHierarchy as (
+      a: unknown,
+      b: unknown,
+    ) => ReturnType<typeof mergeTimelineHierarchy>;
+    expect(mergeUnsafe(null, createHierarchy({}))).toEqual({ conversations: {} });
+    expect(mergeUnsafe(undefined, createHierarchy({}))).toEqual({ conversations: {} });
+    expect(mergeUnsafe(undefined, undefined)).toEqual({ conversations: {} });
   });
 });

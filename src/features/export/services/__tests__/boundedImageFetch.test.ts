@@ -130,17 +130,24 @@ describe('bounded export image fetching', () => {
   });
 
   it('caps concurrent work', async () => {
-    let active = 0;
-    let peak = 0;
-    const results = await mapWithConcurrency([1, 2, 3, 4, 5], 2, async (value) => {
-      active += 1;
-      peak = Math.max(peak, active);
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      active -= 1;
-      return value * 2;
-    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      let active = 0;
+      let peak = 0;
+      const done = mapWithConcurrency([1, 2, 3, 4, 5], 2, async (value) => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        active -= 1;
+        return value * 2;
+      });
+      await vi.advanceTimersByTimeAsync(20);
+      const results = await done;
 
-    expect(results).toEqual([2, 4, 6, 8, 10]);
-    expect(peak).toBe(2);
+      expect(results).toEqual([2, 4, 6, 8, 10]);
+      expect(peak).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

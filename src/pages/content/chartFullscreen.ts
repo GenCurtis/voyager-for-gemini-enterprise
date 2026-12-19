@@ -93,7 +93,7 @@ export function createChartFullscreen() {
     };
     const endDrag = () => {
       dragging = false;
-      viewport?.content.classList.remove('dragging');
+      viewport?.content.classList.remove('gv-dragging');
     };
 
     let closing = false;
@@ -117,7 +117,7 @@ export function createChartFullscreen() {
       closing = true;
       removeListeners();
       endDrag();
-      modal.classList.remove('visible');
+      modal.classList.remove('gv-visible');
       closeTimer = setTimeout(destroy, 300);
     };
     destroyActive = destroy;
@@ -168,7 +168,7 @@ export function createChartFullscreen() {
         dragging = true;
         startX = event.clientX - translateX;
         startY = event.clientY - translateY;
-        viewport.content.classList.add('dragging');
+        viewport.content.classList.add('gv-dragging');
       });
       on(document, 'mousemove', (event) => {
         if (!dragging) return;
@@ -187,7 +187,7 @@ export function createChartFullscreen() {
     revealFrame = requestAnimationFrame(() => {
       revealFrame = null;
       options.onReveal?.();
-      modal.classList.add('visible');
+      modal.classList.add('gv-visible');
     });
   }
 

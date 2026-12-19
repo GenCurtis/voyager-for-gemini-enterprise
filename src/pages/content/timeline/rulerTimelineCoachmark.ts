@@ -63,7 +63,7 @@ async function setRulerTimelineEnabled(on: boolean): Promise<void> {
 }
 
 function buildRulerPreview(liveBar: HTMLElement | null): TimelineStylePreview {
-  return mountTimelineStylePreview('is-ruler', liveBar, (tick, index) => {
+  return mountTimelineStylePreview('gv-is-ruler', liveBar, (tick, index) => {
     const { scale, opacity } = rulerWaveTick(Math.abs(index - TIMELINE_STYLE_PREVIEW_ACTIVE_INDEX));
     tick.style.setProperty('--gv-coach-ruler-scale', scale.toFixed(3));
     tick.style.setProperty('--gv-coach-ruler-opacity', opacity.toFixed(3));
@@ -72,8 +72,8 @@ function buildRulerPreview(liveBar: HTMLElement | null): TimelineStylePreview {
 
 function setPreviewStyle(preview: HTMLElement | null, ruler: boolean): void {
   if (!preview) return;
-  preview.classList.toggle('is-ruler', ruler);
-  preview.classList.toggle('is-dots', !ruler);
+  preview.classList.toggle('gv-is-ruler', ruler);
+  preview.classList.toggle('gv-is-dots', !ruler);
 }
 
 export async function maybeShowRulerTimelineCoachmark(
@@ -166,8 +166,7 @@ const showDebugRulerTimelineCoachmark = () => void maybeShowRulerTimelineCoachma
 
 // Debug: document.dispatchEvent(new Event('gv:debug:rulerTimelineCoachmark'))
 try {
-  (window as unknown as Record<string, unknown>).__gvRulerTimelineCoachmark =
-    showDebugRulerTimelineCoachmark;
+  window.__gvRulerTimelineCoachmark = showDebugRulerTimelineCoachmark;
   document.addEventListener(RULER_TIMELINE_COACHMARK_DEBUG_EVENT, showDebugRulerTimelineCoachmark);
 } catch {
   /* ignore */

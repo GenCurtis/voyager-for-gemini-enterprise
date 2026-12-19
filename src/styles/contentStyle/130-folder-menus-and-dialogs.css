@@ -197,29 +197,29 @@ html[data-gv-scheme='light'] .gv-color-picker-item:hover {
   border-color: oklch(0.14 0.004 285 / 0.3);
 }
 
-.gv-color-picker-item.selected {
+.gv-color-picker-item.gv-selected {
   border-color: oklch(0.55 0.17 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)));
   box-shadow: 0 0 0 3px oklch(0.55 0.17 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.25);
 }
 
 @media (prefers-color-scheme: dark) {
-  .gv-color-picker-item.selected {
+  .gv-color-picker-item.gv-selected {
     border-color: oklch(0.7 0.16 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)));
     box-shadow: 0 0 0 3px oklch(0.7 0.16 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.25);
   }
 }
 
-html[data-gv-scheme='dark'] .gv-color-picker-item.selected {
+html[data-gv-scheme='dark'] .gv-color-picker-item.gv-selected {
   border-color: oklch(0.7 0.16 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)));
   box-shadow: 0 0 0 3px oklch(0.7 0.16 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.25);
 }
 
-html[data-gv-scheme='light'] .gv-color-picker-item.selected {
+html[data-gv-scheme='light'] .gv-color-picker-item.gv-selected {
   border-color: oklch(0.55 0.17 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)));
   box-shadow: 0 0 0 3px oklch(0.55 0.17 var(--gv-pm-brand-h, var(--gv-pm-brand-h-default)) / 0.25);
 }
 
-.gv-color-picker-item.selected::after {
+.gv-color-picker-item.gv-selected::after {
   position: absolute;
   top: 50%;
   left: 50%;

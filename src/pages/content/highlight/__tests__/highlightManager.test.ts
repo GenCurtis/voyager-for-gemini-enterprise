@@ -297,8 +297,13 @@ describe('HighlightManager rendering and navigation', () => {
     const mark = document.querySelector<HTMLElement>('.gv-highlight-mark');
     if (!mark) throw new Error('Expected rendered mark');
 
-    mark.textContent = 'changed';
-    await new Promise((resolve) => window.setTimeout(resolve, 180));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      mark.textContent = 'changed';
+      await vi.advanceTimersByTimeAsync(180);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(document.querySelector('.gv-highlight-mark')).toBeNull();
     expect(response.textContent).toBe('Alpha changed Omega');
@@ -318,8 +323,13 @@ describe('HighlightManager rendering and navigation', () => {
 
     await manager.init();
     expect(document.querySelector('.gv-highlight-mark')).toBeNull();
-    response.textContent = 'Before target after';
-    await new Promise((resolve) => window.setTimeout(resolve, 180));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      response.textContent = 'Before target after';
+      await vi.advanceTimersByTimeAsync(180);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(document.querySelector('.gv-highlight-mark')?.textContent).toBe('target');
     expect(document.querySelector('.gv-highlight-mark')?.classList).toContain(

@@ -151,6 +151,7 @@ function folderItem(folder: Folder, depth: number, options: LibraryDropZoneOptio
   item.dataset.folderId = folder.id;
   item.style.cssText = folderItemStyle(`${12 + depth * 16}px`);
   const icon = document.createElement('span');
+  // oxlint-disable-next-line voyager/gv-class-prefix -- AI Studio/Google owns google-symbols icon font class
   icon.className = 'google-symbols';
   icon.style.cssText = 'font-size: 16px; color: #8ab4f8;';
   icon.textContent = depth > 0 ? 'subdirectory_arrow_right' : 'folder';

@@ -1,6 +1,7 @@
 import { getTranslationSyncUnsafe as t } from '@/utils/i18n';
 
 import type { FolderFeedback } from './FolderFeedback';
+import { folderDebugLevel as debug } from './folderManagerDebug';
 
 /** Delay between each deletion to avoid rate limiting. */
 const DELAY_BETWEEN_DELETIONS_MS = 500;
@@ -17,14 +18,6 @@ export type NativeBatchDeleteContext = {
     'showBatchDeleteProgress' | 'updateBatchDeleteProgress' | 'showNotification'
   >;
 };
-
-function debug(level: 'log' | 'warn', ...args: unknown[]): void {
-  try {
-    if (localStorage.getItem('gvFolderDebug') === '1') console[level]('[FolderManager]', ...args);
-  } catch {
-    /* Debugging must not affect deletion. */
-  }
-}
 
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {

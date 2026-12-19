@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runClassicScript } from '@/tests/runClassicScript';
+
 import { CONTENT_SOURCE, OBSERVER_SOURCE } from './protocol';
 
 const observerScript = readFileSync(
@@ -38,8 +40,7 @@ function postLikeABrowser(): void {
 }
 
 function install(): void {
-  // oxlint-disable-next-line no-eval -- evaluating the page script under test is what this suite exercises
-  (0, eval)(observerScript);
+  runClassicScript(observerScript);
 }
 
 async function arm(): Promise<void> {

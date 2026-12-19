@@ -216,7 +216,7 @@ describe('The new chat’s folder chip on Claude', () => {
     const host = document.querySelector('.gv-new-chat-folder-chip');
     if (!root || !host?.closest('[data-composer-card-holder]')) return null;
     return {
-      label: root.querySelector('.label')!.textContent,
+      label: root.querySelector('.gv-label')!.textContent,
       clearable: !root.querySelector<HTMLButtonElement>('.clear')!.hidden,
     };
   };

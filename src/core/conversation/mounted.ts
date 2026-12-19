@@ -1,4 +1,5 @@
 import { filterTopLevel } from '@/core/utils/array';
+import { compareComposedOrder, followsInComposedTree } from '@/core/utils/composedOrder';
 import { isDisplayedNode, renderedCheck, queryAll } from '@/core/utils/renderedElements';
 
 import type { ConversationMessage } from './reader';
@@ -53,10 +54,8 @@ export function readMountedWindow(query: MountedQuery, runSelector?: string) {
       rendered(host) && !host.closest('[data-gv-component], [data-gv-layer], [data-gv-plugin]'),
   );
   // Some selector engines group complex :has() results by selector instead of DOM order.
-  const follows = (a: Node, b: Node) =>
-    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
-  if (hosts.some((host, index) => index > 0 && !follows(hosts[index - 1], host))) {
-    hosts.sort((a, b) => (a === b ? 0 : follows(a, b) ? -1 : 1));
+  if (hosts.some((host, index) => index > 0 && !followsInComposedTree(hosts[index - 1], host))) {
+    hosts.sort(compareComposedOrder);
   }
   if (!separate) {
     const messages = pair(hosts, query);

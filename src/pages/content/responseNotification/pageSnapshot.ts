@@ -5,6 +5,7 @@ import {
   readGeminiTurnMatches,
   stripGeminiTurnNonContent,
 } from '@/core/gemini/turnIntegrity';
+import { TURN_LABEL_PREFIXES } from '@/core/gemini/turnLabelPrefix';
 import { filterTopLevel } from '@/core/utils/array';
 import { isDisplayedNode, renderedCheck } from '@/core/utils/renderedElements';
 import { getAssistantTurnSelectors } from '@/core/utils/selectors';
@@ -18,11 +19,6 @@ import composerPackaged from '@/features/plugins/catalog/sites/gemini/selector-d
 
 const MAX_NOTIFICATION_TITLE_LENGTH = 80;
 const MAX_NOTIFICATION_PROMPT_LENGTH = 140;
-// Anchored to the start, so it only strips leading invisible characters and can
-// never split an emoji sequence in the label body.
-const TURN_LABEL_PREFIXES =
-  // oxlint-disable-next-line no-misleading-character-class
-  /^[\u200B\u200C\u200D\u200E\u200F\uFEFF]*(?:you said|you wrote|user message|your prompt|you asked)[:\s]*/i;
 const VISUALLY_HIDDEN_CLASS_FRAGMENT = 'visually-hidden';
 const INJECTED_UI_SELECTOR = '.gv-fork-btn, .gv-fork-indicator-group';
 const COMPLETION_ACTION_MAX_PARENT_DEPTH = 4;

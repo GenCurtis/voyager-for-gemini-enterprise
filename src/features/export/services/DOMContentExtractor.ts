@@ -302,7 +302,6 @@ export function createContentExtractor(dialect: ExportContentDialect): ContentEx
         continue;
       }
 
-      // Extract formula
       if (dialect.extractFormula(child, flags, htmlParts, textParts, false)) {
         continue;
       }

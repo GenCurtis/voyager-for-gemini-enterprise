@@ -5,7 +5,7 @@ import type { TranslationKey } from '@/utils/translations';
 import type { PopupLayoutSettingsController } from '../hooks/usePopupLayoutSettings';
 import { FOLDER_SPACING, FOLDER_TREE_INDENT } from '../utils/layoutSettings';
 import type { NativePopupSectionId } from '../utils/nativeSiteCapabilities';
-import WidthSlider from './WidthSlider';
+import { WidthSlider } from './WidthSlider';
 
 export interface PopupLayoutSettingsProps {
   settings: PopupLayoutSettingsController;

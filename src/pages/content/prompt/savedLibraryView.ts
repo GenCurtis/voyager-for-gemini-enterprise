@@ -182,7 +182,7 @@ export function createSavedLibraryView({
     };
     filterButtons.forEach((button, value) => {
       button.textContent = t(labels[value]);
-      button.classList.toggle('active', value === filter);
+      button.classList.toggle('gv-active', value === filter);
       button.setAttribute('aria-pressed', value === filter ? 'true' : 'false');
     });
     filterGroup.setAttribute('aria-label', t('savedLibraryTypeFilter'));

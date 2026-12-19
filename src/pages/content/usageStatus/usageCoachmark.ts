@@ -173,7 +173,7 @@ const showDebugUsageCoachmark = () => void maybeShowUsageCoachmark({ force: true
 // document.dispatchEvent(new Event('gv:debug:usageCoachmark'))
 // The legacy __gvUsageCoachmark() helper still works from the content-script context.
 try {
-  (window as unknown as Record<string, unknown>).__gvUsageCoachmark = showDebugUsageCoachmark;
+  window.__gvUsageCoachmark = showDebugUsageCoachmark;
   document.addEventListener(USAGE_COACHMARK_DEBUG_EVENT, showDebugUsageCoachmark);
 } catch {
   /* ignore */

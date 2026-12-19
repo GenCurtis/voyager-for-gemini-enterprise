@@ -1,3 +1,4 @@
+import { hasNonWhitespaceControlChar } from '@/core/utils/controlChars';
 import { getPromptNameComparisonKey } from '@/core/utils/promptName';
 /**
  * Research pack templates are Prompt Manager prompts tagged `research-pack`.
@@ -81,9 +82,6 @@ function hasTemplateTag(value: unknown): boolean {
   );
 }
 
-// Control characters other than tab and newline have no place in an instruction.
-// oxlint-disable-next-line no-control-regex -- matching control characters is the point
-const TEXT_CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 // A name is one visible line that tells templates apart, so it also refuses
 // what renders as nothing or reorders what follows: format characters
 // (zero-width spaces and joiners, soft hyphens, BOM, bidi marks, embeddings,
@@ -107,7 +105,7 @@ export function checkTemplateDraft(name: unknown, text: unknown): TemplateDraft 
   const cleanText = normalizeNewlines(text).trim();
   if (!cleanName || cleanName.length > RESEARCH_PACK_TEMPLATE_LIMITS.maxNameChars) return null;
   if (!cleanText || cleanText.length > RESEARCH_PACK_TEMPLATE_LIMITS.maxTextChars) return null;
-  if (NAME_FORBIDDEN.test(cleanName) || TEXT_CONTROL.test(cleanText)) return null;
+  if (NAME_FORBIDDEN.test(cleanName) || hasNonWhitespaceControlChar(cleanText)) return null;
   return { name: cleanName, text: cleanText };
 }
 

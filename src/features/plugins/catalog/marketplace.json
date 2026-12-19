@@ -442,6 +442,11 @@
       "name": "gemini-enterprise-response-snapshot",
       "source": "sites/gemini-enterprise/plugins/response-snapshot/plugin.json",
       "official": true
+    },
+    {
+      "name": "gemini-enterprise-answer-outline",
+      "source": "sites/gemini-enterprise/plugins/answer-outline/plugin.json",
+      "official": true
     }
   ]
 }

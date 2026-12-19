@@ -1,3 +1,5 @@
+import { compareComposedOrder } from '@/core/utils/composedOrder';
+
 import shared from './shared-content.json';
 
 /** The live operation chooses these once, before walking or cloning message content. */
@@ -55,9 +57,7 @@ export function exportCodeHosts(root: Element, profile: ExportCodeProfile): HTML
         host instanceof HTMLElement && host !== root && root.contains(host),
     ),
   ]);
-  return Array.from(hosts).sort((left, right) =>
-    left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-  );
+  return Array.from(hosts).sort(compareComposedOrder);
 }
 
 /** Carry live proof to the corresponding clone before export stripping changes its descendants. */

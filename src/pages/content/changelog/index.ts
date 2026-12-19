@@ -96,7 +96,7 @@ export async function startChangelog(opts: { onClosed?: () => void } = {}): Prom
   // (dropdown next to "top" in the console), then call:
   //   __gvChangelog()          — show current version
   //   __gvChangelog('1.2.8')   — show specific version
-  (window as unknown as Record<string, unknown>).__gvChangelog = (version?: string) => {
+  window.__gvChangelog = (version?: string) => {
     void import('./runtime').then(({ showChangelogModalRuntime }) =>
       showChangelogModalRuntime(version ?? EXTENSION_VERSION),
     );

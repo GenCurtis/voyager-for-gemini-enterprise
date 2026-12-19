@@ -88,8 +88,8 @@ export function createPromptEditForm({
     const hint = element.querySelector('.gv-pm-inline-hint') as HTMLSpanElement | null;
     if (!hint) return;
     hint.textContent = text || '';
-    hint.classList.toggle('ok', kind === 'ok');
-    hint.classList.toggle('err', kind === 'err');
+    hint.classList.toggle('gv-ok', kind === 'ok');
+    hint.classList.toggle('gv-err', kind === 'err');
   }
 
   textInput.addEventListener('input', syncConvertBracesVisibility);

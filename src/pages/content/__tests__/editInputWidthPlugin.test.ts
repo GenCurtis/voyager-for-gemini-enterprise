@@ -62,8 +62,6 @@ function popupRemoves(key: string): void {
   harness.emitStorageChange({ [key]: { newValue: undefined } }, 'sync');
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const sheet = (): HTMLStyleElement | null =>
   document.getElementById(EDIT_INPUT_WIDTH_STYLE_ID) as HTMLStyleElement | null;
 const statusOf = (): string | undefined =>
@@ -164,8 +162,7 @@ describe('Gemini edit input width through its registered official plugin', () =>
     // The plugin and the host hear the removal together; the host unmounts after the handler reads.
     popupRemoves(SWITCH);
     await flush();
-    await wait(20);
-    expect(statusOf()).not.toBe('mounted');
+    await vi.waitFor(() => expect(statusOf()).not.toBe('mounted'));
     expect(sheet()).toBeNull();
     expect(harness.storage.sync.has(SWITCH)).toBe(false);
   });
@@ -184,7 +181,12 @@ describe('Gemini edit input width through its registered official plugin', () =>
     popupWrites({ [SWITCH]: false });
     await flush();
     expect(sheet()).toBeNull();
-    await wait(250);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await vi.advanceTimersByTimeAsync(250);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(sheet()).toBeNull();
 
     popupWrites({ [SWITCH]: true });

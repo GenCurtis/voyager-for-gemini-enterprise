@@ -247,10 +247,12 @@ export function parseIndex(value: unknown, accountHash: string, now: number): Hi
       rawEntry.conversationKey !== key ||
       typeof rawEntry.bucketKey !== 'string' ||
       !rawEntry.bucketKey.startsWith(HIGHLIGHT_BUCKET_KEY_PREFIX) ||
+      typeof rawEntry.activeCount !== 'number' ||
       !Number.isSafeInteger(rawEntry.activeCount) ||
-      (rawEntry.activeCount as number) < 0 ||
+      rawEntry.activeCount < 0 ||
+      typeof rawEntry.totalCount !== 'number' ||
       !Number.isSafeInteger(rawEntry.totalCount) ||
-      (rawEntry.totalCount as number) < 0 ||
+      rawEntry.totalCount < 0 ||
       typeof rawEntry.updatedAt !== 'number' ||
       !Number.isFinite(rawEntry.updatedAt)
     ) {
@@ -259,7 +261,15 @@ export function parseIndex(value: unknown, accountHash: string, now: number): Hi
         conversationKey: key,
       });
     }
-    const { platform, conversationId, bucketKey } = rawEntry;
+    const {
+      platform,
+      conversationId,
+      conversationKey,
+      bucketKey,
+      activeCount,
+      totalCount,
+      updatedAt,
+    } = rawEntry;
     const enterprise = platform === ENTERPRISE_SITE_ID;
     // Imports reuse an indexed key even when no bucket exists to verify its owner.
     const bucketAccountHash = bucketKey.slice(HIGHLIGHT_BUCKET_KEY_PREFIX.length).split(':', 1)[0];
@@ -276,7 +286,15 @@ export function parseIndex(value: unknown, accountHash: string, now: number): Hi
         'Highlight index entry has a different scope',
       );
     }
-    conversations[key] = rawEntry as unknown as HighlightConversationIndexEntryV1;
+    conversations[key] = {
+      platform,
+      conversationId,
+      conversationKey,
+      bucketKey,
+      activeCount,
+      totalCount,
+      updatedAt,
+    };
   }
 
   const clearMarkers: HighlightIndexV1['clearMarkers'] = {};

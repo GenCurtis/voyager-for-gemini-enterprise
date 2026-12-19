@@ -3,6 +3,7 @@
  * small bar right before the first collapsible block in document order, shown
  * once a page has two or more, including host-owned blocks.
  */
+import { compareComposedOrder } from '@/core/utils/composedOrder';
 import { isCollapsed } from '@/pages/content/codeBlockCollapse/toggle';
 import { getTranslationSync } from '@/utils/i18n';
 
@@ -29,30 +30,8 @@ export interface CollapseAllBar {
   remove(): void;
 }
 
-// A plain block and a host-owned block can come from separate renderer trees.
-// Compare their shadow hosts in the nearest shared tree in that case.
-function shadowPath(element: Element): Element[] {
-  const path = [element];
-  let root = element.getRootNode();
-  while (root instanceof ShadowRoot) {
-    path.unshift(root.host);
-    root = root.host.getRootNode();
-  }
-  return path;
-}
-
 function firstInDocument(blocks: readonly HTMLElement[]): HTMLElement {
-  return blocks.reduce((first, block) => {
-    let order = first.compareDocumentPosition(block);
-    if (order & Node.DOCUMENT_POSITION_DISCONNECTED) {
-      const left = shadowPath(first);
-      const right = shadowPath(block);
-      const index = left.findIndex((node, i) => node !== right[i]);
-      if (index < 0 || !right[index]) return first;
-      order = left[index].compareDocumentPosition(right[index]);
-    }
-    return order & Node.DOCUMENT_POSITION_PRECEDING ? block : first;
-  });
+  return blocks.reduce((first, block) => (compareComposedOrder(first, block) > 0 ? block : first));
 }
 
 export function createCollapseAllBar(

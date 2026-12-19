@@ -156,7 +156,12 @@ describe('sent prompt chips after the content script retired', () => {
     releaseReads();
 
     await expect(started).rejects.toBeInstanceOf(PageRetiredError);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await vi.advanceTimersByTimeAsync(20);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(chipOf(bubble)).toBeNull();
     expect(pageCleanup.list()).toEqual([]);
   });

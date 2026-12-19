@@ -31,7 +31,7 @@ function activate(scope: PluginScope, prepared: Promise<boolean>): void {
 }
 
 const panels = () => document.querySelectorAll<HTMLElement>('.gv-diagram-panel');
-const drawn = () => panels()[0]?.shadowRoot?.querySelector('.diagram')?.textContent ?? null;
+const drawn = () => panels()[0]?.shadowRoot?.querySelector('.gv-diagram')?.textContent ?? null;
 
 const scopes: PluginScope[] = [];
 const newScope = (): PluginScope => {

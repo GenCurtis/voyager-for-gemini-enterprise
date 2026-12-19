@@ -72,7 +72,9 @@ function engineFor(url: string): PromptManagerEngine {
 
 const slashRoot = () => document.getElementById('gv-pm-slash-root');
 const triggers = () => document.querySelectorAll('#gv-pm-trigger');
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+const settle = async () => {
+  for (let i = 0; i < 3; i += 1) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+};
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -14,6 +14,9 @@ import {
 
 const browserTarget = vi.hoisted(() => ({ value: 'chrome' }));
 const deleteSafariICloudBackup = vi.hoisted(() => vi.fn());
+const askConfirm = vi.hoisted(() => vi.fn());
+
+vi.mock('@/core/ui/confirm', () => ({ askConfirm }));
 
 vi.mock('@/contexts/LanguageContext', () => ({
   useLanguage: () => ({
@@ -167,7 +170,7 @@ describe('CloudSyncSettings on Safari', () => {
   it('lets Safari users delete their iCloud backup without deleting local data', async () => {
     browserTarget.value = 'safari';
     deleteSafariICloudBackup.mockResolvedValue(3);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    askConfirm.mockResolvedValueOnce('delete');
     const sendMessageMock = vi.fn().mockImplementation((message: { type?: string }) => {
       if (message.type === 'gv.sync.getState') {
         return Promise.resolve({ ok: true, state: { ...baseState, provider: 'icloud' } });
@@ -190,6 +193,9 @@ describe('CloudSyncSettings on Safari', () => {
       deleteButton?.click();
     });
 
+    expect(askConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ tone: 'danger', message: 'syncDeleteICloudConfirm' }),
+    );
     expect(deleteSafariICloudBackup).toHaveBeenCalledOnce();
     expect(container.textContent).toContain('Deleted 3 records');
   });
@@ -202,7 +208,7 @@ describe('CloudSyncSettings on Safari', () => {
         errors: [],
       }),
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    askConfirm.mockResolvedValueOnce('delete');
     const sendMessageMock = vi
       .fn()
       .mockImplementation(() =>

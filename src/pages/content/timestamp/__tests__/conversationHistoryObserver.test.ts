@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runClassicScript } from '@/tests/runClassicScript';
+
 const observerScript = readFileSync(
   resolve(process.cwd(), 'public/gemini-network-observer.js'),
   'utf-8',
@@ -38,8 +40,7 @@ function installObserver(limits?: {
       `var MAX_BUFFER_BYTES = ${limits.bufferBytes};`,
     );
   }
-  // oxlint-disable-next-line no-eval -- evaluating the observer under test is what this suite exercises
-  (0, eval)(source);
+  runClassicScript(source);
 }
 
 function dispatchCommand(type: 'configure' | 'flush' | 'ack', payload?: unknown): void {

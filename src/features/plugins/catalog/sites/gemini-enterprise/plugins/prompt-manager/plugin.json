@@ -7,7 +7,7 @@
   "author": "voyager-official",
   "category": "input",
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/voyager-crew/voyager",
+  "homepage": "https://github.com/GenCurtis/voyager-for-gemini-enterprise",
   "engine": ">=1.11.0",
   "tier": "declarative",
   "matches": ["https://vertexaisearch.cloud.google.com/*"],

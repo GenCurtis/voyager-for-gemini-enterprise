@@ -27,7 +27,7 @@ interface WidthSliderProps {
  * Reusable width adjustment slider component
  * Used for chat width, edit input width, and sidebar width settings
  */
-export default function WidthSlider({
+export function WidthSlider({
   label,
   value,
   min,

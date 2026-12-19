@@ -65,8 +65,13 @@ describe('slashPromptSend', () => {
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') sentText = input.textContent || '';
     });
-    press(input, 'Enter');
-    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      press(input, 'Enter');
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(sentText).toContain('Review this code and report correctness issues.');
   });
@@ -95,8 +100,13 @@ describe('slashPromptSend', () => {
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') sentText = input.textContent || '';
     });
-    press(input, 'Enter');
-    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      press(input, 'Enter');
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(sentText).toContain('Translate the following text into Chinese.');
     expect(sentText).toContain('Review this code and report correctness issues.');
@@ -119,8 +129,13 @@ describe('slashPromptSend', () => {
     rebuiltToken.replaceWith(document.createTextNode(rebuiltToken.textContent || ''));
     expect(input.querySelector('.gv-pm-slash-token')).toBeNull();
 
-    press(input, 'Enter');
-    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      press(input, 'Enter');
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     const renderedChildren = Array.from(input.childNodes).filter(
       (node) => node.nodeName === 'BR' || node.textContent?.trim() !== '',
@@ -157,8 +172,13 @@ describe('slashPromptSend', () => {
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') sentText = input.textContent || '';
     });
-    press(input, 'Enter');
-    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      press(input, 'Enter');
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(sentText).toContain('Review this code and report correctness issues.');
     expect(sentText).toContain('Translate the following text into Chinese.');
@@ -239,8 +259,14 @@ describe('slashPromptSend', () => {
     press(input, 'Enter');
     const hostKeydown = vi.fn();
     input.addEventListener('keydown', hostKeydown);
-    const confirming = press(input, 'Enter', { keyCode: 229 });
-    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let confirming: KeyboardEvent;
+    try {
+      confirming = press(input, 'Enter', { keyCode: 229 });
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(confirming.defaultPrevented).toBe(false);
     expect(input.querySelector('.gv-pm-slash-token')).not.toBeNull();
     expect(hostKeydown).toHaveBeenCalledTimes(1);
@@ -289,8 +315,13 @@ describe('slashPromptSend', () => {
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') hostEnterCount++;
     });
-    press(input, 'Enter');
-    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      press(input, 'Enter');
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(hostEnterCount).toBe(1);
     expect(input.textContent).toBe('Use /review\u00a0');

@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 
 import { resolveManifestEngine } from '../../src/features/plugins/engineVersion';
 import { validateManifest, validateStyleCss } from '../../src/features/plugins/manifest/validate';
+import { usesCatalogDataStores } from '../../src/features/plugins/sites/hostPolicy';
 import { resolveStyleFileContributions } from '../../src/features/plugins/sources/styleFiles';
 import type { PluginManifest } from '../../src/features/plugins/types';
 import {
@@ -161,6 +162,90 @@ function checkLocalization(manifest: PluginManifest): readonly string[] {
   return issues;
 }
 
+export const FORK_REPOSITORY_URL = 'https://github.com/GenCurtis/voyager-for-gemini-enterprise';
+const UPSTREAM_REPO_URL = /^https:\/\/github\.com\/voyager-crew\/voyager(?:[/?#]|$)/i;
+
+interface MarketplacePluginEntry {
+  readonly name: string;
+  readonly source: string;
+  readonly official?: boolean;
+}
+
+function readMarketplace(marketplacePath: string): {
+  readonly plugins: readonly MarketplacePluginEntry[] | null;
+  readonly issues: readonly string[];
+} {
+  try {
+    const parsed = JSON.parse(readFileSync(marketplacePath, 'utf8')) as { plugins?: unknown };
+    if (!parsed || !Array.isArray(parsed.plugins)) {
+      return { plugins: null, issues: ['marketplace.json: expected a top-level "plugins" array'] };
+    }
+    return { plugins: parsed.plugins as MarketplacePluginEntry[], issues: [] };
+  } catch (error) {
+    return {
+      plugins: null,
+      issues: [`marketplace.json: not valid JSON (${(error as Error).message})`],
+    };
+  }
+}
+
+function checkEnterpriseHomepage(siteName: string, manifest: PluginManifest): readonly string[] {
+  if (siteName !== 'gemini-enterprise' || !manifest.homepage) return [];
+  if (!UPSTREAM_REPO_URL.test(manifest.homepage)) return [];
+  return [
+    `plugin.json: homepage points to upstream voyager-crew/voyager; use ${FORK_REPOSITORY_URL} for gemini-enterprise plugins`,
+  ];
+}
+
+function checkMarketplaceRegistration(
+  sitesDir: string,
+  siteName: string,
+  pluginName: string,
+  manifest: PluginManifest,
+): readonly string[] {
+  if (!usesCatalogDataStores(siteName)) return [];
+  const marketplacePath = join(dirname(sitesDir), 'marketplace.json');
+  if (!existsSync(marketplacePath)) return [];
+  const { plugins, issues } = readMarketplace(marketplacePath);
+  if (!plugins) return issues;
+  const source = `sites/${siteName}/plugins/${pluginName}/plugin.json`;
+  const name = manifest.id.replace(/^voyager\./, '');
+  if (plugins.some((entry) => entry?.source === source)) return [];
+  return [
+    `marketplace.json: missing entry for "${name}". Add ${JSON.stringify({ name, source, official: true })} to ${displayPath(marketplacePath)}.`,
+  ];
+}
+
+/** Check uniqueness and existence of all entries in `<catalog>/marketplace.json`. */
+export function checkMarketplaceIndex(sitesDir: string): readonly string[] {
+  const marketplacePath = join(dirname(sitesDir), 'marketplace.json');
+  if (!existsSync(marketplacePath)) return [];
+  const { plugins, issues: readIssues } = readMarketplace(marketplacePath);
+  if (!plugins) return readIssues;
+  const issues: string[] = [];
+  const seenNames = new Map<string, number>();
+  const seenSources = new Map<string, number>();
+  const catalogDir = dirname(sitesDir);
+  for (const entry of plugins) {
+    if (!entry?.name || !entry?.source) {
+      issues.push('marketplace.json: every entry needs "name" and "source"');
+      continue;
+    }
+    seenNames.set(entry.name, (seenNames.get(entry.name) ?? 0) + 1);
+    seenSources.set(entry.source, (seenSources.get(entry.source) ?? 0) + 1);
+    if (!existsSync(join(catalogDir, entry.source))) {
+      issues.push(`marketplace.json: entry "${entry.name}" points to missing file ${entry.source}`);
+    }
+  }
+  for (const [name, count] of seenNames) {
+    if (count > 1) issues.push(`marketplace.json: duplicate name "${name}" (${count} entries)`);
+  }
+  for (const [source, count] of seenSources) {
+    if (count > 1) issues.push(`marketplace.json: duplicate source ${source} (${count} entries)`);
+  }
+  return issues;
+}
+
 /**
  * Run every rule over one plugin directory. Pure apart from reading that
  * directory and its site's `site.json`, so tests can point it at a fixture.
@@ -210,9 +295,13 @@ export async function checkPluginDir(dir: string): Promise<PluginCheckResult> {
 
   if (manifest) {
     issues.push(...checkLocalization(manifest));
+    issues.push(...checkEnterpriseHomepage(siteName, manifest));
     if (siteLoad.adapter) {
       const site: CatalogSiteRef = { dir: siteName, adapter: siteLoad.adapter };
       issues.push(...checkManifestAgainstSite(manifest, site, 'plugin.json'));
+      issues.push(
+        ...checkMarketplaceRegistration(dirname(siteDir), siteName, basename(pluginDir), manifest),
+      );
     }
   }
 
@@ -259,8 +348,21 @@ export async function main(): Promise<void> {
     console.log(formatResult(result));
   }
 
-  if (failed > 0) {
-    console.error(`\n${failed} of ${dirs.length} plugin(s) failed.`);
+  const indexIssues = args.length === 0 ? checkMarketplaceIndex(DEFAULT_CATALOG_SITES_DIR) : [];
+  if (indexIssues.length > 0) {
+    console.log(
+      formatResult({
+        dir: join(dirname(DEFAULT_CATALOG_SITES_DIR), 'marketplace.json'),
+        ok: false,
+        issues: indexIssues,
+      }),
+    );
+  }
+
+  if (failed > 0 || indexIssues.length > 0) {
+    console.error(
+      `\n${failed} of ${dirs.length} plugin(s) failed${indexIssues.length > 0 ? ` (${indexIssues.length} marketplace index issue(s))` : ''}.`,
+    );
     process.exit(1);
   }
   console.log(`\n${dirs.length} plugin(s) checked, all good.`);

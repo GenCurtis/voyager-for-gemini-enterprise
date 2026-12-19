@@ -1,3 +1,4 @@
+import { compareComposedOrder } from '@/core/utils/composedOrder';
 import { renderedUserLatexSource } from '@/core/utils/userLatexSource';
 import {
   type ContentExtractor,
@@ -249,10 +250,8 @@ export function mountedSnapshots(
   const assistant = site.selectors.assistantTurn;
   if (!user || !assistant) return [];
   const elements = Array.from(root.querySelectorAll<HTMLElement>(`${user}, ${assistant}`));
-  // Complex :has selector lists must keep DOM order even in engines that group their matches.
-  elements.sort((a, b) =>
-    a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-  );
+  // Complex :has selector lists must keep DOM order even across open shadow roots.
+  elements.sort(compareComposedOrder);
   const ids = new Set<string>();
   return elements
     .filter((element) => !elements.some((other) => other !== element && other.contains(element)))

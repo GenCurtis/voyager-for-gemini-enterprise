@@ -4,6 +4,7 @@
  * its change events. A worker restart drops a queued write: a missed edit, never a wrong one.
  */
 import { catalogHierarchySiteOf } from '@/core/sync/catalogHierarchySync';
+import { hasControlChar } from '@/core/utils/controlChars';
 
 import { type OutlineEdit, parseOutlineEdit } from './outlineEdits';
 
@@ -19,8 +20,6 @@ export type CatalogOutlineWriteResponse =
   | { ok: false; error: string };
 
 const MAX_CONVERSATION_ID_LENGTH = 2048;
-// oxlint-disable-next-line no-control-regex -- rejecting control characters is the point
-const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -50,7 +49,7 @@ function isSiteConversationId(value: unknown, site: string): value is string {
     value.length > site.length + 1 &&
     value.length <= MAX_CONVERSATION_ID_LENGTH &&
     value.startsWith(`${site}:`) &&
-    !CONTROL_CHARACTER.test(value)
+    !hasControlChar(value)
   );
 }
 

@@ -125,6 +125,7 @@ function setInputText(input: HTMLElement, text: string): void {
   if (input instanceof HTMLTextAreaElement) {
     input.value = text;
   } else {
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Quill editor owns ql-blank empty-state class
     input.classList.toggle('ql-blank', text.length === 0);
     input.textContent = text;
   }
@@ -395,6 +396,7 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
       range.insertNode(textNode);
     }
 
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Quill editor owns ql-blank empty-state class
     input.classList.toggle('ql-blank', getInputText(input).length === 0);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     setInputSelection(input, from + replacement.length);
@@ -470,6 +472,7 @@ export function createVimEditor(onSelection: (input: HTMLElement, offset: number
       entry.element.remove();
     }
 
+    // oxlint-disable-next-line voyager/gv-class-prefix -- Quill editor owns ql-blank empty-state class
     input.classList.toggle('ql-blank', getInputText(input).length === 0);
     input.dispatchEvent(new Event('input', { bubbles: true }));
 

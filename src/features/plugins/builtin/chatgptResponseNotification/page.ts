@@ -2,6 +2,7 @@ import { hasStopLabel, isStopButton } from '@/core/chatgpt/composer';
 import { REPLY_ID_ATTRIBUTE, TURN_ITEM_SELECTOR, findUserBubble } from '@/core/chatgpt/thread';
 import { getSiteSelectorView } from '@/core/selectors';
 import { nativeSiteComposerRoot } from '@/core/services/composer/siteInputReads';
+import { compareComposedOrder } from '@/core/utils/composedOrder';
 import type { SiteAdapter } from '@/features/plugins/types';
 
 import {
@@ -116,7 +117,7 @@ function readPage(selectors: ChatgptNotificationSelectors): ChatGptPage {
       const prompt = latestRenderedPrompt();
       if (!prompt) return false;
       const reply = getLatestReply();
-      return !reply || !!(prompt.compareDocumentPosition(reply) & Node.DOCUMENT_POSITION_PRECEDING);
+      return !reply || compareComposedOrder(prompt, reply) > 0;
     },
 
     // Its label is localized, so a known label, or else the composer's only kind of

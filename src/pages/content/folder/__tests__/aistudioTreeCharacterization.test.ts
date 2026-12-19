@@ -325,25 +325,30 @@ describe('AI Studio folder tree: lifetime', () => {
   }
 
   it('leaves one live tree after Angular rebuilds the nav twice, and none after teardown', async () => {
-    const manager = await mount();
-    for (let rebuild = 0; rebuild < 2; rebuild++) {
-      tree.startRootFolder();
-      expect(nameInput()).not.toBeNull();
-      document.querySelector('.gv-folder-container')!.remove();
-      // The re-inject is throttled to one per 250ms burst.
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await flush();
-      expect(document.querySelectorAll('.gv-aistudio-folder-tree')).toHaveLength(1);
-      // The folder menu's layer on document.body goes with each old tree.
-      expect(document.querySelectorAll('.gv-folder-tree-popover-layer')).toHaveLength(1);
-      expect(mousedownSwallowed()).toBe(false);
-      expect(tree.folderOrder()).toContain('Alpha');
-    }
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const manager = await mount();
+      for (let rebuild = 0; rebuild < 2; rebuild++) {
+        tree.startRootFolder();
+        expect(nameInput()).not.toBeNull();
+        // The re-inject drops mutations arriving within 250ms of the last one.
+        vi.setSystemTime(Date.now() + 300);
+        document.querySelector('.gv-folder-container')!.remove();
+        await flush();
+        expect(document.querySelectorAll('.gv-aistudio-folder-tree')).toHaveLength(1);
+        // The folder menu's layer on document.body goes with each old tree.
+        expect(document.querySelectorAll('.gv-folder-tree-popover-layer')).toHaveLength(1);
+        expect(mousedownSwallowed()).toBe(false);
+        expect(tree.folderOrder()).toContain('Alpha');
+      }
 
-    tree.startRootFolder();
-    (manager as unknown as { destroy(): void }).destroy();
-    expect(document.querySelector('.gv-aistudio-folder-tree')).toBeNull();
-    expect(document.querySelector('.gv-folder-tree-popover-layer')).toBeNull();
-    expect(mousedownSwallowed()).toBe(false);
+      tree.startRootFolder();
+      (manager as unknown as { destroy(): void }).destroy();
+      expect(document.querySelector('.gv-aistudio-folder-tree')).toBeNull();
+      expect(document.querySelector('.gv-folder-tree-popover-layer')).toBeNull();
+      expect(mousedownSwallowed()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

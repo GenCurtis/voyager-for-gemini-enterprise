@@ -41,8 +41,10 @@ function resolveClipboardDependencies(options?: CopyElementAsImageOptions): {
   ClipboardItemCtor: ClipboardItemLike | null;
 } {
   const clipboard = options?.clipboard ?? navigator.clipboard ?? null;
-  const globalClipboardItem = (globalThis as unknown as { ClipboardItem?: ClipboardItemLike })
-    .ClipboardItem;
+  const globalClipboardItem =
+    'ClipboardItem' in globalThis && typeof globalThis.ClipboardItem === 'function'
+      ? (globalThis.ClipboardItem as ClipboardItemLike)
+      : undefined;
   const ClipboardItemCtor = options?.ClipboardItemCtor ?? globalClipboardItem ?? null;
 
   return { clipboard, ClipboardItemCtor };

@@ -327,7 +327,6 @@ export class WatermarkEngine {
     // Draw original image onto canvas
     ctx.drawImage(image, 0, 0);
 
-    // Get image data
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
     const anchorOptions = await Promise.all(

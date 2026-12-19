@@ -8,7 +8,7 @@ import { StorageKeys } from '@/core/types/common';
 import { PLUGIN_CATALOG_REFRESH_MESSAGE } from '@/features/plugins/runtime/messages';
 import { loadTranslations } from '@/utils/translations';
 
-import Popup from '../Popup';
+import { Popup } from '../Popup';
 
 const en = await loadTranslations('en');
 

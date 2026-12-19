@@ -41,6 +41,12 @@
     "voyager/gv-class-prefix": "error",
     // Production src/features/plugins/{runtime,verbs,manifest,sites,remote,builtin}/**.
     "voyager/no-html-sink": "error",
+    // Background Enterprise handlers and cross-shadow DOM order comparisons.
+    "voyager/no-raw-enterprise-sender-url": "error",
+    "voyager/no-raw-compare-document-position": "error",
+    "voyager/no-raw-folder-debug": "error",
+    "voyager/no-legacy-disable-comment": "error",
+    "voyager/require-disable-reason": "error",
     // Confirmations go through askConfirm (src/core/ui/confirm.ts).
     "no-alert": "error",
     "react/rules-of-hooks": "error",

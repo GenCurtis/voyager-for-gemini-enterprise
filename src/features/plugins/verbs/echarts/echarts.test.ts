@@ -81,7 +81,14 @@ function activate() {
 const panelOf = (reply: Element) => reply.querySelector<HTMLElement>('.gv-diagram-panel');
 const chartOf = (reply: Element) =>
   panelOf(reply)?.shadowRoot?.querySelector<HTMLElement>('.gv-echarts-diagram') ?? null;
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+const settle = async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await vi.advanceTimersByTimeAsync(50);
+  } finally {
+    vi.useRealTimers();
+  }
+};
 
 beforeEach(() => {
   library.init.mockClear();

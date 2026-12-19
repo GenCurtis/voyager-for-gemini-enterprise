@@ -3,6 +3,7 @@
  * background is the only writer of catalog send times (`sendTimesStore`); a
  * page reads them itself.
  */
+import { hasControlChar } from '@/core/utils/controlChars';
 import { MAX_REGEX_INPUT_LENGTH } from '@/features/plugins/sites/safeRegex';
 
 import type { TurnTimes } from './sendTimesStore';
@@ -22,8 +23,6 @@ export type SendTimeRecordResponse =
   | { ok: false; error: string };
 
 const SITE_ID = /^[a-z][a-z0-9-]{0,63}$/;
-// oxlint-disable-next-line no-control-regex -- rejecting control characters is the point
-const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 const MAX_TURN_KEY_LENGTH = 512;
 
 /**
@@ -36,7 +35,7 @@ function isConversationId(value: unknown): value is string {
     typeof value === 'string' &&
     value.length > 0 &&
     value.length <= MAX_REGEX_INPUT_LENGTH &&
-    !CONTROL_CHARACTER.test(value)
+    !hasControlChar(value)
   );
 }
 

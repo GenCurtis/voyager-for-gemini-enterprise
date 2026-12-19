@@ -57,13 +57,19 @@ it('a catalog diagram cannot draw a response moved into a dialog while its libra
     release = () => resolve(true);
   });
   const render = vi.fn(diagram.render);
-  start({ ...diagram, prepare: () => ready, render });
-  moveToDialog(document.querySelector('.answer')!);
-  release();
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(render).not.toHaveBeenCalled();
-  document.querySelector('main')!.append(document.querySelector('.answer')!);
-  await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(1), { timeout: 1500 });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    start({ ...diagram, prepare: () => ready, render });
+    moveToDialog(document.querySelector('.answer')!);
+    release();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(render).not.toHaveBeenCalled();
+    document.querySelector('main')!.append(document.querySelector('.answer')!);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(render).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('catalog diagram copy and export refuse a once-valid block in a dialog', async () => {
@@ -107,8 +113,13 @@ it('retired diagram ownership cannot certify a hidden block in the next activati
   block.setAttribute('data-gv-diagram-hidden', '');
   block.style.display = 'none';
   const render = vi.fn(diagram.render);
-  start({ ...diagram, render });
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    start({ ...diagram, render });
+    await vi.advanceTimersByTimeAsync(20);
+  } finally {
+    vi.useRealTimers();
+  }
   expect(render).not.toHaveBeenCalled();
   block.removeAttribute('data-gv-diagram-hidden');
   block.style.removeProperty('display');

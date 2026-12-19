@@ -106,7 +106,7 @@ export async function createPanelPlacement({
   }
 
   function applyTexts(): void {
-    lockButton.classList.toggle('active', locked);
+    lockButton.classList.toggle('gv-active', locked);
     lockButton.setAttribute('aria-pressed', locked ? 'true' : 'false');
     lockButton.replaceChildren(locked ? createLockIcon(15) : createLockOpenIcon(15));
     lockButton.title = locked ? t('pm_unlock') || 'Unlock' : t('pm_lock') || 'Lock';

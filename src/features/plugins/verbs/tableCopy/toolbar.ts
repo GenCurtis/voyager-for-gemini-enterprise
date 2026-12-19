@@ -37,7 +37,7 @@ const ICONS: Record<TableCopyFormat, (size: number) => SVGSVGElement> = {
 
 const SHADOW_CSS = `
 :host { display: block; position: sticky; inset-inline-start: 0; }
-.toolbar { display: flex; justify-content: flex-end; gap: 2px; margin-bottom: 4px; }
+.gv-toolbar { display: flex; justify-content: flex-end; gap: 2px; margin-bottom: 4px; }
 ${iconButtonCss('button')}`;
 
 /** A toolbar string in the Voyager language. */
@@ -61,7 +61,7 @@ export function createTableCopyToolbar(
   const style = doc.createElement('style');
   style.textContent = SHADOW_CSS;
   const toolbar = doc.createElement('div');
-  toolbar.className = 'toolbar';
+  toolbar.className = 'gv-toolbar';
   toolbar.setAttribute('role', 'group');
 
   const buttons = (['markdown', 'tsv'] as const).map((format) => {

@@ -190,7 +190,7 @@ html[data-gv-scheme='dark'] .gv-folder-width-slider {
   box-shadow: 0 1px 3px oklch(0 0 0 / 0.18);
 }
 
-.gv-folder-width-settings-row.is-disabled .gv-folder-width-value,
+.gv-folder-width-settings-row.gv-is-disabled .gv-folder-width-value,
 .gv-folder-width-slider:disabled {
   opacity: 0.45;
 }
@@ -234,11 +234,11 @@ html[data-gv-scheme='dark'] .gv-folder-width-slider {
   white-space: nowrap;
 }
 
-.gv-folder-sort-option:hover:not(.is-active) {
+.gv-folder-sort-option:hover:not(.gv-is-active) {
   background: var(--gv-folder-settings-hover);
 }
 
-.gv-folder-sort-option.is-active {
+.gv-folder-sort-option.gv-is-active {
   background: var(--gv-folder-settings-selected);
   color: var(--gv-folder-settings-selected-text);
   box-shadow: 0 1px 3px oklch(0 0 0 / 0.12);

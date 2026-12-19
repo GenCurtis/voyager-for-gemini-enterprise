@@ -1,6 +1,7 @@
 /**
  * `turns.waitReply` (passive) for NotebookLM (`notebook.google.com`).
  */
+import { followsInComposedTree } from '@/core/utils/composedOrder';
 import {
   type TurnsWaitReplyParams,
   type TurnsWaitReplyResult,
@@ -42,10 +43,7 @@ function findAssistantAfter(afterUserTurnKey: string): {
   const nextUser = users[userIdx + 1] ?? null;
   const assistants = readNotebookAssistantTurns();
   const idx = assistants.findIndex(
-    (a) =>
-      Boolean(user.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-      (!nextUser ||
-        Boolean(a.compareDocumentPosition(nextUser) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    (a) => followsInComposedTree(user, a) && (!nextUser || followsInComposedTree(a, nextUser)),
   );
   return { assistant: idx >= 0 ? assistants[idx] : null, assistantIndex: idx };
 }

@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runClassicScript } from '@/tests/runClassicScript';
+
 const SOURCE = 'gemini-voyager-response-complete-observer';
 const CHANNEL = 'https://geminiweb-pa.clients6.google.com/v1/processSession';
 const GRACE_MS = 3000;
@@ -106,8 +108,7 @@ const types = () => messages.map(({ type }) => type);
 const outcome = () => messages.at(-1)?.payload.outcome;
 
 function install(notify = true): void {
-  // oxlint-disable-next-line no-eval -- evaluating the page script under test is the point
-  (0, eval)(script);
+  runClassicScript(script);
   if (!notify)
     delete (window as { __gvResponseCompleteObserverInstalled?: boolean })
       .__gvResponseCompleteObserverInstalled;

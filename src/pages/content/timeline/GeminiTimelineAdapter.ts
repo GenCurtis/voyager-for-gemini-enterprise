@@ -51,8 +51,6 @@ function geminiViewport(element: HTMLElement): HTMLElement {
   }
 
   return (
-    (document.scrollingElement as HTMLElement | null) ||
-    (document.documentElement as HTMLElement | null) ||
-    (document.body as unknown as HTMLElement)
+    (document.scrollingElement as HTMLElement | null) || document.documentElement || document.body
   );
 }

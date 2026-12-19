@@ -159,7 +159,7 @@ html[data-gv-scheme='light'] {
   flex-wrap: wrap;
 }
 
-.gv-folder-container:not(.gv-aistudio) .gv-folder-header .title-container {
+.gv-folder-container:not(.gv-aistudio) .gv-folder-header .gv-title-container {
   flex-basis: max-content;
 }
 

@@ -41,14 +41,14 @@ html[data-gv-scheme] .gv-timeline-style-preview::before {
 /* The live dense styles clip ticks to the rail's 24px column (their track is
  * overflow: hidden), so the longest ticks stop at its edge here too. */
 .gv-timeline-style-preview.is-compact,
-.gv-timeline-style-preview.is-ruler {
+.gv-timeline-style-preview.gv-is-ruler {
   overflow: hidden;
 }
 
 /* Like the live rail, ruler and compact draw no film; `gv-no-rail` mirrors a
  * hidden outer container for the dots preview. */
 .gv-timeline-style-preview.is-compact::before,
-.gv-timeline-style-preview.is-ruler::before,
+.gv-timeline-style-preview.gv-is-ruler::before,
 .gv-timeline-style-preview.gv-no-rail::before {
   opacity: 0;
 }
@@ -86,7 +86,7 @@ html[data-gv-scheme] .gv-timeline-style-preview::before {
 /* Dense styles stack ticks around the middle and anchor them on the rail line,
  * growing toward the page content. */
 .gv-timeline-style-preview.is-compact span,
-.gv-timeline-style-preview.is-ruler span {
+.gv-timeline-style-preview.gv-is-ruler span {
   top: calc(50% + var(--gv-coach-offset, 0px));
   box-shadow: none;
   transform: translate(-100%, -50%);
@@ -105,7 +105,7 @@ html[data-gv-scheme] .gv-timeline-style-preview::before {
   opacity: 1;
 }
 
-.gv-timeline-style-preview.is-ruler span {
+.gv-timeline-style-preview.gv-is-ruler span {
   width: 24px;
   height: 2px;
   border-radius: 9999px;
@@ -114,7 +114,7 @@ html[data-gv-scheme] .gv-timeline-style-preview::before {
   transform-origin: right center;
 }
 
-.gv-timeline-style-preview.is-ruler span.active {
+.gv-timeline-style-preview.gv-is-ruler span.active {
   background-color: var(--timeline-dot-active-color);
   opacity: 1;
 }
@@ -129,7 +129,7 @@ body.gv-rtl .gv-timeline-style-preview {
   transform: translate(0, -50%);
 }
 
-.gv-timeline-style-preview.gv-inward-right.is-ruler span {
+.gv-timeline-style-preview.gv-inward-right.gv-is-ruler span {
   transform: translate(0, -50%) scaleX(var(--gv-coach-ruler-scale, 0.29));
   transform-origin: left center;
 }

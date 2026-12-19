@@ -36,7 +36,7 @@ html[data-gv-scheme='dark'] .${PANEL_CLASS},
 
 export const SHADOW_CSS = `
 :host { display: block; }
-.toolbar {
+.gv-toolbar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -45,20 +45,20 @@ export const SHADOW_CSS = `
   color: var(--gv-diagram-fg);
 }
 ${iconButtonCss('button')}
-.segments {
+.gv-segments {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
   border-radius: 9px;
   background: var(--gv-diagram-segments);
 }
-.segments button { width: 28px; height: 24px; border-radius: 7px; }
-.segments button[aria-pressed='true'] {
+.gv-segments button { width: 28px; height: 24px; border-radius: 7px; }
+.gv-segments button[aria-pressed='true'] {
   opacity: 1;
   background: var(--gv-diagram-selected);
   box-shadow: 0 1px 3px oklch(0 0 0 / 0.12);
 }
-.diagram {
+.gv-diagram {
   min-height: 100px;
   padding: 16px;
   overflow: auto;
@@ -69,5 +69,5 @@ ${iconButtonCss('button')}
   text-align: center;
   cursor: zoom-in;
 }
-.diagram svg { max-width: 100%; height: auto; }
-:host([data-view='code']) .diagram { display: none; }`;
+.gv-diagram svg { max-width: 100%; height: auto; }
+:host([data-view='code']) .gv-diagram { display: none; }`;

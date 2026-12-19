@@ -7,7 +7,7 @@ import { LanguageProvider } from '@/contexts/LanguageContext';
 import { StorageKeys } from '@/core/types/common';
 import { OFFICIAL_PLUGIN_IDS } from '@/features/plugins/sites/featureOwners';
 
-import Popup from '../../Popup';
+import { Popup } from '../../Popup';
 import { emitSyncChange, extensionApi, popupRows, resetPopupBrowser } from './popupHarness';
 
 vi.mock('webextension-polyfill', async () => ({
