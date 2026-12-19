@@ -6,23 +6,28 @@ const script = readFileSync('public/enterprise-session-bridge.js', 'utf8');
 const origin = 'https://fixture.example';
 const channel = 'gv-enterprise-session-bridge';
 const route = '/u/0/us/home/cid/fixture/r/session/fixture';
+const home = '/u/0/us/home/cid/fixture';
 
 type PageMessage = { source: unknown; origin: string; data: unknown };
 
-function installBridge(fetch: (input: string, init: RequestInit) => Promise<unknown>) {
+function installBridge(
+  fetch: (input: string, init: RequestInit) => Promise<unknown>,
+  pathname = route,
+) {
   let onMessage: ((message: PageMessage) => void) | undefined;
   const page = {
     fetch,
     addEventListener: (_type: string, listener: (message: PageMessage) => void) => {
       onMessage = listener;
     },
-    location: { origin, pathname: route },
+    location: { origin, pathname },
     postMessage: vi.fn<(payload: unknown, targetOrigin: string) => void>(),
   };
-  runInNewContext(script, { window: page, Headers });
+  runInNewContext(script, { window: page, Headers, TextDecoder });
+  const send = (data: unknown) => onMessage?.({ source: page, origin, data });
   const request = (requestId: string, source: unknown = page) =>
     onMessage?.({ source, origin, data: { channel, type: 'getSession', requestId } });
-  return { page, request };
+  return { page, request, send };
 }
 
 it('answers from the host response without reading authorization headers or fetching again', async () => {
@@ -171,4 +176,252 @@ it('publishes only attribution from the matching turn, without query or response
       origin,
     ),
   );
+});
+
+const liveTurn = (
+  turnId: string,
+  replies: { replyId?: string; createTime: string }[],
+  session = 'collections/default/engines/app/sessions/fixture',
+) =>
+  JSON.stringify([
+    {
+      streamAssistResponse: {
+        sessionInfo: { session, turnId },
+        answer: { replies },
+      },
+    },
+  ]);
+
+it('publishes a live streaming turn without a prior session capture', async () => {
+  const body = JSON.stringify({
+    streamAssistRequest: {
+      session: 'sessions/fixture',
+      query: { text: 'secret question' },
+      assistGenerationConfig: { modelId: 'gemini-4-neon' },
+    },
+  });
+  const response = {
+    clone: () => ({
+      text: async () =>
+        liveTurn('live-turn', [{ replyId: 'r1', createTime: '2026-01-01T00:00:00Z' }]),
+    }),
+  };
+  const { page } = installBridge(async () => response);
+
+  expect(await page.fetch('/widgetStreamAssist', { body })).toBe(response);
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenLastCalledWith(
+      {
+        channel,
+        type: 'turnInfo',
+        pathname: route,
+        turns: [
+          {
+            id: 'live-turn',
+            model: 'gemini-4-neon',
+            spanMs: 0,
+            lastReplyAt: Date.parse('2026-01-01T00:00:00Z'),
+          },
+        ],
+      },
+      origin,
+    ),
+  );
+  expect(JSON.stringify(page.postMessage.mock.calls)).not.toContain('secret question');
+});
+
+it('publishes a live turn when a new session moves from home to its session route', async () => {
+  const body = JSON.stringify({
+    streamAssistRequest: {
+      query: { text: 'hi' },
+      assistGenerationConfig: { modelId: 'gemini-4-neon' },
+    },
+  });
+  const response = {
+    clone: () => ({
+      text: async () =>
+        liveTurn(
+          'new-turn',
+          [{ replyId: 'r1', createTime: '2026-01-01T00:00:00Z' }],
+          'sessions/new-session',
+        ),
+    }),
+  };
+  const { page, send } = installBridge(async () => response, home);
+
+  await page.fetch('/widgetStreamAssist', { body });
+  const sessionRoute = `${home}/r/session/new-session`;
+  page.location.pathname = sessionRoute;
+  send({ channel, type: 'getTurnInfo' });
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenLastCalledWith(
+      {
+        channel,
+        type: 'turnInfo',
+        pathname: sessionRoute,
+        turns: [
+          {
+            id: 'new-turn',
+            model: 'gemini-4-neon',
+            spanMs: 0,
+            lastReplyAt: Date.parse('2026-01-01T00:00:00Z'),
+          },
+        ],
+      },
+      origin,
+    ),
+  );
+});
+
+it('merges live streaming turns with an already captured session', async () => {
+  const session = {
+    name: 'sessions/fixture',
+    turns: [
+      {
+        turnId: 'saved-turn',
+        queryConfig: { 'google.discoveryengine.googleapis.com.Assistant.model_id': 'saved-model' },
+        detailedAssistAnswer: {
+          replies: [{ createTime: '2026-01-01T00:00:00Z' }, { createTime: '2026-01-01T00:00:02Z' }],
+        },
+      },
+    ],
+  };
+  const hostFetch = vi.fn<(input: string, init: RequestInit) => Promise<unknown>>();
+  hostFetch
+    .mockResolvedValueOnce({ clone: () => ({ json: async () => ({ session }) }) })
+    .mockResolvedValueOnce({
+      clone: () => ({
+        text: async () =>
+          liveTurn('live-turn', [{ replyId: 'r1', createTime: '2026-01-01T00:00:05Z' }]),
+      }),
+    });
+  const { page } = installBridge(hostFetch);
+
+  await page.fetch('/widgetGetSession', {
+    body: JSON.stringify({ getSessionRequest: { name: 'sessions/fixture' } }),
+  });
+  const saved = {
+    id: 'saved-turn',
+    model: 'saved-model',
+    spanMs: 2000,
+    lastReplyAt: Date.parse('2026-01-01T00:00:02Z'),
+  };
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenLastCalledWith(
+      { channel, type: 'turnInfo', pathname: route, turns: [saved] },
+      origin,
+    ),
+  );
+
+  await page.fetch('/widgetStreamAssist', {
+    body: JSON.stringify({
+      streamAssistRequest: {
+        session: 'sessions/fixture',
+        assistGenerationConfig: { modelId: 'live-model' },
+      },
+    }),
+  });
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenLastCalledWith(
+      {
+        channel,
+        type: 'turnInfo',
+        pathname: route,
+        turns: [
+          saved,
+          {
+            id: 'live-turn',
+            model: 'live-model',
+            spanMs: 0,
+            lastReplyAt: Date.parse('2026-01-01T00:00:05Z'),
+          },
+        ],
+      },
+      origin,
+    ),
+  );
+});
+
+it('dedupes growing stream snapshots and publishes attribution only', async () => {
+  const chunks = [
+    '[{"streamAssistResponse":{"sessionInfo":{"session":"sessions/fixture","turnId":"live-turn"},"answer":{"replies":[{"replyId":"r1","createTime":"2026-01-01T00:00:00Z","groundedContent":{"text":"secret answer"}}]}}}',
+    ',{"streamAssistResponse":{"sessionInfo":{"session":"sessions/fixture","turnId":"live-turn"},"answer":{"replies":[{"replyId":"r1","createTime":"2026-01-01T00:00:00Z"},{"replyId":"r2","createTime":"2026-01-01T00:00:03.800Z","groundedContent":{"text":"secret answer"}}]}}}]',
+  ];
+  const encoder = new TextEncoder();
+  let index = 0;
+  const response = {
+    clone: () => ({
+      body: {
+        getReader: () => ({
+          read: async () =>
+            index < chunks.length
+              ? { done: false, value: encoder.encode(chunks[index++]) }
+              : { done: true },
+        }),
+      },
+    }),
+  };
+  const body = JSON.stringify({
+    streamAssistRequest: {
+      session: 'sessions/fixture',
+      query: { text: 'secret question' },
+      assistGenerationConfig: { modelId: 'gemini-4-neon' },
+    },
+  });
+  const { page } = installBridge(async () => response);
+
+  await page.fetch('/widgetStreamAssist', { body });
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenLastCalledWith(
+      {
+        channel,
+        type: 'turnInfo',
+        pathname: route,
+        turns: [
+          {
+            id: 'live-turn',
+            model: 'gemini-4-neon',
+            spanMs: 3800,
+            lastReplyAt: Date.parse('2026-01-01T00:00:03.800Z'),
+          },
+        ],
+      },
+      origin,
+    ),
+  );
+  const payload = JSON.stringify(page.postMessage.mock.calls);
+  expect(payload).not.toContain('secret question');
+  expect(payload).not.toContain('secret answer');
+});
+
+it('does not publish live turns after switching accounts or sessions', async () => {
+  const { page, send } = installBridge(async () => ({
+    clone: () => ({
+      text: async () =>
+        liveTurn('live-turn', [{ replyId: 'r1', createTime: '2026-01-01T00:00:00Z' }]),
+    }),
+  }));
+  await page.fetch('/widgetStreamAssist', {
+    body: JSON.stringify({
+      streamAssistRequest: {
+        session: 'sessions/fixture',
+        assistGenerationConfig: { modelId: 'live-model' },
+      },
+    }),
+  });
+  await vi.waitFor(() =>
+    expect(page.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'turnInfo', pathname: route }),
+      origin,
+    ),
+  );
+
+  page.postMessage.mockClear();
+  page.location.pathname = route.replace('/u/0/', '/u/1/');
+  send({ channel, type: 'getTurnInfo' });
+  expect(page.postMessage).not.toHaveBeenCalled();
+
+  page.location.pathname = route.replace('/session/fixture', '/session/other');
+  send({ channel, type: 'getTurnInfo' });
+  expect(page.postMessage).not.toHaveBeenCalled();
 });
