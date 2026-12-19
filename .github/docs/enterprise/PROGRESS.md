@@ -1,5 +1,11 @@
 # Enterprise 治理进度
 
+## 2026-12-18 · 回答内目录
+
+合入上游 `answerOutline` 的 Enterprise 适配。共享解析与目录视图保留标准 Gemini 的 light DOM 行为；CSS 按所在开放 shadow root 注入，回答正文与操作栏跨根时按组合树顺序挂载。新增独立可选插件 `voyager.gemini-enterprise-answer-outline`，默认关闭。
+
+真实 Brave 会话页验证两条已完成回答分别生成 4 项和 2 项目录，挂载在 `ucs-answer-footer` 前；展开后点击标题跳转并高亮目标，目标样式注入 Markdown 根。隔离测试覆盖嵌套开放 shadow root、流式追加标题、样式清理和停用恢复；原标准 Gemini `answerOutline` 测试全部通过。
+
 ## 2026-12-13 · Enterprise 性能
 
 `cf8bcbda6` 新增 `bench/enterprise`：在一次性 Brave 配置中拦截 Enterprise 域名，加载合成会话（60 或 150 轮，嵌套开放 Shadow DOM 与 Material 按钮），分别测启动、空闲、流式输出、滚动和打字时扩展占用的主线程时间，并在扩展的隔离世界中计时查询。插件开关写入 Voyager 自己的 service worker，写入未生效即中止。

@@ -14,6 +14,7 @@ import {
   type VisibilityCache,
   visible,
 } from './parse';
+import { follows, inside } from './shadow';
 import { createOutlineView, outlineText } from './view';
 
 interface Params {
@@ -99,9 +100,31 @@ export const answerOutlinePrimitive: Primitive<Params> = {
 
     scope.effect(() => {
       const toaster = createToaster();
-      const style = doc.createElement('style');
-      style.textContent = css;
-      doc.head.append(style);
+      // Standard Gemini lives in the light DOM; Enterprise answers live in
+      // nested open shadow roots. A document stylesheet cannot reach those,
+      // so keep one stylesheet per root that actually hosts our UI.
+      const styles = new Map<Node, { element: HTMLStyleElement; count: number }>();
+      function retainStyle(node: Node): void {
+        const root = node instanceof ShadowRoot ? node : doc;
+        let entry = styles.get(root);
+        if (!entry) {
+          const element = doc.createElement('style');
+          element.textContent = css;
+          (root instanceof ShadowRoot ? root : doc.head).append(element);
+          entry = { element, count: 0 };
+          styles.set(root, entry);
+        }
+        entry.count += 1;
+      }
+      function releaseStyle(node: Node): void {
+        const root = node instanceof ShadowRoot ? node : doc;
+        const entry = styles.get(root);
+        if (!entry) return;
+        entry.count -= 1;
+        if (entry.count > 0) return;
+        entry.element.remove();
+        styles.delete(root);
+      }
       const views = new Map<HTMLElement, ReturnType<typeof createOutlineView>>();
       const dirty = new Set<HTMLElement>();
       // Bodies under a page wrapper whose attributes changed: reparsed only if
@@ -114,6 +137,7 @@ export const answerOutlinePrimitive: Primitive<Params> = {
       let updateTimer: number | undefined;
       let markTimer: number | undefined;
       let marked: HTMLElement | undefined;
+      let markStyleRoot: Node | undefined;
 
       interface PageScope {
         readonly path: string;
@@ -166,8 +190,11 @@ export const answerOutlinePrimitive: Primitive<Params> = {
 
       function clearMark() {
         win!.clearTimeout(markTimer);
+        markTimer = undefined;
         marked?.removeAttribute(TARGET);
         marked = undefined;
+        if (markStyleRoot) releaseStyle(markStyleRoot);
+        markStyleRoot = undefined;
       }
 
       // Refreshes driven only by answer edits (streaming) skip the account
@@ -184,7 +211,7 @@ export const answerOutlinePrimitive: Primitive<Params> = {
         epoch += 1;
         clearMark();
         toaster.clear();
-        for (const view of views.values()) view.root.remove();
+        for (const body of views.keys()) discard(body);
         views.clear();
       }
 
@@ -205,22 +232,18 @@ export const answerOutlinePrimitive: Primitive<Params> = {
           container;
           container = container.parentElement?.closest(turn) ?? null
         ) {
-          const bodies = [...container.querySelectorAll(content)].filter(
+          const bodies = inside(container, content).filter(
             (candidate) => !candidate.parentElement?.closest(content) && visible(candidate, seen),
           );
           if (bodies.length !== 1 || bodies[0] !== body) return null;
           // A hidden draft's action bar neither blocks nor hosts the outline.
-          const bar = [...container.querySelectorAll(actions)].find(
+          const bar = inside(container, actions).find(
             (candidate) =>
               !candidate.closest('[hidden], [inert], [aria-hidden="true"]') &&
               displayed(candidate, seen),
           );
           if (!bar) continue;
-          if (
-            body.contains(bar) ||
-            !(body.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)
-          )
-            return null;
+          if (body.contains(bar) || !follows(body, bar)) return null;
           return bar;
         }
         return null;
@@ -259,14 +282,20 @@ export const answerOutlinePrimitive: Primitive<Params> = {
         });
         clearMark();
         marked = target;
+        markStyleRoot = target.getRootNode();
+        retainStyle(markStyleRoot);
         target.setAttribute(TARGET, '');
         markTimer = win!.setTimeout(clearMark, 1600);
       }
 
       function discard(body: HTMLElement) {
         if (marked && body.contains(marked)) clearMark();
-        views.get(body)?.root.remove();
+        const view = views.get(body);
+        if (!view) return;
+        const root = view.root.getRootNode();
+        view.root.remove();
         views.delete(body);
+        releaseStyle(root);
       }
 
       function refresh() {
@@ -306,6 +335,7 @@ export const answerOutlinePrimitive: Primitive<Params> = {
               if (views.get(body) === nextView) jump(body, entry);
             });
             view = nextView;
+            retainStyle(point.getRootNode());
             views.set(body, view);
           }
           view.update(entries);
@@ -318,8 +348,8 @@ export const answerOutlinePrimitive: Primitive<Params> = {
       function enqueue(element: Element) {
         const top = root(element);
         if (top) dirty.add(top);
-        element.querySelectorAll<HTMLElement>(content).forEach((body) => {
-          if (!body.parentElement?.closest(content)) dirty.add(body);
+        inside(element, content).forEach((body) => {
+          if (!body.parentElement?.closest(content)) dirty.add(body as HTMLElement);
         });
       }
 
@@ -349,7 +379,7 @@ export const answerOutlinePrimitive: Primitive<Params> = {
           if (versionAttribute && record.attributeName === versionAttribute) {
             if (views.has(element as HTMLElement)) discard(element as HTMLElement);
             if (body) discard(body);
-            else element.querySelectorAll<HTMLElement>(content).forEach(discard);
+            else inside(element, content).forEach((candidate) => discard(candidate as HTMLElement));
           }
           if (body) dirty.add(body);
           else if (record.type === 'attributes') {
@@ -439,9 +469,10 @@ export const answerOutlinePrimitive: Primitive<Params> = {
         stopLanguage();
         win.clearTimeout(updateTimer);
         clearMark();
+        for (const body of views.keys()) discard(body);
+        for (const { element } of styles.values()) element.remove();
+        styles.clear();
         toaster.destroy();
-        style.remove();
-        for (const view of views.values()) view.root.remove();
         dirty.clear();
         views.clear();
       };

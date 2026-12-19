@@ -56,11 +56,14 @@ export function displayed(element: Element, cache?: VisibilityCache): boolean {
   const known = cache?.get(element);
   if (known !== undefined) return known;
   const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  const root = element.getRootNode();
+  const host = root instanceof ShadowRoot ? root.host : null;
   const shown =
     style?.display !== 'none' &&
     style?.visibility !== 'hidden' &&
     style?.visibility !== 'collapse' &&
-    (!element.parentElement || displayed(element.parentElement, cache));
+    (!element.parentElement || displayed(element.parentElement, cache)) &&
+    (!host || displayed(host, cache));
   cache?.set(element, shown);
   return shown;
 }

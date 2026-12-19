@@ -1,0 +1,69 @@
+{
+  "$schema": "https://voyager.nagi.fun/plugin.schema.json",
+  "id": "voyager.gemini-enterprise-answer-outline",
+  "name": "Gemini Enterprise · Answer outline",
+  "version": "1.0.0",
+  "description": "Add a collapsible directory to structured Gemini Enterprise answers.",
+  "i18n": {
+    "zh": {
+      "name": "Gemini Enterprise · 回答内目录",
+      "description": "为结构清晰的 Gemini Enterprise 回答添加可折叠的内容目录。"
+    },
+    "zh_TW": {
+      "name": "Gemini Enterprise · 回答內目錄",
+      "description": "為結構清楚的 Gemini Enterprise 回答加入可摺疊的內容目錄。"
+    },
+    "ja": {
+      "name": "Gemini Enterprise · 回答内の目次",
+      "description": "構造化された Gemini Enterprise の回答に折りたたみ可能な目次を追加します。"
+    },
+    "ko": {
+      "name": "Gemini Enterprise · 답변 목차",
+      "description": "구조화된 Gemini Enterprise 답변에 접을 수 있는 목차를 추가합니다."
+    },
+    "fr": {
+      "name": "Gemini Enterprise · Sommaire des réponses",
+      "description": "Ajoute un sommaire repliable aux réponses structurées de Gemini Enterprise."
+    },
+    "es": {
+      "name": "Gemini Enterprise · Índice de respuestas",
+      "description": "Añade un índice plegable a las respuestas estructuradas de Gemini Enterprise."
+    },
+    "pt": {
+      "name": "Gemini Enterprise · Índice de respostas",
+      "description": "Adiciona um índice recolhível às respostas estruturadas do Gemini Enterprise."
+    },
+    "ru": {
+      "name": "Gemini Enterprise · Оглавление ответа",
+      "description": "Добавляет сворачиваемое оглавление к структурированным ответам Gemini Enterprise."
+    },
+    "ar": {
+      "name": "Gemini Enterprise · فهرس الإجابة",
+      "description": "يضيف فهرسًا قابلًا للطي إلى إجابات Gemini Enterprise المنظمة."
+    }
+  },
+  "author": "voyager-official",
+  "category": "readability",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/voyager-crew/voyager",
+  "engine": ">=next",
+  "tier": "declarative",
+  "matches": ["https://vertexaisearch.cloud.google.com/*"],
+  "requires": {
+    "handlers": ["answerOutline"],
+    "semantic": ["assistantTurn"]
+  },
+  "contributes": {
+    "domOps": [
+      {
+        "op": "native",
+        "handler": "answerOutline",
+        "params": {
+          "content": ".markdown-document",
+          "actions": "ucs-answer-footer",
+          "versionAttribute": "data-turn-id"
+        }
+      }
+    ]
+  }
+}

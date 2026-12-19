@@ -2,7 +2,7 @@
 
 ## 2026-12-18 · Enterprise 2.4.3.1
 
-本版合并[上游 2.4.3](https://github.com/voyager-crew/voyager/releases/tag/v2.4.3)。时间线刷新调度、侧栏刻度与滚动条避让、星标空白预览修复、资料库全文检索、文件夹原生对话框兼容及 Safari 站点授权修复随共享实现合入；Enterprise 站点权限与版本方案保持不变。[逐项清单](CHROMIUM.md)继续记录 Enterprise 的实现范围。上游新增的 `answerOutline`、MCP 审批过滤与 Gemini 会话通道尚未移植到 Enterprise，空白星标修复策略也需在 Enterprise 存储策略中补接。
+本版合并[上游 2.4.3](https://github.com/voyager-crew/voyager/releases/tag/v2.4.3)。时间线刷新调度、侧栏刻度与滚动条避让、星标空白预览修复、资料库全文检索、文件夹原生对话框兼容及 Safari 站点授权修复随共享实现合入；Enterprise 站点权限与版本方案保持不变。[逐项清单](CHROMIUM.md)继续记录 Enterprise 的实现范围。上游新增的 `answerOutline` 已适配 Enterprise 的开放 shadow root：作为独立可选插件默认关闭，在真实会话的两条已完成回答中分别生成 4 项和 2 项目录，支持折叠、跳转高亮、流式追加标题和停用清理；MCP 审批过滤与 Gemini 会话通道尚未移植到 Enterprise，空白星标修复策略也需在 Enterprise 存储策略中补接。
 
 ## 2026-12-14 · Enterprise 2.4.2.1
 
