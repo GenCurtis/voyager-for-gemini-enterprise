@@ -61,6 +61,34 @@
         "styles": {
           "max-width": "{{width}}px"
         }
+      },
+      {
+        "op": "setStyle",
+        "target": "ucs-summary",
+        "styles": {
+          "max-width": "100%"
+        }
+      },
+      {
+        "op": "setStyle",
+        "target": ".main.chat-mode",
+        "styles": {
+          "max-width": "100%"
+        }
+      },
+      {
+        "op": "setStyle",
+        "target": ".main.chat-mode > .summary-container",
+        "styles": {
+          "max-width": "100%"
+        }
+      },
+      {
+        "op": "setStyle",
+        "target": ".question-block .question-wrapper",
+        "styles": {
+          "max-width": "100%"
+        }
       }
     ]
   },
