@@ -34,8 +34,7 @@ function renderBadge(row: Element, info: TurnInfo, reply: string | null) {
   if (reply && info.lastReplyAt !== null) {
     if (!stamp) {
       stamp = document.createElement('time');
-      stamp.style.cssText =
-        'display:block;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis';
+      stamp.style.cssText = 'display:block;overflow:hidden;text-overflow:ellipsis';
       badge.append(stamp);
     }
     if (stamp.textContent !== reply) {

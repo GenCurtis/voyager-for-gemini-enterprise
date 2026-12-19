@@ -5,6 +5,7 @@ import { enterpriseSession } from '@/core/services/enterpriseChatRoute';
 import { StorageKeys } from '@/core/types/common';
 import { hashString53 } from '@/core/utils/hash';
 import { conversationTimesKey } from '@/features/timeline/adapters/catalog/sendTimesStore';
+import { readContentStyle } from '@/tests/contentStyle';
 import { createMemoryStorage } from '@/tests/memoryStorage';
 
 import { installEnterpriseShadowDomSupport } from '../enterpriseShadowDom';
@@ -153,6 +154,16 @@ it('never invents a send time for a historical answer, or trusts invalid or dupl
   publish([packet, packet]);
   await tick();
   expect(document.querySelector('.gv-enterprise-turn-info')).toBeNull();
+});
+
+it('renders both timestamps in the host Gemini font without tabular figures', async () => {
+  publish();
+  await vi.waitFor(() =>
+    expect(document.querySelector('.gv-enterprise-turn-info time')).not.toBeNull(),
+  );
+  const reply = document.querySelector<HTMLElement>('.gv-enterprise-turn-info time')!;
+  expect(reply.style.fontVariantNumeric).toBe('');
+  expect(readContentStyle()).toMatch(/\.gv-timestamp\s*\{[^}]*font-family:\s*inherit;/s);
 });
 
 it('removes stale times immediately on an organization change, even before replacement rows arrive', async () => {
