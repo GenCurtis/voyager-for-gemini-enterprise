@@ -1,5 +1,16 @@
 # Enterprise 治理进度
 
+## 2026-12-18 · 2.4.3.1 发布前检查与收尾
+
+对照 `upstream/main`（`cbedffd65`）与本地 `main` 复核 2.4.3.1 收尾项，未推送或打标签：
+
+- **目录索引修复**：在 `src/features/plugins/catalog/marketplace.json` 补齐遗漏的 `gemini-enterprise-answer-outline` 条目；`src/features/plugins/catalog/sites/index.test.ts` 6/6 通过。
+- **上游差异核对**：修正 `FEATURE_PARITY.md` 对三项上游改动的归类：`#1207` `processSession` 通道仅面向 `gemini.google.com` 与 `business.gemini.google`，不适用于 `vertexaisearch.cloud.google.com`；`#1206` MCP 审批过滤在当前 Enterprise 部署未观察到同类卡片，暂列待核验；`#1187` `canRepairEmptyText` 依赖 `message.account` 与持久化的原生轮次标识，Enterprise 当前未配置 `accountIdAttributes` 且星标存储哈希 `c-<hash>` 而非原生 `data-turn-id`，不改变存储格式前提下不强行照搬。
+- **发布文档**：新增 `.github/releases/2.4.3.1.md`，将 `README.md` 与 `.github/README_ZH.md` 更新至 `2.4.3.1`（补齐回答内目录说明、更新上游 `v2.4.3` 链接，并修正中文版研究资料包“暂不支持共享模板”的过时表述）。
+- **检查与构建**：`format:check`、`lint:check`（0 warnings / 0 errors）、`boundaries:check`、`typecheck`、`i18n:check`、`filesize:check`、`plugin:check`（110 个插件）、`selectors:check`、`site-knowledge:check`、`panel:check`、`bench:check`、`build:all`（Chrome / Firefox / Safari）、`bundle:check`（Chrome content 剩余 7,731 B）、`cli:build`、`docs:build` 全部通过。
+- **全量与复跑测试**：首轮全量 Vitest 1,739 个文件 / 20,009 项通过、72 项跳过、29 个文件 / 45 项失败。其中 1 个文件为上述 `marketplace.json` 缺项（已修复）；20 个文件为并发负载下的波动（复跑全部通过）；`chatgptLifecycle.test.ts` 与 `claudeLifecycle.test.ts` 因本机加载 110 个 manifest 耗时 5.25–5.42 s，超过默认 5 s 超时，放宽至 20 s 后 7/7 通过；其余 6 个脚本/CLI 测试文件因本机 `bun` 为 npm 的 `bun.ps1` 垫片导致 Node 子进程 `spawn bun ENOENT`（CI 为原生 `bun`）。
+- **未改动项**：`bun run plugin:release:check` 因上游 `cbedffd65` 中 `answerOutline` 仍声明为 `next` / `>=next` 而失败；运行时通过 `EFFECTIVE_PLUGIN_ENGINE_VERSION` 解析为 `2.4.4`，且 CI 与 Enterprise 发布流程不执行该检查，为避免与上游 `2.4.4` 冲突暂不改写版本号。
+
 ## 2026-12-18 · 回答内目录
 
 合入上游 `answerOutline` 的 Enterprise 适配。共享解析与目录视图保留标准 Gemini 的 light DOM 行为；CSS 按所在开放 shadow root 注入，回答正文与操作栏跨根时按组合树顺序挂载。新增独立可选插件 `voyager.gemini-enterprise-answer-outline`，默认关闭。

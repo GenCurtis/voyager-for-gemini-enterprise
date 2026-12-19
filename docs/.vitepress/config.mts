@@ -195,9 +195,9 @@ export default defineConfig({
             ],
           },
         ],
-        // oxlint-disable-next-line typescript/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any -- vite 7 vs vitepress-bundled vite 5 Plugin type mismatch
       }) as any,
-      // oxlint-disable-next-line typescript/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any -- vite 7 vs vitepress-bundled vite 5 Plugin type mismatch
       GitChangelogMarkdownSection() as any,
     ],
     ssr: {

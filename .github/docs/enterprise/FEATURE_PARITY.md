@@ -2,7 +2,7 @@
 
 ## 2026-12-18 · Enterprise 2.4.3.1
 
-本版合并[上游 2.4.3](https://github.com/voyager-crew/voyager/releases/tag/v2.4.3)。时间线刷新调度、侧栏刻度与滚动条避让、星标空白预览修复、资料库全文检索、文件夹原生对话框兼容及 Safari 站点授权修复随共享实现合入；Enterprise 站点权限与版本方案保持不变。[逐项清单](CHROMIUM.md)继续记录 Enterprise 的实现范围。上游新增的 `answerOutline` 已适配 Enterprise 的开放 shadow root：作为独立可选插件默认关闭，在真实会话的两条已完成回答中分别生成 4 项和 2 项目录，支持折叠、跳转高亮、流式追加标题和停用清理；MCP 审批过滤与 Gemini 会话通道尚未移植到 Enterprise，空白星标修复策略也需在 Enterprise 存储策略中补接。
+本版合并[上游 2.4.3](https://github.com/voyager-crew/voyager/releases/tag/v2.4.3)及截至 `cbedffd65` 的上游修复。时间线刷新调度、侧栏刻度与滚动条避让、星标空白预览修复、资料库全文检索、文件夹原生对话框兼容及 Safari 站点授权修复随共享实现合入；Enterprise 站点权限与版本方案保持不变。[逐项清单](CHROMIUM.md)继续记录 Enterprise 的实现范围。上游新增的 `answerOutline` 已适配 Enterprise 的开放 shadow root：作为独立可选插件默认关闭，在真实会话的两条已完成回答中分别生成 4 项和 2 项目录，支持折叠、跳转高亮、流式追加标题和停用清理。其余三项差异经核对如下：上游 `#1207` 的 `processSession` 会话通道仅面向 `gemini.google.com` 与 `business.gemini.google`（Enterprise 位于 `vertexaisearch.cloud.google.com`，已使用 `widgetGetSession` 与 `enterprise-session-bridge.js`），不适用；上游 `#1206` 的 MCP 审批过滤依赖个人版 Gemini 的审批卡片与 `action_card_content` 链接，当前 Enterprise 部署未观察到同类结构，暂列待核验；上游 `#1187` 的空白星标修复策略 `canRepairEmptyText` 要求同时校验 `message.account` 与持久化的原生轮次标识，而 Enterprise 当前不设置 `accountIdAttributes` 且星标 `turnId` 存储内容哈希 `c-<hash>` 而非原生 `data-turn-id`，在不变更现有星标存储格式的前提下不能直接照搬（保留拒绝盲目修复的安全行为）。
 
 ## 2026-12-14 · Enterprise 2.4.2.1
 
