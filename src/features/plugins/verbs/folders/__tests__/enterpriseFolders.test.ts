@@ -301,7 +301,7 @@ describe('Enterprise folder activity and new conversations', () => {
       await vi.waitFor(() => expect(chip()?.querySelector('.pick')).toBeTruthy());
       chip()!.querySelector<HTMLButtonElement>('.pick')!.click();
       const picker = document.querySelector('.gv-chatgpt-folder-picker')!.shadowRoot!;
-      picker.querySelector<HTMLButtonElement>('button.item')!.click();
+      picker.querySelector<HTMLButtonElement>('button.gv-item')!.click();
       expect(chip()!.textContent).toContain('Racing');
       return chip()!;
     };

@@ -52,8 +52,8 @@ describe('chart fullscreen behavior', () => {
       document.dispatchEvent(new MouseEvent('mousemove', { clientX: 40, clientY: 50 }));
       expect(wheel.defaultPrevented).toBe(false);
       expect(content.style.transform).toBe(transform);
-      expect(content.classList.contains('dragging')).toBe(false);
-      expect(modal.classList.contains('visible')).toBe(false);
+      expect(content.classList.contains('gv-dragging')).toBe(false);
+      expect(modal.classList.contains('gv-visible')).toBe(false);
 
       outside.focus();
       const tab = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
@@ -86,7 +86,7 @@ describe('chart fullscreen behavior', () => {
     document.dispatchEvent(new MouseEvent('mouseup'));
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 90, clientY: 90 }));
     expect(content.style.transform).toBe('translate(40px, 50px) scale(1.1)');
-    expect(content.classList.contains('dragging')).toBe(false);
+    expect(content.classList.contains('gv-dragging')).toBe(false);
     buttons[2].click();
     expect(content.style.transform).toBe('translate(0px, 0px) scale(1)');
     for (let i = 0; i < 100; i++) modal.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 }));

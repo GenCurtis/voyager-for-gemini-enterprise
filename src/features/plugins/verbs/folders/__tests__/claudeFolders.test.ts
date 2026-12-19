@@ -64,8 +64,8 @@ function picker(): ShadowRoot {
 }
 
 function pick(name: string): void {
-  const item = [...picker().querySelectorAll<HTMLButtonElement>('.item')].find(
-    (button) => button.querySelector('.name')?.textContent === name,
+  const item = [...picker().querySelectorAll<HTMLButtonElement>('.gv-item')].find(
+    (button) => button.querySelector('.gv-name')?.textContent === name,
   );
   if (!item) throw new Error(`no folder ${name}`);
   item.click();
@@ -282,7 +282,7 @@ describe('Claude folders', () => {
     // The menu closed and handed focus back to the row's trigger before the picker took it.
     expect(menu.hasAttribute('data-open')).toBe(false);
     await nextPass();
-    expect(picker().activeElement?.classList.contains('search')).toBe(true);
+    expect(picker().activeElement?.classList.contains('gv-search')).toBe(true);
     pick('Thesis');
     await settle(20);
     expect(filedIn('f1')).toContain(`claude:conv:${TARGET.id}`);

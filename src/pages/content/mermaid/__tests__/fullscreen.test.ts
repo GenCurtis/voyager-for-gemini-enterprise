@@ -34,9 +34,9 @@ describe('Mermaid fullscreen interactions', () => {
     content.dispatchEvent(new MouseEvent('mousedown', { clientX: 10, clientY: 20 }));
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 70 }));
     expect(content.style.transform).toBe(`translate(40px, 50px) scale(${fit * 1.1})`);
-    expect(content.classList.contains('dragging')).toBe(true);
+    expect(content.classList.contains('gv-dragging')).toBe(true);
     document.dispatchEvent(new MouseEvent('mouseup'));
-    expect(content.classList.contains('dragging')).toBe(false);
+    expect(content.classList.contains('gv-dragging')).toBe(false);
     modal.querySelector<HTMLButtonElement>('[title="Reset"]')!.click();
     expect(content.style.transform).toBe(`translate(0px, 0px) scale(${fit})`);
 
@@ -44,7 +44,7 @@ describe('Mermaid fullscreen interactions', () => {
     modal.click();
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 90, clientY: 90 }));
     expect(content.style.transform).toBe(`translate(0px, 0px) scale(${fit})`);
-    expect(content.classList.contains('dragging')).toBe(false);
+    expect(content.classList.contains('gv-dragging')).toBe(false);
     vi.advanceTimersByTime(300);
     expect(document.querySelector('.gv-mermaid-modal')).toBeNull();
   });
@@ -60,9 +60,9 @@ describe('Mermaid fullscreen interactions', () => {
     for (let i = 0; i < 100; i++) modal.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
     expect(content.style.transform).toBe('translate(0px, 0px) scale(0.1)');
     vi.advanceTimersToNextFrame();
-    expect(modal.classList.contains('visible')).toBe(true);
+    expect(modal.classList.contains('gv-visible')).toBe(true);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(modal.classList.contains('visible')).toBe(false);
+    expect(modal.classList.contains('gv-visible')).toBe(false);
     openFullscreen('<svg/>');
     expect(document.querySelectorAll('.gv-mermaid-modal')).toHaveLength(1);
     vi.advanceTimersByTime(300);

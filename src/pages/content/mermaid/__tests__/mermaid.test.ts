@@ -127,8 +127,8 @@ describe('Mermaid rendering', () => {
           const transform = content.style.transform;
           document.dispatchEvent(new MouseEvent('mousemove', { clientX: 70, clientY: 80 }));
           expect(content.style.transform).toBe(transform);
-          expect(content.classList.contains('dragging')).toBe(false);
-          expect(modal.classList.contains('visible')).toBe(false);
+          expect(content.classList.contains('gv-dragging')).toBe(false);
+          expect(modal.classList.contains('gv-visible')).toBe(false);
           vi.advanceTimersByTime(300);
           expect(modal.isConnected).toBe(false);
         } finally {

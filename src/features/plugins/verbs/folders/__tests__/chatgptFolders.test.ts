@@ -55,8 +55,8 @@ const filedIn = (folder: string) =>
 
 function pick(name: string): void {
   const root = document.querySelector<HTMLElement>(PICKER)?.shadowRoot;
-  const item = [...(root?.querySelectorAll<HTMLButtonElement>('.item') ?? [])].find(
-    (button) => button.querySelector('.name')?.textContent === name,
+  const item = [...(root?.querySelectorAll<HTMLButtonElement>('.gv-item') ?? [])].find(
+    (button) => button.querySelector('.gv-name')?.textContent === name,
   );
   if (!item) throw new Error(`no folder ${name}`);
   item.click();
